@@ -3019,55 +3019,90 @@ def fetch_url_bytes(session, url: str, referer: str = "", timeout: int = 35, use
     return b""
 
 
+def _is_valid_binary_payload(data: bytes, url: str, min_bytes: int) -> bool:
+    """Reject HTML WAF challenge pages (Imperva / Cloudflare) and verify file magic bytes."""
+    if not data or len(data) < min_bytes:
+        return False
+    head_low = data[:1500].lower()
+    if any(
+        tok in head_low
+        for tok in (b"just a moment", b"access denied", b"_incapsula_resource", b"<!doctype html", b"<html")
+    ):
+        return False
+    u_clean = url.split("?", 1)[0].lower()
+    if u_clean.endswith((".xlsx", ".zip")) and not data.startswith(b"PK"):
+        return False
+    if u_clean.endswith(".pdf") and not data.startswith(b"%PDF"):
+        return False
+    return True
+
+
 def _browser_fetch_binary(ctx, page, url: str, referer: str, min_bytes: int) -> bytes:
-    """Helper to fetch binary bytes (.xlsx, .csv, .pdf) inside an active Camoufox or Playwright context."""
+    """Helper to fetch binary bytes (.xlsx, .csv, .zip, .pdf) inside an active Camoufox or Playwright context."""
     if referer:
         try:
             page.goto(referer, wait_until="domcontentloaded", timeout=30000)
-            page.wait_for_timeout(1800)
+            page.wait_for_timeout(2500)
         except Exception:
             pass
     try:
-        api_resp = ctx.request.get(url, timeout=120000, headers={"Referer": referer or url})
+        api_resp = ctx.request.get(url, timeout=45000, headers={"Referer": referer or url})
         if api_resp.ok:
             body = api_resp.body()
-            if body and len(body) >= min_bytes and b"Just a moment" not in body[:600]:
+            if _is_valid_binary_payload(body, url, min_bytes):
                 return body
     except Exception:
         pass
     try:
         b64_data = page.evaluate(
             """async (u) => {
-                const r = await fetch(u, {credentials: 'include', cache: 'no-store'});
+                const r = await fetch(u, {credentials: 'include'});
                 if (!r.ok) return '';
-                const blob = await r.blob();
-                return await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                        const res = String(reader.result || '');
-                        const idx = res.indexOf(',');
-                        resolve(idx >= 0 ? res.slice(idx + 1) : '');
-                    };
-                    reader.onerror = () => resolve('');
-                    reader.readAsDataURL(blob);
-                });
+                const buf = await r.arrayBuffer();
+                const bytes = new Uint8Array(buf);
+                let binary = '';
+                const chunk = 0x8000;
+                for (let i = 0; i < bytes.length; i += chunk) {
+                    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+                }
+                return btoa(binary);
             }""",
             url,
         )
         if b64_data:
             raw_b = base64.b64decode(b64_data)
-            if len(raw_b) >= min_bytes and b"Just a moment" not in raw_b[:600]:
+            if _is_valid_binary_payload(raw_b, url, min_bytes):
                 return raw_b
+    except Exception:
+        pass
+    try:
+        with page.expect_download(timeout=35000) as dl_info:
+            page.evaluate(
+                """(u) => {
+                    const a = document.createElement('a');
+                    a.href = u;
+                    a.download = '';
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                }""",
+                url,
+            )
+        dl_path = dl_info.value.path()
+        if dl_path:
+            dl_bytes = pathlib.Path(dl_path).read_bytes()
+            if _is_valid_binary_payload(dl_bytes, url, min_bytes):
+                return dl_bytes
     except Exception:
         pass
     return b""
 
 
 def fetch_bytes_with_browser_fallback(session, url: str, referer: str = "", min_bytes: int = 1000) -> bytes:
-    """Fetch binary files (.xlsx, .csv, .pdf) via HTTP -> Camoufox -> Playwright Chromium."""
+    """Fetch binary files (.xlsx, .csv, .zip, .pdf) via HTTP -> Camoufox -> Playwright Chromium."""
     global _CAMOUFOX_OK
-    raw = fetch_url_bytes(session, url, referer=referer, timeout=120, use_cb=False)
-    if raw and len(raw) >= min_bytes and b"Just a moment" not in raw[:600] and b"Access Denied" not in raw[:600]:
+    raw = fetch_url_bytes(session, url, referer=referer, timeout=45, use_cb=False)
+    if _is_valid_binary_payload(raw, url, min_bytes):
         return raw
 
     if _CAMOUFOX_OK:
@@ -3266,15 +3301,9 @@ def _ensure_rbnz_file(key: str, root: pathlib.Path, session, rbnz_files: dict[st
             rbnz_files[key] = out_p
             print(f"[RBNZ Live] Downloaded {key.upper()} workbook ({len(b):,} bytes)")
             return out_p
-    match_tok = str(spec.get("match", key)).lower()
     for page_u in spec.get("pages", []):
         html_p = fetch_html_with_browser_fallback(session, [page_u], f"RBNZ {key}").get(page_u, "")
-        hrefs = [
-            h for h in re.findall(r'href=["\']([^"\']+\.xlsx[^"\']*)["\']', html_p, flags=re.I)
-            if match_tok in h.lower()
-        ]
-        hrefs.sort(key=lambda h: 1 if "long-run" in h.lower() else 0)
-        for href in hrefs:
+        for href in re.findall(r'href=["\']([^"\']+\.xlsx[^"\']*)["\']', html_p, flags=re.I):
             full_u = "https://www.rbnz.govt.nz" + href if href.startswith("/") else href
             b = fetch_bytes_with_browser_fallback(session, full_u, referer=page_u, min_bytes=4000)
             if b and b[:2] == b"PK":
@@ -3305,7 +3334,7 @@ def extract_rbnz_published_date(filepath: pathlib.Path) -> str:
                 row_vals = [str(v).strip() for v in df_top.iloc[r_i].values if pd.notna(v) and str(v).strip()]
                 joined = " ".join(row_vals)
                 m = re.search(
-                    r"(?:published(?:\s+date)?|release(?:\s+date)?|last\s+updated|updated\s+on)[:\s]+(\d{1,2}\s+[A-Za-z]+\s+20\d{2}|20\d{2}-\d{2}-\d{2})",
+                    r"(?:published|release date|last updated|updated on)[:\s]+(\d{1,2}\s+[A-Za-z]+\s+20\d{2}|20\d{2}-\d{2}-\d{2})",
                     joined, flags=re.I,
                 )
                 if m:
@@ -3337,7 +3366,7 @@ def load_rbnz_sheets(filepath: pathlib.Path) -> list[tuple[str, pd.DataFrame, li
     xl = pd.ExcelFile(filepath)
     out = []
     for sname in xl.sheet_names:
-        if sname.strip().lower() in ("notes", "definitions", "contents", "index", "metadata", "table description", "series definitions"):
+        if sname.strip().lower() in ("notes", "definitions", "contents", "index", "metadata"):
             continue
         raw = xl.parse(sname, header=None)
         if raw.empty or raw.shape[0] < 6 or raw.shape[1] < 2:
@@ -3386,7 +3415,7 @@ def load_rbnz_sheets_merged(xlsx_path: pathlib.Path) -> list[tuple[str, pd.DataF
         return load_rbnz_sheets(xlsx_path)
 
     for sh in wb.sheetnames:
-        if sh.strip().lower() in ("notes", "definitions", "contents", "index", "metadata", "series description", "table description", "series definitions"):
+        if sh.strip().lower() in ("notes", "definitions", "contents", "index", "metadata", "series description"):
             continue
         ws = wb[sh]
         for m_range in list(ws.merged_cells.ranges):
@@ -3629,76 +3658,42 @@ def make_history_list(dates: pd.Series, values: pd.Series, fmt_fn, limit: int = 
 
 def resolve_raw_file_and_glossary_html(source_label: str, source_url: str, calc_live: str) -> str:
     """Build direct raw-file download link (.xlsx/.csv/.pdf) and verified HLF Glossary anchor links."""
-    u_base = source_url.split("?", 1)[0].lower()
-    s_low = f"{source_label} {u_base} {calc_live}".lower()
+    s_low = f"{source_label} {source_url} {calc_live}".lower()
     raw_link_html = ""
-    if "table c12" in s_low or "rbnz c12" in s_low or "/c12/" in s_low:
-        c12_key = "c12_monthend" if ("limit" in s_low or "month-end" in s_low) else "c12"
-        c12_cfg = RBNZ_SOURCES.get(c12_key) or RBNZ_SOURCES.get("c12", {})
-        dl_u = c12_cfg.get("xlsx") or c12_cfg.get("alt_xlsx")
-        if dl_u:
-            raw_link_html = f' &bull; <a href="{dl_u}" target="_blank" rel="noopener">Direct RBNZ C12 .xlsx</a>'
-    if not raw_link_html:
-        for r_key, r_cfg in RBNZ_SOURCES.items():
-            if r_key == "c12_monthend":
-                continue
-            if f"table {r_key}" in s_low or f"rbnz {r_key}" in s_low or f"/{r_key}/" in s_low:
-                dl_u = r_cfg.get("xlsx") or r_cfg.get("alt_xlsx")
-                raw_link_html = f' &bull; <a href="{dl_u}" target="_blank" rel="noopener">Direct RBNZ {r_key.upper()} .xlsx</a>'
-                break
-    if not raw_link_html and any(u_base.endswith(ext) for ext in (".xlsx", ".csv", ".pdf")):
-        ext_lbl = u_base.rsplit(".", 1)[-1].upper()
+    for r_key, r_cfg in RBNZ_SOURCES.items():
+        if f"table {r_key}" in s_low or f"rbnz {r_key}" in s_low or f"/{r_key}/" in s_low:
+            dl_u = r_cfg.get("alt_xlsx") or r_cfg.get("xlsx")
+            raw_link_html = f' &bull; <a href="{dl_u}" target="_blank" rel="noopener">Direct RBNZ {r_key.upper()} .xlsx</a>'
+            break
+    if not raw_link_html and any(source_url.lower().endswith(ext) for ext in (".xlsx", ".csv", ".pdf")):
+        ext_lbl = source_url.rsplit(".", 1)[-1].upper()
         raw_link_html = f' &bull; <a href="{source_url}" target="_blank" rel="noopener">Direct {ext_lbl} source file</a>'
 
-    def _has_tbl(*codes: str) -> bool:
-        return any(
-            re.search(rf"\b(?:table|tables|rbnz)\s+{c}\b|/{c}/", s_low)
-            for c in codes
-        )
-
     g_links: list[tuple[str, str]] = []
-    if any(k in s_low for k in ("second-chance", "previous owner", "previous homeowner")):
-        g_links.append(("Second-Chance KiwiSaver Withdrawal", f"{GLOSSARY_BASE_URL}#second-chance-withdrawal"))
-    if any(k in s_low for k in ("kiwisaver", "fma")) or _has_tbl("t43"):
-        if any(k in s_low for k in ("first home", "first-home", "withdrawal")) and "hardship" not in s_low:
-            g_links.append(("KiwiSaver First-Home Withdrawal", f"{GLOSSARY_BASE_URL}#kiwisaver-first-home-withdrawal"))
-        else:
-            g_links.append(("Default vs Active KiwiSaver Scheme", f"{GLOSSARY_BASE_URL}#kiwisaver"))
-    if (
-        any(k in s_low for k in ("rental", "tenancy", "rental yield"))
-        or re.search(r"\b(?:rent|rents|bond|bonds)\b", s_low)
-    ) and "kāinga ora" not in s_low and "kainga ora" not in s_low:
-        g_links.append(("Gross Rental Yield", f"{GLOSSARY_BASE_URL}#rental-yield"))
-    if any(k in s_low for k in ("natural hazards", "nhcover")) or re.search(r"\bnhc\b", s_low):
-        g_links.append(("Natural Hazards Commission (NHC / EQC)", f"{GLOSSARY_BASE_URL}#nhc"))
-    if any(k in s_low for k in ("insurance", "accident compensation", "earners' levy", "icnz")) or re.search(r"\b(?:acc|claims?)\b", s_low) or _has_tbl("j10"):
-        if "crown mortgage insurance" not in s_low and "lenders mortgage insurance" not in s_low:
-            g_links.append(("Sum Insured & Income Protection", f"{GLOSSARY_BASE_URL}#income-protection"))
-    if "revolving credit" in s_low or _has_tbl("s32"):
-        g_links.append(("Revolving Credit", f"{GLOSSARY_BASE_URL}#revolving-credit"))
-    if any(k in s_low for k in ("dti", "debt-to-income", "gross income", "hils", "taxable income")) or _has_tbl("c40", "c41"):
+    if any(k in s_low for k in ("dti", "debt-to-income", "c40", "c41", "gross income", "hils", "taxable income")):
         g_links.append(("Debt-to-Income (DTI)", f"{GLOSSARY_BASE_URL}#dti"))
-    if any(k in s_low for k in ("lvr", "low-deposit", "80% lvr", "<=80%", ">80%", "deposit")) or _has_tbl("c31", "b20", "b21"):
+    if any(k in s_low for k in ("lvr", "low-deposit", "c31", "80%", "deposit", "b20", "b21")):
         g_links.append(("Loan-to-Value Ratio (LVR)", f"{GLOSSARY_BASE_URL}#lvr"))
-    if (
-        any(k in s_low for k in ("first home loan", "lenders mortgage insurance"))
-        or re.search(r"\blmi\b", s_low)
-        or (("kāinga ora" in s_low or "kainga ora" in s_low) and "kiwisaver" not in s_low and "previous owner" not in s_low and "previous homeowner" not in s_low)
-    ):
+    if any(k in s_low for k in ("kāinga ora", "kainga ora", "first home loan", "lmi")):
         g_links.append(("Kāinga Ora First Home Loan", f"{GLOSSARY_BASE_URL}#first-home-loan"))
         g_links.append(("Lenders Mortgage Insurance (LMI)", f"{GLOSSARY_BASE_URL}#lmi"))
-    if "interest-only" in s_low or _has_tbl("c32"):
+    if any(k in s_low for k in ("interest-only", "c32")):
         g_links.append(("Interest-Only Mortgage", f"{GLOSSARY_BASE_URL}#interest-only"))
-    if any(k in s_low for k in ("settled", "fixed", "floating", "yields on loans")) or _has_tbl("b30", "b6", "s33"):
-        g_links.append(("Fixed vs Floating Interest Rate", f"{GLOSSARY_BASE_URL}#fixed-rate"))
-    if any(k in s_low for k in ("refinanc", "top-up", "equity", "net worth", "hpi", "hud", "mcert", "bank financial strength dashboard", "bankdashboard")) or _has_tbl("c33", "b6"):
+    if any(k in s_low for k in ("refinanc", "top-up", "equity", "c33", "net worth", "hpi", "hud", "mcert")):
         g_links.append(("Refinancing", f"{GLOSSARY_BASE_URL}#refinancing"))
-        if "bank financial strength dashboard" not in s_low and "bankdashboard" not in s_low and not _has_tbl("b6"):
-            g_links.append(("Usable Equity", f"{GLOSSARY_BASE_URL}#usable-equity"))
-        elif "bank financial strength dashboard" in s_low or "bankdashboard" in s_low:
-            g_links.append(("Fixed vs Floating Interest Rate", f"{GLOSSARY_BASE_URL}#fixed-rate"))
-    if any(k in s_low for k in ("consent", "new build", "new housing", "turnkey", "dwelling")) and "insurance" not in s_low and "net worth" not in s_low and "hpi" not in s_low:
+        g_links.append(("Usable Equity", f"{GLOSSARY_BASE_URL}#usable-equity"))
+    if any(k in s_low for k in ("kiwisaver", "t43", "fma")):
+        g_links.append(("KiwiSaver First-Home Withdrawal", f"{GLOSSARY_BASE_URL}#kiwisaver-first-home-withdrawal"))
+    if any(k in s_low for k in ("second-chance", "previous owner", "previous homeowner")):
+        g_links.append(("Second-Chance KiwiSaver Withdrawal", f"{GLOSSARY_BASE_URL}#second-chance-withdrawal"))
+    if any(k in s_low for k in ("settled", "b30", "b6", "s33", "fixed", "floating")):
+        g_links.append(("Fixed vs Floating Interest Rate", f"{GLOSSARY_BASE_URL}#fixed-rate"))
+    if any(k in s_low for k in ("consent", "new build", "turnkey", "dwelling")):
         g_links.append(("Turnkey vs Construction Loan", f"{GLOSSARY_BASE_URL}#turnkey"))
+    if any(k in s_low for k in ("rent", "bond", "tenancy", "suburb", "tla", "yield")):
+        g_links.append(("Gross Rental Yield", f"{GLOSSARY_BASE_URL}#rental-yield"))
+    if any(k in s_low for k in ("insurance", "nhc", "acc", "claim", "j10")):
+        g_links.append(("Sum Insured & Income Protection", f"{GLOSSARY_BASE_URL}#income-protection"))
     if not g_links:
         g_links.append(("HLF Financial & Mortgage Glossary", GLOSSARY_BASE_URL))
 
@@ -7597,11 +7592,10 @@ def build_insurance_pulse_tickers(
     return out
 
 
-def parse_stats_nz_bc_workbook(xlsx_bytes: bytes, expected_ann_tot: int | None = None) -> dict:
+def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
     """
-    Parse live Stats NZ Building Consents .xlsx, .csv, or .zip (containing Infoshare .csv)
-    for regional annual dwelling counts and residential consent values by dwelling type.
-    Supports Infoshare long CSVs and both row-oriented and column-oriented Stats NZ Excel tables.
+    Parse live Stats NZ Building Consents .xlsx, .zip (compressed CSV), or .csv file
+    for regional annual counts and residential consent values by dwelling type.
     """
     import zipfile
 
@@ -7609,38 +7603,33 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes, expected_ann_tot: int | None =
     if not xlsx_bytes:
         return info
 
-    nz_16_regions = (
-        "northland", "auckland", "waikato", "bay of plenty", "gisborne", "hawke's bay", "hawkes bay",
-        "taranaki", "manawatu-whanganui", "manawatū-whanganui", "wellington", "tasman", "nelson",
-        "marlborough", "west coast", "canterbury", "otago", "southland",
-    )
-
-    # 0. Transparently unpack .zip archives containing Stats NZ Infoshare .csv files
-    if xlsx_bytes[:2] == b"PK":
-        try:
-            with zipfile.ZipFile(io.BytesIO(xlsx_bytes)) as zf:
-                names = zf.namelist()
-                if not any(n.lower().endswith("workbook.xml") for n in names):
-                    csv_members = [
-                        n for n in names
-                        if n.lower().endswith(".csv") and not any(sk in n.lower() for sk in ("statistical-area", "sa2", "__macosx"))
-                    ] or [n for n in names if n.lower().endswith(".csv")]
-                    if csv_members:
-                        csv_members.sort(key=lambda n: zf.getinfo(n).file_size, reverse=True)
-                        xlsx_bytes = zf.read(csv_members[0])
-        except Exception as exc_z:
-            print(f"[Stats NZ BC Zip] Note: {exc_z}")
-
     type_keys = [
-        ("houses", ("stand-alone house", "stand-alone houses", "houses")),
+        ("houses", ("stand-alone house", "houses")),
         ("townhouses", ("townhouse", "flats, and units", "flats and units")),
         ("apartments", ("apartment",)),
         ("retirement", ("retirement village",)),
-        ("all", ("new dwellings", "total new dwellings", "all dwellings", "total dwellings", "new residential buildings", "residential buildings")),
+        ("all", ("new dwellings", "total new dwellings", "all dwellings", "total dwellings", "residential buildings")),
     ]
 
     try:
-        # 1. Infoshare Long-Format CSV Branch (.csv or unpacked from -csv.zip)
+        # Unpack Stats NZ .zip CSV archives while leaving .xlsx workbooks (which contain xl/workbook.xml) intact
+        if xlsx_bytes[:2] == b"PK":
+            try:
+                with zipfile.ZipFile(io.BytesIO(xlsx_bytes)) as zf:
+                    z_names = zf.namelist()
+                    if not any(n.lower().startswith("xl/") for n in z_names):
+                        csv_members = [
+                            n for n in z_names
+                            if n.lower().endswith(".csv")
+                            and "statistical-area" not in n.lower()
+                            and "sa2" not in n.lower()
+                        ] or [n for n in z_names if n.lower().endswith(".csv")]
+                        if csv_members:
+                            xlsx_bytes = zf.read(csv_members[0])
+            except Exception:
+                pass
+
+        # Branch 1: Machine-readable Stats NZ CSV
         if xlsx_bytes[:2] != b"PK":
             try:
                 df_long = pd.read_csv(io.BytesIO(xlsx_bytes), encoding="cp1252", encoding_errors="replace", low_memory=False)
@@ -7656,94 +7645,63 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes, expected_ann_tot: int | None =
                     df_long["_sref"] = df_long[s_col].astype(str).str.strip().str.upper() if s_col else ""
                     t_cols = [c for k, c in cols_l.items() if "title" in k or k in ("group", "subject")]
                     df_long["_meta"] = [" | ".join(str(v) for v in row if pd.notna(v)).lower() for row in df_long[t_cols].to_numpy()]
-                    df_long["_unit"] = df_long[u_col].astype(str).str.lower() if u_col else ""
-                    df_long["_mag"] = pd.to_numeric(df_long[m_col], errors="coerce").fillna(0) if m_col else 0
-
-                    # Keep "New dwellings (excluding domestic outbuildings)" while excluding standalone domestic outbuildings
-                    excl_mask = (
-                        df_long["_meta"].str.contains(
-                            "seasonally|trend|percentage|change|deflated|per 1,000|per capita|non-residential|alteration",
-                            regex=True,
-                        )
-                        | (
-                            df_long["_meta"].str.contains("outbuilding", regex=True)
-                            & ~df_long["_meta"].str.contains("excluding domestic|excl domestic|excl\\. domestic|new dwellings", regex=True)
-                        )
+                    df_long["_unit"] = (
+                        (df_long[u_col].astype(str).str.lower() if u_col else "")
+                        + " "
+                        + (df_long[m_col].astype(str).str.lower() if m_col else "")
                     )
-                    df_act = df_long[~excl_mask]
+                    df_long["_mag_num"] = pd.to_numeric(df_long[m_col], errors="coerce") if m_col else float("nan")
+
+                    df_act = df_long[
+                        ~df_long["_meta"].str.contains(
+                            "seasonally|trend|percentage|change|deflated|per 1,000|per capita", regex=True
+                        )
+                    ]
                     if df_act.empty:
                         df_act = df_long
 
-                    # 1A. Regional annual new-dwelling counts (strictly BLDA annual, or 12-month rolling sum of BLDM)
                     for reg in ("Auckland", "Canterbury", "Waikato", "Wellington"):
                         if reg not in info["regions"]:
                             r_mask = (
                                 df_act["_meta"].str.contains(rf"\b{reg.lower()}\b", regex=True)
                                 & df_act["_meta"].str.contains("new dwellings|total dwellings|all dwellings", regex=True)
-                                & ~df_act["_meta"].str.contains("stand-alone|townhouse|apartment|retirement|value|million|floor area|city|district|ward|board", regex=True)
-                                & ~df_act["_unit"].str.contains("dollar|value|area", regex=True)
+                                & ~df_act["_meta"].str.contains(
+                                    "stand-alone|townhouse|apartment|retirement|value|million|floor area|alteration|non-residential",
+                                    regex=True,
+                                )
+                                & ~df_act["_unit"].str.contains("dollar|value|million", regex=True)
                             )
                             sub_r = df_act[r_mask].sort_values("_p_str")
                             if not sub_r.empty:
-                                blda_r = sub_r[sub_r["_sref"].str.startswith("BLDA") | sub_r["_meta"].str.contains("annual|year ended", regex=True)]
-                                if not blda_r.empty:
-                                    v_last = float(blda_r.iloc[-1][v_col])
-                                    if 1000 <= v_last <= 35000:
-                                        info["regions"][reg] = int(round(v_last))
-                                        continue
-                                bldm_r = sub_r[sub_r["_sref"].str.startswith("BLDM")] if s_col else sub_r
-                                if not bldm_r.empty and s_col:
-                                    for _, grp_r in bldm_r.groupby("_sref"):
-                                        grp_s = grp_r.sort_values("_p_str")
-                                        if len(grp_s) >= 12:
-                                            s12 = float(grp_s.iloc[-12:][v_col].sum())
-                                            if 1000 <= s12 <= 35000:
-                                                info["regions"][reg] = int(round(s12))
-                                                break
+                                blda_r = sub_r[sub_r["_sref"].str.startswith("BLDA") & (sub_r[v_col] >= 800) & (sub_r[v_col] <= 35000)]
+                                ann_r = blda_r if not blda_r.empty else sub_r[(sub_r[v_col] >= 800) & (sub_r[v_col] <= 35000) & ~sub_r["_sref"].str.startswith("BLDM")]
+                                if not ann_r.empty:
+                                    info["regions"][reg] = int(round(float(ann_r.iloc[-1][v_col])))
+                                else:
+                                    bldm_r = sub_r[sub_r["_sref"].str.startswith("BLDM")]
+                                    m_src = bldm_r if len(bldm_r) >= 12 else sub_r
+                                    if len(m_src) >= 12:
+                                        last_sref = str(m_src.iloc[-1]["_sref"])
+                                        s_one = m_src[m_src["_sref"] == last_sref].sort_values("_p_str") if last_sref else m_src
+                                        if len(s_one) >= 12 and 40 <= float(s_one.iloc[-1][v_col]) <= 3500:
+                                            info["regions"][reg] = int(round(float(s_one.iloc[-12:][v_col].sum())))
 
-                    # 1B. National Consent Values ($m) & Counts matched on exact frequency & period
-                    sub_nat_pat = (
-                        "auckland|canterbury|waikato|wellington|otago|bay of plenty|northland|manawatu|manawatū|"
-                        "taranaki|southland|nelson|tasman|marlborough|gisborne|west coast|hawke|city|district|island|ward"
-                    )
-                    nz_act = df_act[~df_act["_meta"].str.contains(sub_nat_pat, regex=True)]
+                    nz_act = df_act[
+                        ~df_act["_meta"].str.contains(
+                            "auckland|canterbury|waikato|wellington|otago|bay of plenty|northland|manawatu|taranaki|southland|nelson|tasman|marlborough|gisborne|west coast|hawke|city|district|non-residential|alteration",
+                            regex=True,
+                        )
+                    ]
                     if nz_act.empty:
-                        nz_act = df_act
-
-                    def _to_val_m(row_obj) -> float:
-                        v_raw = float(row_obj[v_col])
-                        mag = int(row_obj["_mag"]) if pd.notna(row_obj["_mag"]) else 0
-                        u_s = str(row_obj["_unit"])
-                        if mag == 6 or "million" in u_s or "$m" in str(row_obj["_meta"]):
-                            return v_raw
-                        if mag == 3 or "thousand" in u_s or "000" in u_s:
-                            return v_raw / 1e3
-                        if v_raw > 50_000_000:
-                            return v_raw / 1e6
-                        if v_raw > 50_000:
-                            return v_raw / 1e3
-                        return v_raw
+                        nz_act = df_act[~df_act["_meta"].str.contains("non-residential|alteration", regex=True)]
 
                     for t_code, kw_tuple in type_keys:
+                        kw_rx = "|".join(re.escape(k) for k in kw_tuple)
+                        sub_t = nz_act[nz_act["_meta"].str.contains(kw_rx, regex=True)]
                         if t_code == "houses":
-                            sub_t = nz_act[
-                                nz_act["_meta"].str.contains(r"stand-alone houses?|\|\s*houses\s*(?:\||$)", regex=True)
-                                & ~nz_act["_meta"].str.contains("townhouse|apartment|retirement", regex=True)
-                            ]
+                            sub_t = sub_t[~sub_t["_meta"].str.contains("townhouse", regex=True)]
                         elif t_code == "all":
-                            sub_t = nz_act[
-                                nz_act["_meta"].str.contains("new dwellings|total new dwellings|all dwellings|total dwellings", regex=True)
-                                & ~nz_act["_meta"].str.contains("stand-alone|\|\s*houses|townhouse|apartment|retirement", regex=True)
-                            ]
-                            if sub_t.empty:
-                                sub_t = nz_act[
-                                    nz_act["_meta"].str.contains("new residential buildings|residential buildings", regex=True)
-                                    & ~nz_act["_meta"].str.contains("stand-alone|\|\s*houses|townhouse|apartment|retirement", regex=True)
-                                ]
-                        else:
-                            kw_rx = "|".join(re.escape(k) for k in kw_tuple)
-                            sub_t = nz_act[nz_act["_meta"].str.contains(kw_rx, regex=True)]
-
+                            sub_t = sub_t[~sub_t["_meta"].str.contains("stand-alone|townhouse|apartment|retirement", regex=True)]
                         if sub_t.empty:
                             continue
 
@@ -7752,252 +7710,263 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes, expected_ann_tot: int | None =
                             if sub_freq.empty:
                                 continue
                             val_rows = sub_freq[
-                                (sub_freq["_unit"].str.contains("dollar|value", regex=True) | sub_freq["_meta"].str.contains("value|\$m|million", regex=True))
+                                (sub_freq["_unit"].str.contains("dollar|value", regex=True) | sub_freq["_meta"].str.contains("value|\\$m|million", regex=True))
                                 & ~sub_freq["_meta"].str.contains("floor area", regex=True)
                             ].sort_values("_p_str")
                             cnt_rows = sub_freq[
                                 (sub_freq["_unit"].str.contains("number", regex=True) | ~sub_freq["_unit"].str.contains("dollar|value|area", regex=True))
-                                & ~sub_freq["_meta"].str.contains("value|\$m|million|floor area", regex=True)
+                                & ~sub_freq["_meta"].str.contains("value|\\$m|million|floor area", regex=True)
                             ].sort_values("_p_str")
 
-                            if not val_rows.empty and not cnt_rows.empty:
-                                max_p = str(val_rows.iloc[-1]["_p_str"])
-                                v_at_p = val_rows[val_rows["_p_str"] == max_p]
-                                c_at_p = cnt_rows[cnt_rows["_p_str"] == max_p]
-                                cand_v_m = _to_val_m(v_at_p.iloc[-1]) if not v_at_p.empty else _to_val_m(val_rows.iloc[-1])
-                                cand_cnt = float(c_at_p.iloc[-1][v_col]) if not c_at_p.empty else float(cnt_rows.iloc[-1][v_col])
-                                if cand_v_m > 0 and cand_cnt > 0 and 180_000 <= (cand_v_m * 1e6) / cand_cnt <= 880_000:
-                                    info["cost_by_type"][t_code] = {"val_m": round(cand_v_m, 3), "cnt": cand_cnt}
-                                    break
-                            elif not val_rows.empty and t_code not in info["cost_by_type"]:
-                                cand_v_m = _to_val_m(val_rows.iloc[-1])
-                                if 15.0 <= cand_v_m <= 30000.0:
-                                    is_ann_v = (freq_prefix == "BLDA") or (cand_v_m > (4500.0 if t_code == "all" else 2500.0))
-                                    info["cost_by_type"][t_code] = {"val_m": round(cand_v_m, 3), "freq": "ann" if is_ann_v else "mth"}
+                            cand_v_m, cand_cnt, val_period = None, None, ""
+                            if not val_rows.empty:
+                                vr_last = val_rows.iloc[-1]
+                                last_v = float(vr_last[v_col])
+                                unit_s = str(vr_last["_unit"])
+                                mag_num = vr_last["_mag_num"]
+                                val_period = str(vr_last["_p_str"])
+                                if mag_num == 3 or "thousand" in unit_s or "000" in unit_s:
+                                    last_v = last_v / 1e3
+                                elif (mag_num == 0 and last_v > 50_000) or last_v > 50_000_000:
+                                    last_v = last_v / 1e6
+                                if 15.0 <= last_v <= 30000.0:
+                                    cand_v_m = last_v
+                            if not cnt_rows.empty:
+                                same_p = cnt_rows[cnt_rows["_p_str"] == val_period] if val_period else pd.DataFrame()
+                                cr_use = same_p.iloc[-1] if not same_p.empty else cnt_rows.iloc[-1]
+                                last_c = float(cr_use[v_col])
+                                if 30.0 <= last_c <= 55000.0:
+                                    cand_cnt = last_c
 
-                    if len(info["regions"]) == 4 and ("houses" in info["cost_by_type"] or "all" in info["cost_by_type"]):
+                            if cand_v_m and cand_cnt and 200_000 <= (cand_v_m * 1e6) / cand_cnt <= 1_100_000:
+                                info["cost_by_type"][t_code] = {"val_m": cand_v_m, "cnt": cand_cnt}
+                                break
+                            elif cand_v_m and t_code not in info["cost_by_type"]:
+                                info["cost_by_type"][t_code] = {"val_m": cand_v_m}
+                                if cand_cnt:
+                                    info["cost_by_type"][t_code]["cnt"] = cand_cnt
+
+                    if info["regions"] and info["cost_by_type"]:
                         return info
-            except Exception as exc_csv:
-                print(f"[Stats NZ BC CSV] Note: {exc_csv}")
+            except Exception:
+                pass
 
-        # 2. Summary Excel Workbook (.xlsx) or Wide CSV Branch
-        frames = (
-            [(sh, pd.ExcelFile(io.BytesIO(xlsx_bytes)).parse(sh, header=None)) for sh in pd.ExcelFile(io.BytesIO(xlsx_bytes)).sheet_names]
-            if xlsx_bytes[:2] == b"PK"
-            else [("csv", pd.read_csv(io.BytesIO(xlsx_bytes), header=None, encoding="cp1252", encoding_errors="replace", low_memory=False))]
-        )
-        target_regs = ("Auckland", "Canterbury", "Waikato", "Wellington")
+        # Branch 2: Stats NZ Excel workbook (.xlsx) — handles column-oriented & row-oriented sheets
+        if xlsx_bytes[:2] == b"PK":
+            xl = pd.ExcelFile(io.BytesIO(xlsx_bytes))
+            frames = [(sh, xl.parse(sh, header=None)) for sh in xl.sheet_names]
+        else:
+            frames = [("csv", pd.read_csv(io.BytesIO(xlsx_bytes), header=None, encoding="cp1252", encoding_errors="replace", low_memory=False))]
 
-        def _clean_num(val) -> float | None:
-            if pd.isna(val):
+        def _to_num(cell) -> float | None:
+            if pd.isna(cell):
                 return None
-            s = re.sub(r"[,$\s]", "", str(val).strip())
-            return float(s) if re.match(r"^-?\d+(\.\d+)?$", s) else None
-
-        def _classify_btype_label(lbl_s: str) -> str | None:
-            s = re.sub(r"\(\s*(?:excl|excluding)[^)]*outbuilding[^)]*\)", " ", lbl_s.lower()).strip()
-            if any(bad in s for bad in ("non-residential", "alteration", "outbuilding", "seasonally", "trend", "per 1,000", "%")):
-                return None
-            if "stand-alone house" in s or s == "houses":
-                return "houses"
-            if "townhouse" in s or "flats, and units" in s or "flats and units" in s:
-                return "townhouses"
-            if s in ("new dwellings", "total new dwellings", "all new dwellings", "all dwellings", "total dwellings") or s.startswith("new dwellings"):
-                return "all_new"
-            if s in ("new residential buildings", "residential buildings", "total residential buildings"):
-                return "all_res"
+            s_c = re.sub(r"[,$\s]", "", str(cell).strip())
+            if re.match(r"^-?\d+(\.\d+)?$", s_c):
+                val_f = float(s_c)
+                if not (1990 <= val_f <= 2035 and "." not in s_c):
+                    return val_f
             return None
 
-        def _store_xlsx_val(m_code: str, val_m: float, col_or_row_hdr: str) -> None:
-            t_dest = "all" if m_code in ("all_new", "all_res") else m_code
-            if m_code == "all_res" and info["cost_by_type"].get("all", {}).get("_src") == "all_new":
-                return
-            slot = info["cost_by_type"].setdefault(t_dest, {})
-            if "cnt" in slot:
-                return
-            ann_thresh = 4500.0 if t_dest == "all" else (3000.0 if t_dest == "houses" else 2200.0)
-            min_mth = 350.0 if t_dest == "all" else (180.0 if t_dest == "houses" else 100.0)
-            if val_m < min_mth or val_m > 30000.0:
-                return
-            is_ann = ("year ended" in col_or_row_hdr) or ("annual" in col_or_row_hdr) or (val_m > ann_thresh)
-            # Prefer monthly value when available so it pairs cleanly with exact monthly house/townhouse/total counts
-            if "val_m" in slot and slot.get("freq") == "mth" and is_ann and slot.get("_src") == m_code:
-                return
-            slot["val_m"] = round(val_m, 3)
-            slot["freq"] = "ann" if is_ann else "mth"
-            slot["_src"] = m_code
+        wb_val_by_freq: dict[tuple[str, str], float] = {}
+        wb_cnt_by_freq: dict[tuple[str, str], float] = {}
 
         for sname, raw in frames:
-            if raw.empty:
+            if raw.empty or any(skip_w in sname.lower() for skip_w in ("non-residential", "contents", "notes")):
                 continue
-            flat_head = " ".join(str(v) for v in raw.iloc[:8].values.flatten() if pd.notna(v)).lower()
-            if sname.strip().lower() in ("contents", "notes", "index", "metadata"):
+            flat_txt = " ".join(str(v) for v in raw.iloc[:15].values.flatten() if pd.notna(v)).lower()
+            if "non-residential" in flat_txt and "new dwellings" not in flat_txt and "stand-alone" not in flat_txt:
                 continue
-            if "non-residential" in sname.lower() or ("non-residential" in flat_head and "residential" not in flat_head.replace("non-residential", "")):
+
+            # Pass 2A: Column-oriented Stats NZ tables (track annual vs monthly section rows)
+            hdr_rows = min(14, len(raw))
+            hdr_df = raw.iloc[:hdr_rows].copy()
+            for r_h in range(hdr_rows):
+                non_na = hdr_df.iloc[r_h].dropna()
+                if len(non_na) >= 2:
+                    hdr_df.iloc[r_h] = hdr_df.iloc[r_h].ffill()
+
+            row_modes: dict[int, str] = {}
+            cur_mode = "unknown"
+            month_rx = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", flags=re.I)
+            for r_d in range(len(raw)):
+                lead_txt = " ".join(
+                    str(raw.iat[r_d, ci]).strip().lower()
+                    for ci in range(min(3, raw.shape[1]))
+                    if pd.notna(raw.iat[r_d, ci])
+                )
+                if any(w in lead_txt for w in ("year ended", "annual", "12 months")):
+                    cur_mode = "annual"
+                elif "monthly" in lead_txt or (r_d >= 4 and month_rx.search(lead_txt) and "year ended" not in lead_txt):
+                    cur_mode = "monthly"
+                row_modes[r_d] = cur_mode
+
+            col_val_series: dict[str, list[tuple[int, str, float]]] = {}
+            col_cnt_series: dict[str, list[tuple[int, str, float]]] = {}
+
+            for c_i in range(1, raw.shape[1]):
+                c_hdr = " | ".join(
+                    str(hdr_df.iat[r_h, c_i]).strip()
+                    for r_h in range(hdr_rows)
+                    if pd.notna(hdr_df.iat[r_h, c_i]) and str(hdr_df.iat[r_h, c_i]).strip()
+                ).lower()
+                if not c_hdr or any(w in c_hdr for w in ("seasonally", "trend", "percent", "change", "per 1,000", "per capita", "floor area", "non-residential", "alteration")):
+                    continue
+
+                pts: list[tuple[int, str, float]] = []
+                for r_d in range(4, len(raw)):
+                    nv = _to_num(raw.iat[r_d, c_i])
+                    if nv is not None and nv > 0:
+                        pts.append((r_d, row_modes.get(r_d, "unknown"), nv))
+                if not pts:
+                    continue
+
+                is_val_col = any(w in c_hdr or w in sname.lower() or w in flat_txt[:450] for w in ("value", "million", "$m", "$(m", "$(000", "thousand", "dollar"))
+                if "number" in c_hdr and "value" not in c_hdr and "million" not in c_hdr and "$m" not in c_hdr:
+                    is_val_col = False
+                is_thou = any(w in c_hdr or w in flat_txt[:450] for w in ("$(000", "thousand", "$000"))
+
+                for reg in ("Auckland", "Canterbury", "Waikato", "Wellington"):
+                    if (
+                        reg not in info["regions"]
+                        and re.search(rf"\b{reg.lower()}\b", c_hdr)
+                        and not is_val_col
+                        and not any(st in c_hdr for st in ("stand-alone", "townhouse", "apartment", "retirement"))
+                    ):
+                        ann_explicit = [v for _, m_s, v in pts if m_s == "annual" and 800 <= v <= 35000]
+                        mth_explicit = [v for _, m_s, v in pts if m_s == "monthly" and 20 <= v <= 3500]
+                        if ann_explicit:
+                            info["regions"][reg] = int(round(ann_explicit[-1]))
+                        elif len(mth_explicit) >= 12:
+                            info["regions"][reg] = int(round(sum(mth_explicit[-12:])))
+                        else:
+                            ann_fb = [v for _, m_s, v in pts if m_s != "monthly" and 1800 <= v <= 35000]
+                            if ann_fb:
+                                info["regions"][reg] = int(round(ann_fb[-1]))
+                            elif len(pts) >= 12 and all(20 <= v <= 3500 for _, _, v in pts[-12:]):
+                                info["regions"][reg] = int(round(sum(v for _, _, v in pts[-12:])))
+
+                if not any(
+                    rg in c_hdr
+                    for rg in ("auckland", "canterbury", "waikato", "wellington", "otago", "bay of plenty", "northland", "southland")
+                ):
+                    for t_code, kw_tuple in type_keys:
+                        if t_code == "houses" and "townhouse" in c_hdr:
+                            continue
+                        if t_code == "all" and any(st in c_hdr for st in ("stand-alone", "townhouse", "apartment", "retirement")):
+                            continue
+                        if any(k in c_hdr for k in kw_tuple):
+                            if is_val_col:
+                                scaled_pts = [
+                                    (r_idx, m_s, (v / 1e3 if is_thou else (v / 1e6 if v > 50_000_000 else v)))
+                                    for r_idx, m_s, v in pts
+                                ]
+                                valid_v = [(r_idx, m_s, v) for r_idx, m_s, v in scaled_pts if 15.0 <= v <= 30000.0]
+                                if valid_v:
+                                    col_val_series.setdefault(t_code, valid_v)
+                                    for _, m_s, v in valid_v:
+                                        eff_f = "annual" if (m_s == "annual" or v > 2500.0) else "monthly"
+                                        wb_val_by_freq[(t_code, eff_f)] = v
+                            else:
+                                valid_c = [(r_idx, m_s, v) for r_idx, m_s, v in pts if 30.0 <= v <= 55000.0]
+                                if valid_c:
+                                    col_cnt_series.setdefault(t_code, valid_c)
+                                    for _, m_s, v in valid_c:
+                                        eff_f = "annual" if (m_s == "annual" or v > 6000.0) else "monthly"
+                                        wb_cnt_by_freq[(t_code, eff_f)] = v
+
+            for t_code in set(col_val_series.keys()):
+                if t_code in info["cost_by_type"] and info["cost_by_type"][t_code].get("cnt"):
+                    continue
+                v_list = col_val_series[t_code]
+                c_map = {r_idx: v for r_idx, _, v in col_cnt_series.get(t_code, [])}
+                for r_idx, _, v_m in reversed(v_list):
+                    c_match = c_map.get(r_idx)
+                    if c_match and 200_000 <= (v_m * 1e6) / c_match <= 1_100_000:
+                        info["cost_by_type"][t_code] = {"val_m": v_m, "cnt": c_match}
+                        break
+
+            # Pass 2B: Row-oriented Stats NZ tables
+            in_val_block = any(w in sname.lower() or w in flat_txt[:600] for w in ("value", "million", "$m", "$(m"))
+            num_col_idxs: list[int] = []
+            val_col_idxs: list[int] = []
+            val_in_thousands = False
+
+            for r_i in range(len(raw)):
+                row_vals = list(raw.iloc[r_i].values)
+                row_s = [str(v).strip() for v in row_vals if pd.notna(v) and str(v).strip()]
+                if not row_s:
+                    continue
+                joined_r = " ".join(row_s).lower()
+
+                if sum(1 for w in ("number", "value", "floor area") if w in joined_r) >= 2:
+                    num_col_idxs = [
+                        ci for ci, cv in enumerate(row_vals)
+                        if pd.notna(cv) and "number" in str(cv).lower() and "per 1,000" not in str(cv).lower()
+                    ]
+                    val_col_idxs = [
+                        ci for ci, cv in enumerate(row_vals)
+                        if pd.notna(cv) and any(w in str(cv).lower() for w in ("value", "million", "$m", "$(000"))
+                    ]
+                    val_in_thousands = "000" in joined_r or "thousand" in joined_r
+                    continue
+
+                if any(w in joined_r for w in ("value", "$ million", "$(million)", "$m")):
+                    in_val_block = True
+                elif any(w in joined_r for w in ("number", "floor area")) and "value" not in joined_r:
+                    in_val_block = False
+
+                lbl_candidates = [str(v).strip() for v in row_vals[:2] if pd.notna(v) and str(v).strip() and _to_num(v) is None]
+                if not lbl_candidates or len(row_s) < 2:
+                    continue
+                r_lbl = lbl_candidates[0].lower()
+                if "non-residential" in r_lbl or "alteration" in r_lbl or "per 1,000" in r_lbl:
+                    continue
+
+                for reg in ("Auckland", "Canterbury", "Waikato", "Wellington"):
+                    if reg not in info["regions"] and r_lbl.startswith(reg.lower()) and not in_val_block:
+                        src_cells = [row_vals[ci] for ci in num_col_idxs if ci < len(row_vals)] if num_col_idxs else row_vals[1:]
+                        nums = [int(round(nv)) for nv in (_to_num(c) for c in src_cells) if nv is not None and 800 <= nv <= 35000]
+                        if nums:
+                            info["regions"][reg] = nums[-1]
+
+                for t_code, kw_tuple in type_keys:
+                    if t_code == "houses" and "townhouse" in r_lbl:
+                        continue
+                    if t_code == "all" and any(st in r_lbl for st in ("stand-alone", "townhouse", "apartment", "retirement")):
+                        continue
+                    if any(k in r_lbl for k in kw_tuple):
+                        if num_col_idxs and val_col_idxs:
+                            c_nums = [_to_num(row_vals[ci]) for ci in num_col_idxs if ci < len(row_vals)]
+                            v_nums = [_to_num(row_vals[ci]) for ci in val_col_idxs if ci < len(row_vals)]
+                            c_nums = [x for x in c_nums if x is not None and 30 <= x <= 55000]
+                            v_nums = [(x / 1e3 if val_in_thousands else x) for x in v_nums if x is not None and x > 0]
+                            v_nums = [x for x in v_nums if 15.0 <= x <= 30000.0]
+                            if v_nums and c_nums and 200_000 <= (v_nums[-1] * 1e6) / c_nums[-1] <= 1_100_000:
+                                info["cost_by_type"][t_code] = {"val_m": v_nums[-1], "cnt": c_nums[-1]}
+                        else:
+                            nums = [nv for nv in (_to_num(c) for c in row_vals[1:]) if nv is not None]
+                            if nums:
+                                slot = info["cost_by_type"].setdefault(t_code, {})
+                                if (in_val_block or "million" in joined_r or "value" in joined_r) and 15.0 <= nums[-1] <= 30000.0:
+                                    slot.setdefault("val_m", nums[-1])
+                                elif 30 <= nums[-1] <= 55000:
+                                    slot.setdefault("cnt", nums[-1])
+
+        # Cross-sheet frequency pairing when Number and Value ($m) live on separate tabs
+        for t_code, _ in type_keys:
+            if t_code in info["cost_by_type"] and info["cost_by_type"][t_code].get("cnt"):
                 continue
-            is_val_sheet = any(w in sname.lower() or w in flat_head for w in ("value", "$ million", "$(million)", "$m", "$(m)"))
-            is_area_sheet = "floor area" in sname.lower() or ("floor area" in flat_head and "number" not in flat_head and "value" not in flat_head)
-            is_per_capita_sheet = "per 1,000" in flat_head or "per capita" in flat_head
-            is_houses_only_sheet = "stand-alone" in flat_head and "all" not in flat_head and "new dwellings consented, by region" not in flat_head
-
-            # 2A. Regional Annual Counts from .xlsx (Regions-as-Rows AND Regions-as-Columns)
-            if len(info["regions"]) < 4 and not is_val_sheet and not is_area_sheet and not is_per_capita_sheet and not is_houses_only_sheet:
-                reg_rows: dict[str, int] = {}
-                all16_rows: list[int] = []
-                tot_row_idx: int | None = None
-                for r_i in range(len(raw)):
-                    first_cells = [str(raw.iloc[r_i, c]).strip() for c in range(min(3, raw.shape[1])) if pd.notna(raw.iloc[r_i, c]) and str(raw.iloc[r_i, c]).strip()]
-                    if not first_cells:
-                        continue
-                    lbl0 = first_cells[0].lower()
-                    for tr in target_regs:
-                        if lbl0 == tr.lower() or lbl0.startswith(tr.lower() + " region"):
-                            reg_rows.setdefault(tr, r_i)
-                    if any(lbl0 == r16 or lbl0.startswith(r16 + " region") for r16 in nz_16_regions):
-                        all16_rows.append(r_i)
-                    if lbl0 in ("new zealand", "total", "total new zealand", "all regions"):
-                        tot_row_idx = r_i
-
-                if len(reg_rows) == 4:
-                    exact_col_vals = None
-                    fallback_col_vals = None
-                    top_reg_r = min(reg_rows.values())
-                    for c_j in range(1, raw.shape[1]):
-                        col_hdr = " ".join(str(raw.iloc[r_h, c_j]).strip().lower() for r_h in range(max(1, top_reg_r - 4), top_reg_r) if pd.notna(raw.iloc[r_h, c_j]))
-                        if any(bad in col_hdr for bad in ("change", "%", "percent", "per 1,000")):
-                            continue
-                        cand4 = {tr: _clean_num(raw.iloc[r_idx, c_j]) for tr, r_idx in reg_rows.items()}
-                        if any(v is None or v < 800 or v > 35000 for v in cand4.values()):
-                            continue
-                        vals4 = {k: int(round(v)) for k, v in cand4.items()}
-                        if len(set(vals4.values())) < 4 or not (vals4["Auckland"] > vals4["Canterbury"] > vals4["Waikato"]):
-                            continue
-                        nz_col_tot = (
-                            _clean_num(raw.iloc[tot_row_idx, c_j])
-                            if tot_row_idx is not None
-                            else sum(_clean_num(raw.iloc[ri, c_j]) or 0.0 for ri in set(all16_rows))
-                        )
-                        if expected_ann_tot and nz_col_tot and abs(nz_col_tot - expected_ann_tot) <= 30:
-                            exact_col_vals = vals4
-                        elif not expected_ann_tot and nz_col_tot and 25000 <= nz_col_tot <= 60000 and vals4["Auckland"] >= 8000:
-                            fallback_col_vals = vals4
-                        elif not nz_col_tot and vals4["Auckland"] >= 8000 and 20000 <= sum(vals4.values()) <= 48000:
-                            fallback_col_vals = vals4
-                    if exact_col_vals or fallback_col_vals:
-                        info["regions"].update(exact_col_vals or fallback_col_vals)
-
-                if len(info["regions"]) < 4:
-                    reg_cols: dict[str, int] = {}
-                    all16_cols: list[int] = []
-                    tot_col_idx: int | None = None
-                    hdr_r_found = None
-                    for r_i in range(min(15, len(raw))):
-                        row_map = {c_j: str(raw.iloc[r_i, c_j]).strip().lower() for c_j in range(raw.shape[1]) if pd.notna(raw.iloc[r_i, c_j])}
-                        matched_tr = {tr: next((cj for cj, s in row_map.items() if s == tr.lower() or s.startswith(tr.lower() + " region")), None) for tr in target_regs}
-                        if all(v is not None for v in matched_tr.values()):
-                            reg_cols = {k: int(v) for k, v in matched_tr.items()}
-                            all16_cols = [cj for cj, s in row_map.items() if any(s == r16 or s.startswith(r16 + " region") for r16 in nz_16_regions)]
-                            tot_col_idx = next((cj for cj, s in row_map.items() if s in ("new zealand", "total", "all regions")), None)
-                            hdr_r_found = r_i
-                            break
-                    if hdr_r_found is not None and len(reg_cols) == 4:
-                        in_monthly_sec = False
-                        exact_row_vals = None
-                        fallback_row_vals = None
-                        for r_i in range(hdr_r_found + 1, len(raw)):
-                            r_txt = " ".join(str(v).strip().lower() for v in raw.iloc[r_i, :2].values if pd.notna(v))
-                            if "monthly" in r_txt and "year" not in r_txt:
-                                in_monthly_sec = True
-                            elif "year ended" in r_txt or "annual" in r_txt:
-                                in_monthly_sec = False
-                            if in_monthly_sec or any(bad in r_txt for bad in ("change", "%", "percent")):
-                                continue
-                            cand4 = {tr: _clean_num(raw.iloc[r_i, cj]) for tr, cj in reg_cols.items()}
-                            if any(v is None or v < 800 or v > 35000 for v in cand4.values()):
-                                continue
-                            vals4 = {k: int(round(v)) for k, v in cand4.items()}
-                            if len(set(vals4.values())) < 4 or not (vals4["Auckland"] > vals4["Canterbury"] > vals4["Waikato"]):
-                                continue
-                            nz_row_tot = (
-                                _clean_num(raw.iloc[r_i, tot_col_idx])
-                                if tot_col_idx is not None
-                                else sum(_clean_num(raw.iloc[r_i, cj]) or 0.0 for cj in set(all16_cols))
-                            )
-                            if expected_ann_tot and nz_row_tot and abs(nz_row_tot - expected_ann_tot) <= 30:
-                                exact_row_vals = vals4
-                            elif not expected_ann_tot and nz_row_tot and 25000 <= nz_row_tot <= 60000 and vals4["Auckland"] >= 8000:
-                                fallback_row_vals = vals4
-                        if exact_row_vals or fallback_row_vals:
-                            info["regions"].update(exact_row_vals or fallback_row_vals)
-
-            # 2B. Consent Values ($m) from .xlsx summary sheets (Types-as-Rows AND Types-as-Columns)
-            if not is_area_sheet and not is_per_capita_sheet:
-                # Orientation 1: Building Types as ROWS
-                in_val_block = is_val_sheet
-                last_hdr_row = 0
-                for r_i in range(len(raw)):
-                    row_cells = [raw.iloc[r_i, c] for c in range(raw.shape[1])]
-                    non_na = [str(v).strip() for v in row_cells if pd.notna(v) and str(v).strip()]
-                    if not non_na:
-                        continue
-                    r_lbl, joined_r = non_na[0].lower(), " ".join(non_na).lower()
-                    if any(w in joined_r for w in ("$ million", "$(million)", "value ($m)", "value of building", "$(m)")):
-                        in_val_block = True
-                    elif any(w in joined_r for w in ("floor area", "number of")) and "value" not in joined_r:
-                        in_val_block = False
-                    if any(w in joined_r for w in ("year ended", "building type")) and _clean_num(non_na[-1]) is None:
-                        last_hdr_row = r_i
-
-                    if not in_val_block or len(non_na) < 2:
-                        continue
-
-                    matched_code = _classify_btype_label(r_lbl)
-                    if matched_code:
-                        for c_j in range(1, raw.shape[1]):
-                            col_h = " ".join(
-                                str(raw.iloc[rh, c_j]).strip().lower()
-                                for rh in range(max(1, last_hdr_row - 1), r_i)
-                                if pd.notna(raw.iloc[rh, c_j])
-                            )
-                            if any(bad in col_h for bad in ("change", "%", "percent", "floor area", "number")):
-                                continue
-                            nv = _clean_num(raw.iloc[r_i, c_j])
-                            if nv is not None:
-                                _store_xlsx_val(matched_code, nv, col_h)
-
-                # Orientation 2: Building Types as COLUMNS (Time periods as ROWS)
-                if is_val_sheet or any("$ million" in str(v).lower() or "value" in str(v).lower() for v in raw.values.flatten() if pd.notna(v)):
-                    for r_i in range(min(20, len(raw))):
-                        col_btypes: dict[int, str] = {}
-                        for c_j in range(1, raw.shape[1]):
-                            cell_s = " ".join(
-                                str(raw.iloc[rh, c_j]).strip()
-                                for rh in range(max(0, r_i - 2), r_i + 1)
-                                if pd.notna(raw.iloc[rh, c_j]) and str(raw.iloc[rh, c_j]).strip()
-                            )
-                            mc = _classify_btype_label(cell_s)
-                            if mc:
-                                col_btypes[c_j] = mc
-                        if len(col_btypes) >= 2:
-                            in_val_sec = is_val_sheet
-                            sec_freq = ""
-                            for r_d in range(r_i + 1, len(raw)):
-                                lead_txt = " ".join(str(v).strip().lower() for v in raw.iloc[r_d, :2].values if pd.notna(v))
-                                if any(w in lead_txt for w in ("$ million", "$(million)", "value")):
-                                    in_val_sec = True
-                                elif any(w in lead_txt for w in ("floor area", "number")) and "value" not in lead_txt:
-                                    in_val_sec = False
-                                if "year ended" in lead_txt or "annual" in lead_txt:
-                                    sec_freq = "year ended"
-                                elif "monthly" in lead_txt:
-                                    sec_freq = "monthly"
-                                if not in_val_sec or any(bad in lead_txt for bad in ("change", "%", "percent")):
-                                    continue
-                                for c_j, mc in col_btypes.items():
-                                    nv = _clean_num(raw.iloc[r_d, c_j])
-                                    if nv is not None:
-                                        _store_xlsx_val(mc, nv, f"{sec_freq} {lead_txt}")
-                            break
+            for freq_k in ("monthly", "annual"):
+                v_m = wb_val_by_freq.get((t_code, freq_k))
+                c_n = wb_cnt_by_freq.get((t_code, freq_k))
+                if v_m and c_n and 200_000 <= (v_m * 1e6) / c_n <= 1_100_000:
+                    info["cost_by_type"][t_code] = {"val_m": v_m, "cnt": c_n}
+                    break
+            if t_code not in info["cost_by_type"]:
+                v_any = wb_val_by_freq.get((t_code, "monthly")) or wb_val_by_freq.get((t_code, "annual"))
+                if v_any:
+                    info["cost_by_type"][t_code] = {"val_m": v_any}
     except Exception as exc:
         print(f"[Stats NZ BC File] Note: {exc}")
     return info
@@ -8699,6 +8668,60 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
         bc_pub_date = extract_html_release_date(html, "Monthly Stats NZ Building Consents release")
         text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
 
+        wb_info = {"regions": {}, "cost_by_type": {}}
+
+        # Parse embedded Highcharts regional HTML tables directly from the release page when present
+        for tbl_html in re.findall(r"<table[^>]*>.*?</table>", html, flags=re.I | re.S):
+            tbl_low = tbl_html.lower()
+            if (
+                all(r_k in tbl_low for r_k in ("auckland", "canterbury", "waikato", "wellington"))
+                and "per 1,000" not in tbl_low
+                and "per capita" not in tbl_low
+            ):
+                for tr_html in re.findall(r"<tr[^>]*>.*?</tr>", tbl_html, flags=re.I | re.S):
+                    cells = [
+                        re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c_h)).strip()
+                        for c_h in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", tr_html, flags=re.I | re.S)
+                    ]
+                    if len(cells) >= 2:
+                        for reg_n in ("Auckland", "Canterbury", "Waikato", "Wellington"):
+                            if reg_n not in wb_info["regions"] and cells[0].lower().startswith(reg_n.lower()):
+                                r_nums = [
+                                    int(float(c_v.replace(",", "")))
+                                    for c_v in cells[1:]
+                                    if re.match(r"^\d[\d,]*(\.\d+)?$", c_v)
+                                    and 800 <= float(c_v.replace(",", "")) <= 35000
+                                ]
+                                if r_nums:
+                                    wb_info["regions"][reg_n] = r_nums[-1]
+
+        bc_file_links = [
+            h for h in re.findall(r'href=["\']([^"\']+\.(?:xlsx|csv|zip)[^"\']*)["\']', html, flags=re.I)
+            if "statistical-area" not in h.lower() and "-sa2-" not in h.lower()
+        ]
+        bc_file_links.sort(
+            key=lambda h: 0
+            if h.split("?", 1)[0].lower().endswith(".xlsx")
+            else (1 if h.split("?", 1)[0].lower().endswith(".csv") else 2)
+        )
+        for x_href in bc_file_links[:8]:
+            full_x = "https://www.stats.govt.nz" + x_href if x_href.startswith("/") else x_href
+            x_bytes = fetch_bytes_with_browser_fallback(session, full_x, referer=url, min_bytes=2_000)
+            if x_bytes:
+                parsed_w = parse_stats_nz_bc_workbook(x_bytes)
+                wb_info["regions"].update(parsed_w.get("regions", {}))
+                for tk, tv in parsed_w.get("cost_by_type", {}).items():
+                    slot_t = wb_info["cost_by_type"].setdefault(tk, {})
+                    slot_t.update({k2: v2 for k2, v2 in tv.items() if k2 not in slot_t or not slot_t[k2]})
+                if (
+                    len(wb_info["regions"]) >= 4
+                    and (
+                        wb_info["cost_by_type"].get("houses", {}).get("val_m")
+                        or wb_info["cost_by_type"].get("all", {}).get("val_m")
+                    )
+                ):
+                    break
+
         m_ann = re.search(
             r"year ended\s+[A-Za-z]+\s+\d{4},\s+the actual number of new dwellings consented was\s+([\d,]+),\s+(up|down|unchanged)?\s*([\d.]+)?",
             text, flags=re.I,
@@ -8719,28 +8742,6 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
             other_multi_pct = (other_multi / mth_tot) * 100.0
             m_full, as_of = dt_cand.strftime("%B %Y"), month_end_iso(pd.Timestamp(dt_cand))
             bc_lbl, bc_extra = f"Stats NZ — Building Consents Issued ({m_full})", {"source_published": bc_pub_date, "source_url": url}
-
-            wb_info = {"regions": {}, "cost_by_type": {}}
-            bc_file_links = [
-                h for h in re.findall(r'href=["\']([^"\']+\.(?:xlsx|csv|zip)[^"\']*)["\']', html, flags=re.I)
-                if not any(sk in h.lower() for sk in ("statistical-area", "sa2"))
-            ]
-            bc_file_links.sort(key=lambda h: 0 if h.lower().endswith(".xlsx") else (1 if h.lower().endswith(".csv") else 2))
-            for x_href in bc_file_links[:8]:
-                if len(wb_info["regions"]) == 4 and (
-                    wb_info["cost_by_type"].get("houses", {}).get("cnt")
-                    or ("houses" in wb_info["cost_by_type"] and "townhouses" in wb_info["cost_by_type"])
-                ):
-                    break
-                full_x = "https://www.stats.govt.nz" + x_href if x_href.startswith("/") else x_href
-                x_bytes = fetch_bytes_with_browser_fallback(session, full_x, referer=url, min_bytes=2_000)
-                if x_bytes:
-                    parsed_w = parse_stats_nz_bc_workbook(x_bytes, expected_ann_tot=ann_tot)
-                    wb_info["regions"].update(parsed_w.get("regions", {}))
-                    for tk, tv in parsed_w.get("cost_by_type", {}).items():
-                        cur_slot = wb_info["cost_by_type"].setdefault(tk, {})
-                        if "cnt" not in cur_slot or "cnt" in tv:
-                            cur_slot.update(tv)
 
             nb_html = (
                 f"In the 12 months ended {m_full}, <strong>{ann_tot:,}</strong> new residential dwellings were consented across New Zealand ({dir_word} <strong>{ann_pct:.1f}%</strong> year-on-year, with <strong>{mth_tot:,}</strong> dwellings consented in {m_full})."
@@ -8793,43 +8794,23 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
                     bc_extra,
                 )
 
-            html_reg_map: dict[str, int] = {}
-            try:
-                ste_bc = SimpleTableExtractor()
-                ste_bc.feed(html)
-                for tbl_b in ste_bc.tables:
-                    for row_b in tbl_b:
-                        if len(row_b) >= 2:
-                            r0 = row_b[0].strip()
-                            for rn in ("Auckland", "Canterbury", "Waikato", "Wellington"):
-                                if r0.lower() == rn.lower():
-                                    r_nums = [int(c.replace(",", "")) for c in row_b[1:] if re.match(r"^\d{1,2},\d{3}$", c.strip())]
-                                    if r_nums:
-                                        html_reg_map.setdefault(rn, r_nums[-1])
-            except Exception:
-                pass
-
             def reg_bc_live(reg_name: str) -> int | None:
                 if reg_name in wb_info["regions"]:
                     return int(wb_info["regions"][reg_name])
-                if reg_name in html_reg_map:
-                    return int(html_reg_map[reg_name])
                 for pat_r in (
-                    rf"{reg_name}\s+with\s+([\d,]{{4,6}})",
-                    rf"{reg_name}\s*[–\-—:,]+\s*([\d,]{{4,6}})",
-                    rf"in\s+{reg_name}\s+were\s+([\d,]{{4,6}})",
-                    rf"{reg_name}\s*\(([\d,]{{4,6}})",
-                    rf"{reg_name}\s+had\s+([\d,]{{4,6}})",
+                    rf"{reg_name}\s+with\s+([\d,]{3,6})",
+                    rf"{reg_name}\s*[–\-—:,]+\s*([\d,]{3,6})",
+                    rf"in\s+{reg_name}\s+were\s+([\d,]{3,6})",
+                    rf"{reg_name}\s*\(([\d,]{3,6})",
+                    rf"{reg_name}\s+had\s+([\d,]{3,6})",
                 ):
                     m_r = re.search(pat_r, text, flags=re.I)
                     if m_r:
-                        v_cand = int(m_r.group(1).replace(",", ""))
-                        if 800 <= v_cand <= 35000:
-                            return v_cand
+                        return int(m_r.group(1).replace(",", ""))
                 return None
 
             akl_bc, cant_bc, waik_bc, wgtn_bc = reg_bc_live("Auckland"), reg_bc_live("Canterbury"), reg_bc_live("Waikato"), reg_bc_live("Wellington")
-            if akl_bc and cant_bc and waik_bc and wgtn_bc and len({akl_bc, cant_bc, waik_bc, wgtn_bc}) == 4:
+            if akl_bc and cant_bc and waik_bc and wgtn_bc:
                 akl_sh, cant_sh, waik_sh, wgtn_sh = (akl_bc / max(1, ann_tot)) * 100.0, (cant_bc / max(1, ann_tot)) * 100.0, (waik_bc / max(1, ann_tot)) * 100.0, (wgtn_bc / max(1, ann_tot)) * 100.0
                 other_bc = max(0, ann_tot - (akl_bc + cant_bc + waik_bc + wgtn_bc))
                 other_sh = (other_bc / max(1, ann_tot)) * 100.0
@@ -8860,66 +8841,56 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
             if cbt.get("houses", {}).get("val_m") and houses > 0:
                 h_val_m = float(cbt["houses"]["val_m"])
                 raw_h_cnt = float(cbt["houses"].get("cnt") or 0.0)
-                h_freq = cbt["houses"].get("freq")
-                if raw_h_cnt > 0:
-                    h_cnt = raw_h_cnt
-                elif h_freq == "ann" or h_val_m > 3000.0:
-                    h_cnt = ann_tot * (houses / mth_tot)
+                if h_val_m > 3000.0:
+                    h_cnt = raw_h_cnt if raw_h_cnt >= 6000.0 else (ann_tot * (houses / mth_tot))
                 else:
-                    h_cnt = float(houses)
+                    h_cnt = raw_h_cnt if (400.0 <= raw_h_cnt <= 4500.0) else float(houses)
                 h_cost = int(round((h_val_m * 1e6) / max(1.0, h_cnt)))
 
                 th_val_m = float(cbt.get("townhouses", {}).get("val_m", 0.0))
                 raw_th_cnt = float(cbt.get("townhouses", {}).get("cnt") or 0.0)
-                th_freq = cbt.get("townhouses", {}).get("freq")
-                if raw_th_cnt > 0:
-                    th_cnt = raw_th_cnt
-                elif th_freq == "ann" or th_val_m > 2500.0:
-                    th_cnt = ann_tot * (townhouses / mth_tot)
+                if th_val_m > 2500.0:
+                    th_cnt = raw_th_cnt if raw_th_cnt >= 5000.0 else (ann_tot * (townhouses / mth_tot))
                 else:
-                    th_cnt = float(townhouses)
+                    th_cnt = raw_th_cnt if (300.0 <= raw_th_cnt <= 4000.0) else float(townhouses)
                 th_cost = int(round((th_val_m * 1e6) / max(1.0, th_cnt))) if th_val_m > 0 else 0
 
-                if 280_000 <= h_cost <= 850_000:
-                    bc_cost_calc = f"Live Stats NZ Building Consents dataset ({m_full}): Stand-alone house mean consent value = ${h_cost:,}" + (f" | Townhouse/flat/unit mean = ${th_cost:,}" if (180_000 <= th_cost <= 800_000) else "")
+                if 280_000 <= h_cost <= 950_000:
+                    bc_cost_calc = f"Live Stats NZ Building Consents dataset ({m_full}): Stand-alone house mean consent value = ${h_cost:,}" + (f" | Townhouse/flat/unit mean = ${th_cost:,}" if (180_000 <= th_cost <= 850_000) else "")
                     out["new-build-consent-cost-by-type"] = make_pulse_item(
                         "Stats NZ", as_of, MAX_AGE_QUARTERLY,
-                        f"In {m_full}, average consented residential building work values (excluding land and GST) in Stats NZ's building consents dataset were <strong>${h_cost:,}</strong> for a stand-alone house" + (f" and <strong>${th_cost:,}</strong> for a townhouse, flat, or unit." if (180_000 <= th_cost <= 800_000) else "."),
-                        f"Stats NZ Building Consents Value Series ({m_full}, excluding land): Stand-alone house mean = ${h_cost:,}" + (f"; Townhouse/flat/unit mean = ${th_cost:,}." if (180_000 <= th_cost <= 800_000) else "."),
+                        f"In {m_full}, average consented residential building work values (excluding land and GST) in Stats NZ's building consents dataset were <strong>${h_cost:,}</strong> for a stand-alone house" + (f" and <strong>${th_cost:,}</strong> for a townhouse, flat, or unit." if (180_000 <= th_cost <= 850_000) else "."),
+                        f"Stats NZ Building Consents Value Series ({m_full}, excluding land): Stand-alone house mean = ${h_cost:,}" + (f"; Townhouse/flat/unit mean = ${th_cost:,}." if (180_000 <= th_cost <= 850_000) else "."),
                         format_provenance_source_html(bc_cost_calc, bc_lbl, url, True), m_full, h_cost,
-                        f"Stand-alone houses: ${h_cost:,}" + (f" | Townhouses/flats/units: ${th_cost:,}" if (180_000 <= th_cost <= 800_000) else ""),
+                        f"Stand-alone houses: ${h_cost:,}" + (f" | Townhouses/flats/units: ${th_cost:,}" if (180_000 <= th_cost <= 850_000) else ""),
                         "Estimated construction value declared on building consent (excluding land)", "Derived live from Stats NZ Building Consents dataset",
                         bc_cost_calc, f"Stats NZ residential consent value series ({m_full})", None, bc_extra,
                     )
             if "new-build-consent-cost-by-type" not in out and cbt.get("all", {}).get("val_m") and mth_tot > 0:
                 all_val_m = float(cbt["all"]["val_m"])
                 raw_all_cnt = float(cbt["all"].get("cnt") or 0.0)
-                all_freq = cbt["all"].get("freq")
-                if raw_all_cnt > 0:
-                    denom_d = raw_all_cnt
-                elif all_freq == "ann" or all_val_m > 4500.0:
-                    denom_d = float(ann_tot)
+                if all_val_m > 5000.0:
+                    denom_d = raw_all_cnt if raw_all_cnt >= 15000.0 else float(ann_tot)
                 else:
-                    denom_d = float(mth_tot)
+                    denom_d = raw_all_cnt if (1000.0 <= raw_all_cnt <= 8000.0) else float(mth_tot)
                 avg_dwell_val = int(round((all_val_m * 1e6) / max(1.0, denom_d)))
-                if 260_000 <= avg_dwell_val <= 850_000:
-                    per_lbl = f"Year ended {m_full}" if (all_freq == "ann" or denom_d > 10000) else m_full
-                    bc_cost_calc = f"Stats NZ Building Consents dataset ({per_lbl}): ${all_val_m:,.1f}m new dwelling consent value ÷ {int(round(denom_d)):,} consented dwellings = ${avg_dwell_val:,}/dwelling"
+                if 280_000 <= avg_dwell_val <= 950_000:
+                    bc_cost_calc = f"Stats NZ Building Consents dataset ({m_full}): ${all_val_m:,.0f}m residential consent value ÷ {int(round(denom_d)):,} consented dwellings = ${avg_dwell_val:,}/dwelling"
                     out["new-build-consent-cost-by-type"] = make_pulse_item(
                         "Stats NZ", as_of, MAX_AGE_QUARTERLY,
-                        f"In {per_lbl}, consented new residential dwelling work across New Zealand averaged <strong>${avg_dwell_val:,} per consented dwelling</strong> (excluding land and GST), across <strong>{int(round(denom_d)):,} consented dwellings</strong>.",
-                        f"Stats NZ Building Consents ({per_lbl}): Average consented residential building value = ${avg_dwell_val:,} per dwelling.",
-                        format_provenance_source_html(bc_cost_calc, bc_lbl, url, True), per_lbl, avg_dwell_val,
+                        f"In {m_full}, consented residential building work across New Zealand averaged <strong>${avg_dwell_val:,} per consented dwelling</strong> (excluding land), across <strong>{mth_tot:,} monthly new dwellings</strong> ({houses:,} stand-alone houses and {multi_tot:,} multi-unit homes).",
+                        f"Stats NZ Building Consents ({m_full}): Average consented residential building value = ${avg_dwell_val:,} per dwelling.",
+                        format_provenance_source_html(bc_cost_calc, bc_lbl, url, True), m_full, avg_dwell_val,
                         f"${avg_dwell_val:,} average consent build value (excluding land)",
-                        f"Stand-alone houses ({m_full}): {houses:,} | Multi-unit dwellings: {multi_tot:,}",
+                        f"Stand-alone houses: {houses:,} | Multi-unit dwellings: {multi_tot:,}",
                         "Measures estimated construction value declared on building consent (excluding land)",
                         bc_cost_calc, f"Stats NZ monthly release ({m_full})", None, bc_extra,
                     )
             if "new-build-consent-cost-by-type" not in out and m_res_val and mth_tot > 0:
                 raw_v = float(m_res_val.group(1).replace(",", ""))
                 tot_res_nzd = raw_v * (1e9 if m_res_val.group(2).lower().startswith("b") else 1e6)
-                avg_dwell_val = int(round(tot_res_nzd / (ann_tot if tot_res_nzd > 4.5e9 else mth_tot)))
-                if 260_000 <= avg_dwell_val <= 850_000:
+                avg_dwell_val = int(round(tot_res_nzd / (ann_tot if tot_res_nzd > 5e9 else mth_tot)))
+                if 280_000 <= avg_dwell_val <= 950_000:
                     bc_cost_calc = f"Residential building consent value ÷ consented dwellings = ${avg_dwell_val:,}/dwelling ({houses:,} houses & {multi_tot:,} multi-unit dwellings in {m_full})"
                     out["new-build-consent-cost-by-type"] = make_pulse_item(
                         "Stats NZ", as_of, MAX_AGE_QUARTERLY,
