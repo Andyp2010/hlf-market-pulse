@@ -16,7 +16,6 @@ import pathlib
 import re
 import time
 import warnings
-import zipfile
 
 import openpyxl
 import pandas as pd
@@ -149,8 +148,8 @@ PUBLISHER_SCHEMA_OBJ = {
 
 MAX_AGE_MONTHLY = 140
 MAX_AGE_TENANCY = 140
-MAX_AGE_HUD = 220
-MAX_AGE_QUARTERLY = 220
+MAX_AGE_HUD = 175
+MAX_AGE_QUARTERLY = 160
 MAX_AGE_ANNUAL = 650
 MAX_AGE_TRIENNIAL = 1250
 MAX_AGE_INSURANCE = 650
@@ -229,15 +228,9 @@ RBNZ_SOURCES = {
     },
     "c12": {
         "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-daily.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-daily-average-balances.xlsx",
-        "match": "daily",
-    },
-    "c12_monthend": {
-        "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-month-end.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12.xlsx",
-        "match": "month-end",
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/c12-credit-card-balances.xlsx",
+        "match": "c12",
     },
     "c35": {
         "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation"],
@@ -247,20 +240,20 @@ RBNZ_SOURCES = {
     },
     "s32": {
         "pages": ["https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-product"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s32/hs32.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/s/s32/hs32.xlsx",
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/s/s32/hs32.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/s/s32/s32-banks-assets-loans-by-product.xlsx",
         "match": "s32",
     },
     "s33": {
         "pages": ["https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-fully-secured-by-residential-mortgage"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s33/hs33.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s33/hs33-long-run.xlsx",
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/s/s33/hs33.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/s/s33/s33-banks-assets-loans-fully-secured-by-residential-mortgage.xlsx",
         "match": "s33",
     },
     "s50": {
         "pages": ["https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-asset-quality"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s50/hs50.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s50/hs50-long-run.xlsx",
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/s/s50/hs50.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/s/s50/s50-banks-assets-loans-by-asset-quality.xlsx",
         "match": "s50",
     },
     "j10": {
@@ -268,8 +261,8 @@ RBNZ_SOURCES = {
             "https://www.rbnz.govt.nz/statistics/series/insurance/insurance-income-and-expenditure",
             "https://www.rbnz.govt.nz/statistics/series/insurance",
         ],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/j/j10/hj10.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/j/j10/j10-insurance-income-and-expenditure.xlsx",
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/j/j10/j10-insurance-income-and-expenditure.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/j/j10/hj10.xlsx",
         "match": "j10",
     },
     "t43": {
@@ -277,8 +270,8 @@ RBNZ_SOURCES = {
             "https://www.rbnz.govt.nz/statistics/series/managed-funds/kiwisaver",
             "https://www.rbnz.govt.nz/statistics/series/managed-funds",
         ],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/t/t43/ht43.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/t/t43/t43-kiwisaver-assets-and-liabilities.xlsx",
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/t/t43/t43-kiwisaver-assets-and-liabilities.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/t/t43/ht43.xlsx",
         "match": "t43",
     },
     "bank_dashboard": {
@@ -300,8 +293,7 @@ HUD_COMP_DASH_PAGE = "https://www.hud.govt.nz/stats-and-insights/property-and-sa
 HUD_HPI_DASH_PAGE = "https://www.hud.govt.nz/stats-and-insights/property-and-sales-statistics/housing-price-index-composition"
 HUD_METHODOLOGY_PDF = "https://www.hud.govt.nz/assets/Uploads/MCERT-HPI-Methodology-Paper-August-2026.pdf"
 
-IRD_SL_BAL_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/statistics-on-the-student-loan-scheme/statistics-on-student-loan-balances"
-IRD_SL_BAL_LEGACY_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/social-policy/student-loans/scheme-balances"
+IRD_SL_BAL_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/social-policy/student-loans/scheme-balances"
 IRD_TAX_DEBT_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics"
 IRD_TAX_DEBT_URLS = [
     "https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics",
@@ -325,16 +317,11 @@ IRD_WFF_ENT_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/working-for-
 IRD_WFF_FAM_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/number-of-families-claiming-and-entitled-to-working-for-families"
 IRD_WFF_MAIN_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics"
 
-IRD_KS_NUM_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/withdrawals/number"
-IRD_KS_AMT_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/withdrawals/amount"
-IRD_KS_TR_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/schemes/transfer"
-IRD_KS_REG_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/withdrawals/kiwisaver-fund-withdrawals-by-region"
-IRD_KS_ENTRY_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/schemes/entry-method"
-IRD_KS_ENTRY_URLS = [
-    "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/schemes/entry-method",
-    "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/schemes/entry-methods",
-    "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/Joining-and-transfers/entry-methods",
-]
+IRD_KS_NUM_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/withdrawals/numbers"
+IRD_KS_AMT_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/withdrawals/amounts"
+IRD_KS_TR_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/Joining-and-transfers/scheme-transfers"
+IRD_KS_REG_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/withdrawals/withdrawals-regions"
+IRD_KS_ENTRY_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/Joining-and-transfers/entry-methods"
 IRD_KS_PAY_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments"
 IRD_KS_SUSP_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/savings-suspensions"
 IRD_KS_AGE_PAGE = "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/joining/member-demographics/number-and-age-of-kiwisaver-members"
@@ -362,7 +349,6 @@ STATS_LABOUR_INCOME_PAGE = "https://www.stats.govt.nz/information-releases/labou
 
 RBNZ_FSR_PAGE = "https://www.rbnz.govt.nz/financial-stability/financial-stability-report"
 RBNZ_INS_STATS_PAGE = "https://www.rbnz.govt.nz/statistics/series/insurance"
-ICNZ_MARKET_DATA_PAGE = "https://www.icnz.org.nz/industry/market-data/"
 RBNZ_C35_PAGE = "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation"
 NHC_ACT_PAGE = "https://www.legislation.govt.nz/act/public/2023/0004/latest/whole.html"
 NHC_FUND_PAGE = "https://www.naturalhazards.govt.nz/"
@@ -2527,24 +2513,24 @@ TICKER_CATALOG = {
         "tool_url": "https://www.homeloanfactory.co.nz/tools/usable-equity-calculator",
     },
     "regional-net-worth-benchmarks": {
-        "name": "Regional individual median net worth across New Zealand regions (Stats NZ)",
-        "also_known_as": "Regional individual median wealth benchmarks (Auckland, Canterbury, Wellington, Rest of North & South Island)",
+        "name": "Regional household net worth across New Zealand regions (Stats NZ)",
+        "also_known_as": "Regional household wealth benchmarks (Wellington, Auckland, Canterbury, Rest of North & South Island)",
         "category": "Income, net worth & household benchmarks",
-        "topic": "Regional individual median net worth benchmarks",
+        "topic": "Regional household net worth benchmarks",
         "source": "Stats NZ Net Worth",
-        "source_full": "Stats NZ — Household Net Worth Statistics (Regional Individual Net Worth Tables)",
-        "series_ids": "Stats NZ Household Net Worth — Regional Median Individual Net Worth ($ NZD)",
+        "source_full": "Stats NZ — Household Net Worth Statistics (Regional Tables)",
+        "series_ids": "Stats NZ Household Net Worth — Regional Household Net Worth",
         "source_url": STATS_NET_WORTH_PAGE,
-        "data_type": "Officially reported Stats NZ regional individual median net worth series",
+        "data_type": "Officially reported Stats NZ regional net worth series",
         "derived_by_hlf": False,
         "unit": "NZD",
         "frequency": "Triennial",
-        "definition": "Median individual net worth per adult across New Zealand's surveyed regional groupings (Auckland, Canterbury, Wellington, Rest of North Island, and Rest of South Island) from Stats NZ's Household Net Worth statistics.",
-        "methodology": "Extracted live from Stats NZ Household Net Worth regional CSV tables and release text (covering Auckland, Wellington, Canterbury, Rest of North Island, and Rest of South Island). Stats NZ's regional breakdown measures adult individual median net worth rather than combined household net worth.",
-        "hlf_calculation": "Officially reported Stats NZ regional individual median net worth figures",
-        "hlf_interpretation": "HLF market context: Reports median individual net worth per adult across New Zealand's five broad regional groupings surveyed in Stats NZ's Household Net Worth release (distinct from combined multi-adult household net worth).",
+        "definition": "Regional household net worth across New Zealand's surveyed regional groupings from Stats NZ's Household Net Worth statistics.",
+        "methodology": "Extracted live from Stats NZ Household Net Worth regional CSV tables and release text (covering Auckland, Wellington, Canterbury, Rest of North Island, and Rest of South Island).",
+        "hlf_calculation": "Officially reported Stats NZ regional household net worth figures",
+        "hlf_interpretation": "HLF market context: Reports household net worth across New Zealand's five broad regional groupings surveyed in Stats NZ's Household Net Worth release.",
         "questions": [
-            "How does median individual net worth compare across Auckland, Canterbury, and Wellington in Stats NZ data?",
+            "How does household net worth compare across Wellington, Auckland, and Canterbury in Stats NZ data?",
         ],
         "article_title": "",
         "article_url": "",
@@ -4888,33 +4874,24 @@ def build_rbnz_c32_ticker(filepath: pathlib.Path, c31_by_ym: dict | None = None)
 # === BLOCK 7 OF 13 (PART B) ===
 def _parse_c41_tdti_band(lbl: str) -> tuple[tuple[int, int], str] | None:
     s = lbl.lower().replace("≤", "<=").replace("≥", ">=")
-    # Keep open-ended bands labeled "TDTI > 7 (excl. unknown)" while rejecting pure "TDTI unknown"
-    s = re.sub(r"\(\s*(?:excl|excluding|incl|including)[^)]*unknown[^)]*\)", " ", s)
     if "unknown" in s:
         return None
-    m_b = re.search(r"(\d+)\s*<=?\s*t?dti\s*<=?\s*(\d+)", s)
+    m_b = re.search(r"(\d+)\s*<\s*t?dti\s*<=\s*(\d+)", s)
     if m_b:
         lo, hi = int(m_b.group(1)), int(m_b.group(2))
         return (lo, hi), f"{lo}x < TDTI ≤ {hi}x income"
-    m_to = re.search(r"(?:\bt?dti\b[^|]{0,18})?\b(\d+)\s*(?:to|–|-)\s*(\d+)\b", s)
-    if m_to and "dti" in s:
+    m_to = re.search(r"\bt?dti\s+(?:of\s+)?(\d+)\s+to\s+(\d+)\b", s)
+    if m_to:
         lo, hi = int(m_to.group(1)), int(m_to.group(2))
-        if 0 <= lo < hi <= 15:
-            return (lo, hi), f"{lo}x < TDTI ≤ {hi}x income"
-    m_le = re.search(r"(?<![<\d])\bt?dti\s*<=?\s*(\d+)", s) or (
-        re.search(r"(?:^|\|\s*)<=?\s*(\d+)\b", s) if "dti" in s else None
-    )
+        return (lo, hi), f"{lo}x < TDTI ≤ {hi}x income"
+    m_le = re.search(r"(?<![<\d])\bt?dti\s*<=\s*(\d+)", s)
     if m_le:
         hi = int(m_le.group(1))
-        if 1 <= hi <= 12:
-            return (0, hi), f"TDTI ≤ {hi}x income"
-    m_gt = re.search(r"\bt?dti\s*(?:>=?|over|above|greater\s+than)\s*(\d+)", s) or (
-        re.search(r"(?:^|\|\s*)(?:>=?|over|above)\s*(\d+)\b", s) if "dti" in s else None
-    )
+        return (0, hi), f"TDTI ≤ {hi}x income"
+    m_gt = re.search(r"\bt?dti\s*(?:>|over|above|greater\s+than)\s*(\d+)", s)
     if m_gt:
         lo = int(m_gt.group(1))
-        if 1 <= lo <= 15:
-            return (lo, 999), f"TDTI > {lo}x income"
+        return (lo, 999), f"TDTI > {lo}x income"
     return None
 
 
@@ -4922,186 +4899,73 @@ def compute_c41_weighted_avg_income(
     tabs41: list, borrower_kw: str, region_mode: str = "nz"
 ) -> tuple[pd.Timestamp | None, float | None, pd.Series | None, pd.Series | None, list[dict], float, float]:
     b_kw = borrower_kw.lower()
-    target_cohort = "inv" if "investor" in b_kw else ("fhb" if "first home" in b_kw else "ooo")
-    series_code_rx = re.compile(r"^[a-z]{2,8}\.[a-z0-9._]+$")
-
-    def _seg_cohorts(seg_s: str) -> set[str]:
-        hits: set[str] = set()
-        cleaned_seg = re.sub(r"\(\s*(?:excl|excluding|non)[^)]*owner[^)]*\)", " ", seg_s)
-        cleaned_seg = re.sub(r"\bnon[-\s]+owner[-\s]+occup\w*", " ", cleaned_seg)
-        if "first home" in cleaned_seg or re.search(r"\bfhb\b", cleaned_seg):
-            hits.add("fhb")
-        if "owner" in cleaned_seg:
-            hits.add("ooo")
-        if "investor" in cleaned_seg or re.search(r"\binv\b", cleaned_seg):
-            hits.add("inv")
-        return hits
-
-    def _extract_lvr_tag(clean_lbl: str) -> str:
-        if not re.search(r"\blvr\b|loan[-\s]+to[-\s]+value", clean_lbl):
-            return "all"
-        s_l = clean_lbl.replace("≤", "<=").replace("≥", ">=")
-        m_le_l = re.search(r"lvr\s*(?:<=|<|up\s+to|at\s+or\s+below)\s*(\d{2})", s_l)
-        if m_le_l:
-            return f"le_{m_le_l.group(1)}"
-        m_gt_l = re.search(r"lvr\s*(?:>=|>|over|above)\s*(\d{2})", s_l)
-        if m_gt_l:
-            return f"gt_{m_gt_l.group(1)}"
-        return "other_lvr"
-
-    # Pass 1: All-LVR TDTI bands (preferred, avoids double-counting LVR sub-slices).
-    # Pass 2: Fallback summing disjoint LVR sub-slices (e.g. LVR <= 70% + LVR > 70%) if a cohort has no All-LVR columns.
-    for allow_lvr_slices in (False, True):
-        for sname41, df41, _, labels41 in tabs41:
-            inc_cols: dict[tuple[str, tuple[int, int]], tuple[int, str]] = {}
-            avg_cols: dict[tuple[str, tuple[int, int]], tuple[int, str]] = {}
-            unbanded_inc: int | None = None
-            unbanded_avg: int | None = None
-            sh_low = str(sname41 or "").strip().lower()
-
-            for idx, lbl in enumerate(labels41):
-                if idx >= df41.shape[1] or str(df41.columns[idx]) == "date":
+    for _, df41, _, labels41 in tabs41:
+        inc_cols: dict[tuple[int, int], tuple[int, str]] = {}
+        avg_cols: dict[tuple[int, int], tuple[int, str]] = {}
+        for idx, lbl in enumerate(labels41):
+            if idx >= df41.shape[1] or str(df41.columns[idx]) == "date":
+                continue
+            if b_kw == "investor":
+                if not ("investor" in lbl or re.search(r"\binv\b", lbl)) or "owner" in lbl or "first home" in lbl:
                     continue
-                raw_segs = [s.strip() for s in str(lbl).lower().split("|") if s.strip()]
-                if sh_low and sh_low not in ("data", "sheet1", "table") and (not raw_segs or raw_segs[0] != sh_low):
-                    raw_segs = [sh_low] + raw_segs
+            elif b_kw not in lbl:
+                continue
+            if any(x in lbl for x in ("80", "70", "65", "60", "%", "share", "proportion")):
+                continue
+            has_akl = "auckland" in lbl
+            has_non = ("outside auckland" in lbl) or ("non auckland" in lbl) or ("excl auckland" in lbl)
+            if region_mode == "nz" and (has_akl or has_non):
+                continue
+            if region_mode == "akl" and (not has_akl or has_non):
+                continue
+            parsed_b = _parse_c41_tdti_band(lbl)
+            if not parsed_b:
+                continue
+            iv_key, b_label = parsed_b
+            is_avg = any(k in lbl for k in ("average", "mean", "avg", "$000", "thousand"))
+            is_tot = any(k in lbl for k in ("income", "bgi", "total", "$m", "million"))
+            if is_avg:
+                avg_cols.setdefault(iv_key, (idx, b_label))
+            elif is_tot:
+                inc_cols.setdefault(iv_key, (idx, b_label))
 
-                # 1. Strip RBNZ series codes so digits like 60/70/80 in IDs never trigger exclusions
-                desc_segs = [s for s in raw_segs if not series_code_rx.match(s)]
-
-                # 2. Identify column cohort from the deepest single-cohort header segment (ignoring shared sheet titles)
-                single_cohort_segs = [s for s in desc_segs if len(_seg_cohorts(s)) == 1]
-                if not single_cohort_segs:
-                    continue
-                active_cohort = next(iter(_seg_cohorts(single_cohort_segs[-1])))
-                if active_cohort != target_cohort:
-                    continue
-
-                specific_segs = [s for s in desc_segs if len(_seg_cohorts(s)) <= 1]
-                clean_lbl = " | ".join(specific_segs)
-
-                # 3. Filter LVR sub-slices and share/% columns cleanly
-                lvr_tag = _extract_lvr_tag(clean_lbl)
-                if not allow_lvr_slices and lvr_tag != "all":
-                    continue
-                if allow_lvr_slices and lvr_tag not in ("le_60", "gt_60", "le_65", "gt_65", "le_70", "gt_70", "le_80", "gt_80"):
-                    continue
-                clean_no_lvr = re.sub(r"\blvr\b[^|]*", " ", clean_lbl)
-                if any(x in clean_no_lvr for x in ("share", "proportion", "percent", "% of")) or re.search(r"\(\s*%\s*\)", clean_no_lvr):
-                    continue
-
-                has_akl = "auckland" in clean_lbl
-                has_non = any(p in clean_lbl for p in ("outside auckland", "non auckland", "excl auckland", "excluding auckland"))
-                if region_mode == "nz" and (has_akl or has_non):
-                    continue
-                if region_mode == "akl" and (not has_akl or has_non):
-                    continue
-
-                # 4. Classify Total ($m) vs Average ($000) ignoring shared overview titles mentioning both
-                avg_kws = ("average", "mean", "avg", "$000", "thousand", "($k)")
-                tot_kws = ("total", "$m", "million")
-                metric_segs = [
-                    s for s in specific_segs
-                    if not (any(ak in s for ak in avg_kws) and any(tk in s for tk in tot_kws))
-                ]
-                metric_lbl = " | ".join(metric_segs)
-                is_avg = any(k in metric_lbl for k in avg_kws)
-                is_tot = any(k in metric_lbl for k in tot_kws) or (not is_avg and any(k in metric_lbl for k in ("income", "bgi")))
-
-                parsed_b = _parse_c41_tdti_band(clean_lbl)
-                if not parsed_b:
-                    if not allow_lvr_slices and "unknown" not in clean_lbl:
-                        if is_avg and unbanded_avg is None:
-                            unbanded_avg = idx
-                        elif is_tot and unbanded_inc is None:
-                            unbanded_inc = idx
-                    continue
-
-                iv_key, b_label = parsed_b
-                full_k = (lvr_tag, iv_key)
-                if is_avg:
-                    avg_cols.setdefault(full_k, (idx, b_label))
-                elif is_tot:
-                    inc_cols.setdefault(full_k, (idx, b_label))
-
-            by_lvr: dict[str, list[tuple[int, int]]] = {}
-            for l_tag, iv_k in sorted(k for k in inc_cols if k in avg_cols):
-                by_lvr.setdefault(l_tag, []).append(iv_k)
-
-            disjoint_pairs: list[tuple[str, tuple[int, int]]] = []
-            for l_tag, raw_ivs in by_lvr.items():
-                d_ivs = [
-                    (a, b)
-                    for (a, b) in raw_ivs
-                    if not any((c, d) != (a, b) and a <= c and d <= b for (c, d) in raw_ivs)
-                ]
-                for iv_k in d_ivs:
-                    disjoint_pairs.append((l_tag, iv_k))
-
-            unique_ivs = sorted({iv_k for _, iv_k in disjoint_pairs})
-            has_full_2band = len(unique_ivs) == 2 and unique_ivs[0][0] == 0 and unique_ivs[-1][1] == 999
-            if len(unique_ivs) >= 3 or has_full_2band:
-                tot_inc_ser = pd.Series(0.0, index=df41.index)
-                tot_cnt_ser = pd.Series(0.0, index=df41.index)
-                agg_bands: dict[tuple[int, int], dict] = {}
-                sum_pool_m = 0.0
-                sum_implied_apps = 0.0
-                for full_k in disjoint_pairs:
-                    _, iv_k = full_k
-                    inc_idx, b_label = inc_cols[full_k]
-                    avg_idx, _ = avg_cols[full_k]
-                    a_m = pd.to_numeric(df41.iloc[:, inc_idx], errors="coerce")
-                    b_k = pd.to_numeric(df41.iloc[:, avg_idx], errors="coerce")
-                    if len(b_k.dropna()) and b_k.dropna().median() > 2000:
-                        b_k = b_k / 1000.0
-                    valid = (a_m > 0) & (b_k > 0)
-                    tot_inc_ser = tot_inc_ser.add(a_m.where(valid, 0.0), fill_value=0.0)
-                    tot_cnt_ser = tot_cnt_ser.add((a_m / b_k).where(valid, 0.0), fill_value=0.0)
-
-                    last_a = float(a_m.iloc[-1]) if pd.notna(a_m.iloc[-1]) else 0.0
-                    last_b = float(b_k.iloc[-1]) if pd.notna(b_k.iloc[-1]) else 0.0
-                    if last_a > 0 and last_b > 0:
-                        imp_apps = (last_a * 1000.0) / last_b
-                        sum_pool_m += last_a
-                        sum_implied_apps += imp_apps
-                        slot = agg_bands.setdefault(iv_k, {"band": b_label, "pool_m": 0.0, "apps": 0.0})
-                        slot["pool_m"] += last_a
-                        slot["apps"] += imp_apps
-
-                band_rows = [
-                    {
-                        "band": agg_bands[iv_k]["band"],
-                        "avg_income_nzd": int(round((agg_bands[iv_k]["pool_m"] * 1e6) / max(1.0, agg_bands[iv_k]["apps"]))),
-                        "total_income_m": round(agg_bands[iv_k]["pool_m"], 1),
-                        "implied_borrowers": round(agg_bands[iv_k]["apps"], 1),
-                    }
-                    for iv_k in sorted(agg_bands.keys())
-                ]
-                weighted_nzd_ser = ((tot_inc_ser / tot_cnt_ser.replace(0.0, float("nan"))) * 1000.0).round(0)
-                valid_w = weighted_nzd_ser.dropna()
-                if len(valid_w) and sum_pool_m > 0 and sum_implied_apps > 0:
-                    return df41["date"].iloc[-1], float(valid_w.iloc[-1]), df41["date"], weighted_nzd_ser, band_rows, round(sum_pool_m, 1), round(sum_implied_apps, 1)
-
-            if not allow_lvr_slices and unbanded_inc is not None and unbanded_avg is not None:
-                a_m = pd.to_numeric(df41.iloc[:, unbanded_inc], errors="coerce")
-                b_k = pd.to_numeric(df41.iloc[:, unbanded_avg], errors="coerce")
+        raw_common = sorted(k for k in inc_cols if k in avg_cols)
+        # Drop any composite subtotal interval (a, b) if finer sub-intervals exist inside it
+        disjoint_keys = [
+            (a, b)
+            for (a, b) in raw_common
+            if not any((c, d) != (a, b) and a <= c and d <= b for (c, d) in raw_common)
+        ]
+        if len(disjoint_keys) >= 3:
+            tot_inc_ser = pd.Series(0.0, index=df41.index)
+            tot_cnt_ser = pd.Series(0.0, index=df41.index)
+            band_rows = []
+            sum_pool_m = 0.0
+            sum_implied_apps = 0.0
+            for iv_k in disjoint_keys:
+                inc_idx, b_label = inc_cols[iv_k]
+                avg_idx, _ = avg_cols[iv_k]
+                a_m = pd.to_numeric(df41.iloc[:, inc_idx], errors="coerce")
+                b_k = pd.to_numeric(df41.iloc[:, avg_idx], errors="coerce")
                 if len(b_k.dropna()) and b_k.dropna().median() > 2000:
                     b_k = b_k / 1000.0
-                nzd_ser = (b_k * 1000.0).round(0)
-                valid_u = nzd_ser.dropna()
+                valid = (a_m > 0) & (b_k > 0)
+                tot_inc_ser = tot_inc_ser.add(a_m.where(valid, 0.0), fill_value=0.0)
+                tot_cnt_ser = tot_cnt_ser.add((a_m / b_k).where(valid, 0.0), fill_value=0.0)
+
                 last_a = float(a_m.iloc[-1]) if pd.notna(a_m.iloc[-1]) else 0.0
                 last_b = float(b_k.iloc[-1]) if pd.notna(b_k.iloc[-1]) else 0.0
-                if len(valid_u) and last_a > 0 and last_b > 0:
+                if last_a > 0 and last_b > 0:
                     imp_apps = (last_a * 1000.0) / last_b
-                    return (
-                        df41["date"].iloc[-1],
-                        float(valid_u.iloc[-1]),
-                        df41["date"],
-                        nzd_ser,
-                        [{"band": "All TDTI bands", "avg_income_nzd": int(round(last_b * 1000.0)), "total_income_m": round(last_a, 1), "implied_borrowers": round(imp_apps, 1)}],
-                        round(last_a, 1),
-                        round(imp_apps, 1),
-                    )
+                    avg_inc_nzd = int(round(last_b * 1000.0))
+                    sum_pool_m += last_a
+                    sum_implied_apps += imp_apps
+                    band_rows.append({"band": b_label, "avg_income_nzd": avg_inc_nzd, "total_income_m": round(last_a, 1), "implied_borrowers": round(imp_apps, 1)})
+
+            weighted_nzd_ser = ((tot_inc_ser / tot_cnt_ser.replace(0.0, float("nan"))) * 1000.0).round(0)
+            valid_w = weighted_nzd_ser.dropna()
+            if len(valid_w) and sum_pool_m > 0 and sum_implied_apps > 0:
+                return df41["date"].iloc[-1], float(valid_w.iloc[-1]), df41["date"], weighted_nzd_ser, band_rows, round(sum_pool_m, 1), round(sum_implied_apps, 1)
     return None, None, None, None, [], 0.0, 0.0
 
 
@@ -5767,6 +5631,8 @@ def build_rbnz_c31_c33_timeline_ticker(c31_path: pathlib.Path, c33_path: pathlib
             "timeline_series": timeline_rows,
         }
     }
+
+
 def _canon_rbnz_bank_name(raw_inst: str) -> str | None:
     """Normalize RBNZ Bank Financial Strength Dashboard institution codes & full names into canonical bank keys."""
     s = str(raw_inst or "").strip()
@@ -6351,27 +6217,6 @@ def build_rbnz_bank_dashboard_timeline_ticker(
     return out_dict
 # === END OF BLOCK 7 ===
 # === BLOCK 8 OF 13 ===
-if "RBNZ_SOURCES" in globals():
-    RBNZ_SOURCES["c12"] = {
-        "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-daily.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-daily-average-balances.xlsx",
-        "match": "daily",
-    }
-    RBNZ_SOURCES["c12_monthend"] = {
-        "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-month-end.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12.xlsx",
-        "match": "month-end",
-    }
-    if "s33" in RBNZ_SOURCES:
-        RBNZ_SOURCES["s33"]["xlsx"] = "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s33/hs33.xlsx"
-        RBNZ_SOURCES["s33"]["alt_xlsx"] = "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s33/hs33-long-run.xlsx"
-    if "s50" in RBNZ_SOURCES:
-        RBNZ_SOURCES["s50"]["xlsx"] = "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s50/hs50.xlsx"
-        RBNZ_SOURCES["s50"]["alt_xlsx"] = "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/l-s/s50/hs50-long-run.xlsx"
-
-
 def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pathlib.Path]) -> dict:
     """
     100% live-pulled Household Loans, Credit Cards, Consumer Lending, Revolving Credit & Borrower Stress datasets
@@ -6382,66 +6227,13 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
     today = datetime.datetime.now(datetime.timezone.utc).date()
     root = pathlib.Path(__file__).resolve().parent
 
-    # 1 & 2. RBNZ Table C12 — Credit Card Balances (Daily Averages: hc12-daily.xlsx) & Credit Limits (Month-End: hc12-month-end.xlsx)
-    c12_url = "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"
-    c12_daily_path = _ensure_rbnz_file("c12", root, session, rbnz_files)
-    c12_me_path = _ensure_rbnz_file("c12_monthend", root, session, rbnz_files)
-
-    df_adv = pd.DataFrame()
-    df_lim = pd.DataFrame()
-    c12_me_pub = "Monthly RBNZ statistical release (~4 weeks after reference month-end)"
-
-    if c12_me_path and c12_me_path.exists():
+    # 1 & 2. RBNZ Table C12 — Credit Card Balances (Reconciled Daily Average Series) & Credit Limits
+    c12_path = _ensure_rbnz_file("c12", root, session, rbnz_files)
+    if c12_path and c12_path.exists():
         try:
-            c12_me_pub = extract_rbnz_published_date(c12_me_path)
-            c12_me_tabs = load_rbnz_sheets_merged(c12_me_path) or load_rbnz_sheets(c12_me_path)
-            dt_adv, s_adv, _ = _find_rbnz_multi(
-                c12_me_tabs,
-                [("advances", "outstanding", "actual"), ("advances", "outstanding", "total"), ("total", "advances", "outstanding"), ("advances", "actual")],
-                exclude_kw=("daily", "interest", "limit", "change", "yoy", "percentage", "rate", "seasonally", "past due"),
-                val_bounds=(3500, 12000),
-            )
-            dt_lim, s_lim, _ = _find_rbnz_multi(
-                c12_me_tabs,
-                [("total", "credit", "limits", "actual"), ("credit", "limit"), ("total", "limit"), ("limits",)],
-                exclude_kw=("ratio", "percentage", "used", "proportion", "%", "change", "yoy", "seasonally"),
-                val_bounds=(12000, 45000),
-            )
-            df_adv = _series_df(dt_adv, s_adv)
-            df_lim = _series_df(dt_lim, s_lim)
-
-            if len(df_lim) >= 2 and not df_adv.empty:
-                last_l = df_lim.iloc[-1]
-                prev_l = df_lim.iloc[-13] if len(df_lim) >= 13 else df_lim.iloc[0]
-                dt_l = pd.Timestamp(last_l["date"])
-                per_l, as_of_l = dt_l.strftime("%B %Y"), month_end_iso(dt_l)
-                lim_m, lim_prev_m = float(last_l["val"]), float(prev_l["val"])
-                adv_match = df_adv[df_adv["date"] == last_l["date"]]
-                drawn_m = float(adv_match["val"].iloc[-1]) if not adv_match.empty else float(df_adv["val"].iloc[-1])
-                if lim_m > drawn_m:
-                    unused_m = lim_m - drawn_m
-                    util_pct = (drawn_m / lim_m) * 100.0
-                    lim_calc = f"Total Credit Limits = ${lim_m:,.0f}m (${lim_m/1000:.2f}B) | Utilisation: ${drawn_m:,.0f}m ÷ ${lim_m:,.0f}m = {util_pct:.1f}% | Unused Limits: ${lim_m:,.0f}m − ${drawn_m:,.0f}m = ${unused_m:,.0f}m (${unused_m/1000:.2f}B)"
-                    lim_hist = make_history_list(df_lim["date"], df_lim["val"], lambda v: f"${v/1000:.2f}B (${v:,.0f}m) limits")
-                    out["credit-card-limits-servicing-impact"] = make_pulse_item(
-                        "RBNZ Table C12", as_of_l, MAX_AGE_MONTHLY,
-                        f"In {per_l}, total approved New Zealand credit card limits in RBNZ Table C12 stood at <strong>${lim_m/1000:.2f}B (${lim_m:,.0f}m)</strong> with a <strong>{util_pct:.1f}% utilisation rate</strong> (<strong>${drawn_m/1000:.2f}B</strong> in advances outstanding)—leaving <strong>${unused_m/1000:.2f}B (${unused_m:,.0f}m) in undrawn credit card limits</strong>.",
-                        f"RBNZ Table C12 ({per_l}): Total credit card limits = ${lim_m:,.0f}m; advances outstanding = ${drawn_m:,.0f}m ({util_pct:.1f}% utilisation); unused limits = ${unused_m:,.0f}m.",
-                        format_provenance_source_html(lim_calc, "RBNZ Table C12 — Credit Card Limits", c12_url, True),
-                        per_l, round(lim_m, 1),
-                        f"${lim_m/1000:.2f}B total limits ({util_pct:.1f}% used | ${unused_m/1000:.2f}B unused)",
-                        f"12 months prior: ${lim_prev_m/1000:.2f}B (${lim_prev_m:,.0f}m) total limits",
-                        f"{((lim_m - lim_prev_m)/max(1.0, lim_prev_m))*100:+.1f}% YoY in total credit limits",
-                        lim_calc, f"Available from {pd.Timestamp(df_lim['date'].iloc[0]).strftime('%B %Y')} ({len(df_lim)} monthly observations)", lim_hist,
-                        {"source_published": c12_me_pub, "source_url": c12_url},
-                    )
-        except Exception as exc_c12_me:
-            print(f"[RBNZ C12 Month-End] Parse note: {exc_c12_me}")
-
-    if c12_daily_path and c12_daily_path.exists():
-        try:
-            c12_pub = extract_rbnz_published_date(c12_daily_path)
-            c12_tabs = load_rbnz_sheets_merged(c12_daily_path) or load_rbnz_sheets(c12_daily_path)
+            c12_pub = extract_rbnz_published_date(c12_path)
+            c12_tabs = load_rbnz_sheets_merged(c12_path) or load_rbnz_sheets(c12_path)
+            c12_url = "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"
 
             dt_ib, s_ib, _ = _find_rbnz_multi(
                 c12_tabs,
@@ -6457,21 +6249,35 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
             )
             dt_davg, s_davg, _ = _find_rbnz_multi(
                 c12_tabs,
-                [("daily", "average", "total"), ("total", "daily", "average"), ("total", "advances", "actual"), ("total", "actual")],
-                exclude_kw=("rate", "weighted", "%", "limit", "seasonally", "change", "yoy", "monthly", "annual"),
+                [("daily", "average", "total"), ("total", "daily", "average")],
+                exclude_kw=("rate", "weighted", "%", "limit", "seasonally"),
                 val_bounds=(3500, 8000),
+            )
+            dt_adv, s_adv, _ = _find_rbnz_multi(
+                c12_tabs,
+                [("advances", "outstanding", "total"), ("total", "advances", "outstanding"), ("advances", "total")],
+                exclude_kw=("daily", "interest", "limit", "change", "yoy", "percentage", "rate", "seasonally"),
+                val_bounds=(3500, 12000),
             )
             dt_rate, s_rate, _ = _find_rbnz_multi(
                 c12_tabs,
                 [("interest-bearing", "rate"), ("weighted", "average", "rate"), ("interest", "rate")],
-                exclude_kw=("total", "without", "non-interest", "exchange", "change", "yoy", "proportion", "simple"),
+                exclude_kw=("total", "without", "non-interest", "exchange", "change", "yoy", "proportion"),
                 val_bounds=(12.0, 28.0),
+            )
+            dt_lim, s_lim, _ = _find_rbnz_multi(
+                c12_tabs,
+                [("credit", "limit"), ("total", "limit"), ("limits",), ("limit",)],
+                exclude_kw=("ratio", "percentage", "used", "proportion", "%"),
+                val_bounds=(12000, 45000),
             )
 
             df_ib = _series_df(dt_ib, s_ib)
             df_nib = _series_df(dt_nib, s_nib)
             df_davg = _series_df(dt_davg, s_davg)
+            df_adv = _series_df(dt_adv, s_adv)
             df_rate = _series_df(dt_rate, s_rate)
+            df_lim = _series_df(dt_lim, s_lim)
 
             for _, df_t, _, lbls in c12_tabs:
                 for c_i in range(0, df_t.shape[1]):
@@ -6482,15 +6288,17 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                         continue
                     v_last = float(df_cand["val"].iloc[-1])
                     lbl = lbls[c_i] if c_i < len(lbls) else ""
-                    if "seasonally" in lbl or "limit" in lbl:
-                        continue
                     if df_ib.empty and 2000 <= v_last <= 3800 and ("interest" in lbl or "bearing" in lbl) and "without" not in lbl and "non" not in lbl:
                         df_ib = df_cand
                     elif df_nib.empty and 1800 <= v_last <= 3500 and ("without" in lbl or "non" in lbl):
                         df_nib = df_cand
-                    elif df_davg.empty and 4800 <= v_last <= 5850 and ("total" in lbl or "daily" in lbl):
+                    elif df_davg.empty and 4800 <= v_last <= 5750 and "daily" in lbl:
                         df_davg = df_cand
-                    elif df_rate.empty and 16.5 <= v_last <= 24.5 and "simple" not in lbl:
+                    elif df_adv.empty and 5500 <= v_last <= 9500:
+                        df_adv = df_cand
+                    elif df_lim.empty and 15000 <= v_last <= 35000:
+                        df_lim = df_cand
+                    elif df_rate.empty and 16.5 <= v_last <= 24.5:
                         df_rate = df_cand
 
             if not df_ib.empty and not df_nib.empty:
@@ -6498,8 +6306,10 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 m_cc["val_tot"] = m_cc["val_ib"] + m_cc["val_nib"]
             elif not df_ib.empty and not df_davg.empty:
                 m_cc = pd.merge(df_ib, df_davg, on="date", suffixes=("_ib", "_tot")).sort_values("date").reset_index(drop=True)
-            elif not df_davg.empty:
-                m_cc = df_davg.rename(columns={"val": "val_tot"}).copy()
+            elif not df_adv.empty:
+                m_cc = df_adv.rename(columns={"val": "val_tot"}).copy()
+                if not df_ib.empty:
+                    m_cc = pd.merge(m_cc, df_ib.rename(columns={"val": "val_ib"}), on="date", how="left")
             else:
                 m_cc = pd.DataFrame()
 
@@ -6512,8 +6322,7 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 tot_prev_m = float(prev_cc["val_tot"])
                 ib_m = float(last_cc["val_ib"]) if "val_ib" in last_cc and pd.notna(last_cc["val_ib"]) else None
                 rate_pct = float(df_rate["val"].iloc[-1]) if not df_rate.empty else None
-                end_match = df_adv[df_adv["date"] == last_cc["date"]] if not df_adv.empty else pd.DataFrame()
-                end_adv_m = float(end_match["val"].iloc[-1]) if not end_match.empty else (float(df_adv["val"].iloc[-1]) if not df_adv.empty else None)
+                end_adv_m = float(df_adv["val"].iloc[-1]) if not df_adv.empty else None
 
                 ib_share = (ib_m / max(1.0, tot_m)) * 100.0 if (ib_m and ib_m < tot_m) else None
                 rate_clause = (
@@ -6547,8 +6356,34 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     c12_calc, f"Available from {pd.Timestamp(m_cc['date'].iloc[0]).strftime('%B %Y')} ({len(m_cc)} monthly observations)", c12_hist,
                     {"source_published": c12_pub, "source_url": c12_url},
                 )
+
+                if len(df_lim) >= 2:
+                    last_l = df_lim.iloc[-1]
+                    prev_l = df_lim.iloc[-13] if len(df_lim) >= 13 else df_lim.iloc[0]
+                    dt_l = pd.Timestamp(last_l["date"])
+                    per_l, as_of_l = dt_l.strftime("%B %Y"), month_end_iso(dt_l)
+                    lim_m, lim_prev_m = float(last_l["val"]), float(prev_l["val"])
+                    drawn_m = end_adv_m if (end_adv_m and end_adv_m > 0) else tot_m
+                    if lim_m > drawn_m:
+                        unused_m = lim_m - drawn_m
+                        util_pct = (drawn_m / lim_m) * 100.0
+                        lim_calc = f"Total Credit Limits = ${lim_m:,.0f}m (${lim_m/1000:.2f}B) | Utilisation: ${drawn_m:,.0f}m ÷ ${lim_m:,.0f}m = {util_pct:.1f}% | Unused Limits: ${lim_m:,.0f}m − ${drawn_m:,.0f}m = ${unused_m:,.0f}m (${unused_m/1000:.2f}B)"
+                        lim_hist = make_history_list(df_lim["date"], df_lim["val"], lambda v: f"${v/1000:.2f}B (${v:,.0f}m) limits")
+                        out["credit-card-limits-servicing-impact"] = make_pulse_item(
+                            "RBNZ Table C12", as_of_l, MAX_AGE_MONTHLY,
+                            f"In {per_l}, total approved New Zealand credit card limits in RBNZ Table C12 stood at <strong>${lim_m/1000:.2f}B (${lim_m:,.0f}m)</strong> with a <strong>{util_pct:.1f}% utilisation rate</strong> (<strong>${drawn_m/1000:.2f}B</strong> in advances outstanding)—leaving <strong>${unused_m/1000:.2f}B (${unused_m:,.0f}m) in undrawn credit card limits</strong>.",
+                            f"RBNZ Table C12 ({per_l}): Total credit card limits = ${lim_m:,.0f}m; advances outstanding = ${drawn_m:,.0f}m ({util_pct:.1f}% utilisation); unused limits = ${unused_m:,.0f}m.",
+                            format_provenance_source_html(lim_calc, "RBNZ Table C12 — Credit Card Limits", c12_url, True),
+                            per_l, round(lim_m, 1),
+                            f"${lim_m/1000:.2f}B total limits ({util_pct:.1f}% used | ${unused_m/1000:.2f}B unused)",
+                            f"12 months prior: ${lim_prev_m/1000:.2f}B (${lim_prev_m:,.0f}m) total limits",
+                            f"{((lim_m - lim_prev_m)/max(1.0, lim_prev_m))*100:+.1f}% YoY in total credit limits",
+                            lim_calc, f"Available from {pd.Timestamp(df_lim['date'].iloc[0]).strftime('%B %Y')} ({len(df_lim)} monthly observations)", lim_hist,
+                            {"source_published": c12_pub, "source_url": c12_url},
+                        )
         except Exception as exc_c12:
-            print(f"[RBNZ C12 Daily] Parse note: {exc_c12}")
+            print(f"[RBNZ C12] Parse note: {exc_c12}")
+
     # 3 & 4. RBNZ Table C5 — Total Housing Debt Stock ($B) & Personal/Consumer Lending Stock ($B)
     c5_path = _ensure_rbnz_file("c5", root, session, rbnz_files)
     if c5_path and c5_path.exists():
@@ -6991,26 +6826,11 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
         except Exception as exc_s32:
             print(f"[RBNZ S32] Parse note: {exc_s32}")
 
-    # 8. Stats NZ HLPI (Dynamically probes latest quarters + slices from the '12 months to the ... quarter' block)
-    hlpi_dyn_urls = [
-        f"https://www.stats.govt.nz/information-releases/household-living-costs-price-indexes-{qname}-{yr}-quarter/"
-        for yr, qm, qname in sorted(
-            [
-                (y_c, q_m, q_n)
-                for y_c in (today.year, today.year - 1)
-                for q_m, q_n in ((12, "december"), (9, "september"), (6, "june"), (3, "march"))
-                if datetime.date(y_c, q_m, 1) <= today
-            ],
-            reverse=True,
-        )[:4]
-    ]
-    for u_st in STATS_HLPI_URLS:
-        if u_st not in hlpi_dyn_urls:
-            hlpi_dyn_urls.append(u_st)
-    hlpi_pages = fetch_html_with_browser_fallback(session, hlpi_dyn_urls, "Stats NZ HLPI")
+    # 8. Stats NZ HLPI (Slices from the '12 months to the ... quarter' block so annual expenditure-group rates are matched)
+    hlpi_pages = fetch_html_with_browser_fallback(session, STATS_HLPI_URLS, "Stats NZ HLPI")
     if not any("all households" in (h or "").lower() or "living-costs" in (h or "").lower() for h in hlpi_pages.values()):
         try:
-            hlpi_pages.update(fetch_pages_with_camoufox(hlpi_dyn_urls[:2], wait_ms=6000))
+            hlpi_pages.update(fetch_pages_with_camoufox(STATS_HLPI_URLS[:2], wait_ms=6000))
         except Exception as exc_cam_hlpi:
             print(f"[Stats NZ HLPI Camoufox] {exc_cam_hlpi}")
 
@@ -7053,13 +6873,13 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
             f"In the 12 months to the {hlpi_per} quarter, Stats NZ's Household Living-Costs Price Index (HLPI) for all New Zealand households rose <strong>{hlpi_pct:.1f}%</strong>{grp_clause}.",
             f"Stats NZ Household Living-Costs Price Indexes ({hlpi_per} quarter): All-households annual change = +{hlpi_pct:.1f}%"
             + (f" (highest-expenditure group = +{m_high.group(1)}%; lowest-expenditure group = +{m_low.group(1)}%)." if (m_low and m_high) else "."),
-            format_provenance_source_html(hlpi_calc, f"Stats NZ — Household Living-Costs Price Indexes ({hlpi_per} quarter)", hlpi_u, False),
+            format_provenance_source_html(hlpi_calc, f"Stats NZ — Household Living-Costs Price Indexes ({hlpi_per} quarter)", STATS_HLPI_URLS[0], False),
             f"{hlpi_per} quarter", hlpi_pct,
             f"+{hlpi_pct:.1f}% annual household living-cost inflation",
             f"Highest-expenditure households: +{m_high.group(1)}% | Lowest-expenditure: +{m_low.group(1)}%" if (m_low and m_high) else "Stats NZ quarterly HLPI series",
             "Includes household mortgage interest payments & council rates",
             hlpi_calc, f"Stats NZ HLPI release ({hlpi_per} quarter)", None,
-            {"source_published": hlpi_pub, "source_url": hlpi_u},
+            {"source_published": hlpi_pub, "source_url": STATS_HLPI_URLS[0]},
         )
         break
 
@@ -7240,10 +7060,10 @@ def build_rbnz_reality_check_expansion_tickers(
                         for c_i, lbl in enumerate(lbls_r):
                             if c_i >= df_r.shape[1] or str(df_r.columns[c_i]) == "date" or any(x in lbl for x in ("%", "share", "total")):
                                 continue
-                            if any(k in lbl for k in ("1 year", "6 to 12", "12 months")) and not any(x in lbl for x in ("2 year", "over 1 year", "> 1 year", "1 to 2")):
-                                r12_cols.append(c_i)
-                            elif any(k in lbl for k in ("3 months", "6 months", "up to 3", "3 to 6", "up to 6")) and not any(x in lbl for x in ("1 year", "12 months", "over 6")):
+                            if any(k in lbl for k in ("3 months", "6 months", "up to 3", "3 to 6")):
                                 r6_cols.append(c_i)
+                                r12_cols.append(c_i)
+                            elif any(k in lbl for k in ("1 year", "6 to 12", "6 months and up to 1 year")):
                                 r12_cols.append(c_i)
                         if r12_cols:
                             cand12 = sum(float(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna().iloc[-1]) for c_i in r12_cols[:3] if len(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna()))
@@ -9280,46 +9100,24 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                 if full_u not in xlsx_urls:
                     xlsx_urls.append(full_u)
 
-    if not xlsx_urls:
-        try:
-            cam_about = fetch_pages_with_camoufox([HUD_ABOUT_PAGE], wait_ms=5000).get(HUD_ABOUT_PAGE, "")
-            if cam_about:
-                about_html = cam_about
-                pages[HUD_ABOUT_PAGE] = cam_about
-                for href in re.findall(r'href=["\']([^"\']+\.xlsx[^"\']*)["\']', cam_about, flags=re.I):
-                    full_u = "https://www.hud.govt.nz" + href if href.startswith("/") else href
-                    if full_u not in xlsx_urls:
-                        xlsx_urls.append(full_u)
-        except Exception:
-            pass
+    for ex_rec in existing_candidates.values():
+        if isinstance(ex_rec, dict):
+            ex_u = str(ex_rec.get("source_url") or "")
+            if "hud.govt.nz" in ex_u.lower() and ".xlsx" in ex_u.lower() and ex_u not in xlsx_urls:
+                xlsx_urls.append(ex_u)
 
     xlsx_blobs: list[tuple[str, bytes]] = []
-    for u_x in xlsx_urls[:2]:
-        b_x = fetch_bytes_with_browser_fallback(session, u_x, referer=HUD_ABOUT_PAGE, min_bytes=40_000)
-        if b_x and b_x[:2] == b"PK":
-            xlsx_blobs.append((u_x, b_x))
-            break
+    for local_x in sorted(root.glob("*Property*sales*.xlsx"), reverse=True) + sorted(root.glob("*HUD*.xlsx"), reverse=True):
+        if local_x.stat().st_size > 40_000:
+            b_loc = local_x.read_bytes()
+            if b_loc[:2] == b"PK":
+                xlsx_blobs.append((xlsx_urls[0] if xlsx_urls else HUD_ABOUT_PAGE, b_loc))
 
     if not xlsx_blobs:
-        fallback_hud_urls = []
-        for ex_rec in existing_candidates.values():
-            if isinstance(ex_rec, dict):
-                ex_u = str(ex_rec.get("source_url") or "")
-                if "hud.govt.nz" in ex_u.lower() and ".xlsx" in ex_u.lower() and ex_u not in xlsx_urls and ex_u not in fallback_hud_urls:
-                    fallback_hud_urls.append(ex_u)
-        for u_x in fallback_hud_urls[:2]:
+        for u_x in xlsx_urls[:3]:
             b_x = fetch_bytes_with_browser_fallback(session, u_x, referer=HUD_ABOUT_PAGE, min_bytes=40_000)
             if b_x and b_x[:2] == b"PK":
                 xlsx_blobs.append((u_x, b_x))
-                break
-
-    if not xlsx_blobs:
-        for local_x in sorted(root.glob("*Property*sales*.xlsx"), reverse=True) + sorted(root.glob("*HUD*.xlsx"), reverse=True):
-            if local_x.stat().st_size > 40_000:
-                b_loc = local_x.read_bytes()
-                if b_loc[:2] == b"PK":
-                    xlsx_blobs.append((HUD_ABOUT_PAGE, b_loc))
-                    break
 
     src_file_url = xlsx_blobs[0][0] if xlsx_blobs else (xlsx_urls[0] if xlsx_urls else HUD_ABOUT_PAGE)
     hud_src_lbl = "HUD / MCERT — Property and Sales Statistics (CC BY 4.0)"
@@ -9351,50 +9149,28 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                 if any(w in s_low for w in ("instruction", "note", "metadata", "content", "readme", "definition", "about", "caveat")):
                     continue
                 ws = wb[sname]
-                all_sheet_rows = list(ws.iter_rows(values_only=True))
-                if len(all_sheet_rows) < 2:
-                    continue
+                rows_iter = ws.iter_rows(values_only=True)
                 header_row = None
-                header_idx = 0
-                best_hdr_score = -1
-                hdr_kw_set = (
-                    "date", "month", "period", "time", "quarter", "statistic", "timeframe",
-                    "median", "lower quartile", "upper quartile", "lq", "uq", "hpi", "index",
-                    "quartile", "sales", "count", "volume", "region", "authority", "location",
-                    "geography", "area", "annual", "change", "q1", "q4",
-                )
-                for r_idx in range(min(25, len(all_sheet_rows) - 1)):
-                    cand_r = all_sheet_rows[r_idx]
+                for _ in range(25):
+                    try:
+                        cand_r = next(rows_iter)
+                    except StopIteration:
+                        break
                     non_null = [str(c).strip() for c in cand_r if c is not None and str(c).strip()]
-                    if len(non_null) < 3:
-                        continue
-                    # Skip rows that already contain data dates or pure numbers
-                    if sum(1 for s in non_null if re.match(r"^(?:19|20)\d{2}[-/]|^[-+]?\d[\d,]*(\.\d+)?%?$", s)) >= 2:
-                        continue
-                    kw_hits = sum(1 for cell_s in non_null if any(k in cell_s.lower() for k in hdr_kw_set))
-                    next_r = all_sheet_rows[r_idx + 1]
-                    next_has_data = any(
-                        isinstance(v, (int, float, datetime.datetime, datetime.date))
-                        or (v is not None and pd.notna(pd.to_datetime(str(v).strip(), errors="coerce", format="mixed")))
-                        for v in next_r if v is not None and str(v).strip()
-                    )
-                    score = kw_hits * 10 + len(non_null) + (25 if next_has_data else 0)
-                    if kw_hits >= 2 and score > best_hdr_score:
-                        best_hdr_score = score
-                        header_idx = r_idx
-                        last_nn_idx = max(i for i, c in enumerate(cand_r) if c is not None and str(c).strip())
-                        header_row = [str(c).strip() if (c is not None and str(c).strip()) else f"col_{i}" for i, c in enumerate(cand_r[: last_nn_idx + 1])]
+                    if len(non_null) >= 3 and any(
+                        k in " ".join(non_null).lower()
+                        for k in ("date", "month", "period", "median", "hpi", "index", "quartile", "sales", "region", "authority", "location", "geography", "area")
+                    ):
+                        header_row = [str(c).strip() if (c is not None and str(c).strip()) else f"col_{i}" for i, c in enumerate(cand_r)]
+                        break
                 if not header_row:
                     continue
 
-                data_rows = all_sheet_rows[header_idx + 1 :]
+                data_rows = list(rows_iter)
                 if not data_rows:
                     continue
-                n_cols = len(header_row)
-                df_s = pd.DataFrame(
-                    [(list(r) + [None] * n_cols)[:n_cols] for r in data_rows],
-                    columns=header_row,
-                )
+                n_cols = min(len(header_row), len(data_rows[0]))
+                df_s = pd.DataFrame([r[:n_cols] for r in data_rows], columns=header_row[:n_cols])
                 cols_map = {str(c).strip().lower(): c for c in df_s.columns}
 
                 dt_col = None
@@ -9455,10 +9231,7 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                     u_low = {str(v).strip().lower() for v in df_s[c_g].dropna().unique()[:200] if str(v).strip()}
                     if not u_low:
                         continue
-                    if len(u_low) <= 8 and all(
-                        any(tok in uv for tok in ("national", "region", "territorial", "tla", "ta", "rc", "council", "district", "city", "local board", "ward"))
-                        for uv in u_low
-                    ) and not any(p in u_low for p in ("auckland", "wellington", "canterbury", "christchurch city", "new zealand")):
+                    if len(u_low) <= 6 and u_low.issubset({"national", "region", "regional", "territorial authority", "territorial", "tla", "council", "district", "city", "rc", "ta", "local board", "auckland local board"}):
                         if lvl_col is None:
                             lvl_col = c_g
                     elif any(p in u_low for p in ("auckland", "wellington", "canterbury", "christchurch city", "wellington city", "hamilton city", "new zealand", "nz")):
@@ -9607,17 +9380,13 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                                 c_v = int(round(float(r_loc[cnt_col]))) if (cnt_col and pd.notna(r_loc.get(cnt_col)) and float(r_loc[cnt_col]) > 0) else 0
                                 lvl_str = str(r_loc[lvl_col]).strip().lower() if (lvl_col and pd.notna(r_loc.get(lvl_col))) else s_low
 
-                                if lvl_col and pd.notna(r_loc.get(lvl_col)):
-                                    is_reg = ("region" in lvl_str or lvl_str == "rc") and not any(x in lvl_str for x in ("territorial", "tla", "ta ", "ta(", "local board"))
-                                    is_tla = any(w in lvl_str for w in ("territorial", "tla", "ta", "authority", "council", "district", "city")) and "local board" not in lvl_str and "regional council" not in lvl_str
-                                else:
-                                    is_reg = ("region" in lvl_str and "territorial" not in lvl_str) or (
-                                        loc_low in nz_regions_set and "city" not in loc_low and "district" not in loc_low
-                                    )
-                                    is_tla = (
-                                        any(w in lvl_str for w in ("territorial", "tla", "authority", "council", "district", "city"))
-                                        or any(w in loc_low for w in ("city", "district", "auckland", "chatham"))
-                                    )
+                                is_reg = ("region" in lvl_str and "territorial" not in lvl_str) or (
+                                    loc_low in nz_regions_set and "city" not in loc_low and "district" not in loc_low
+                                )
+                                is_tla = (
+                                    any(w in lvl_str for w in ("territorial", "tla", "authority", "council", "district", "city"))
+                                    or any(w in loc_low for w in ("city", "district", "auckland", "chatham"))
+                                )
                                 if is_reg and not any(x["loc"].lower() == loc_low for x in reg_latest_rows):
                                     reg_latest_rows.append({
                                         "loc": raw_loc_str, "dt": latest_dt_s, "median": m_v, "lq": lq_v, "uq": uq_v, "sales": c_v,
@@ -10019,21 +9788,10 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
         flags=re.I,
     )
 
-    if hpi_df.empty and not m_dash_hpi:
-        try:
-            cam_hpi = fetch_pages_with_camoufox([HUD_HPI_DASH_PAGE], wait_ms=8000).get(HUD_HPI_DASH_PAGE, "")
-            if cam_hpi:
-                hpi_dash_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", cam_hpi))
-                m_dash_hpi = re.search(
-                    r"Annual\s+change\s+in\s+monthly\s+House\s+Price\s+Index\s+for\s+New\s+Zealand\s+as\s+at\s+([A-Za-z]+\s+20\d{2})\s*[.:]?\s*([-+]?\d+\.\d+)\s*%\s*For\s+low\s+value\s*\(Q1\)\s*homes\s*([-+]?\d+\.\d+)\s*%\s*For\s+high\s+value\s*\(Q4\)\s*homes\s*([-+]?\d+\.\d+)\s*%",
-                    hpi_dash_txt,
-                    flags=re.I,
-                )
-        except Exception:
-            pass
+    ref_as_of_np = str(out.get("nz-median-house-price-quartiles", {}).get("as_of") or existing_candidates.get("nz-median-house-price-quartiles", {}).get("as_of") or "")
 
     # Build Ticker 5 & 6: `mcert-house-price-index-yoy` & `hpi-low-vs-high-value-tiers`
-    if not hpi_df.empty:
+    if not hpi_df.empty and (not ref_as_of_np or month_end_iso(pd.Timestamp(hpi_df["_dt"].max())) >= ref_as_of_np):
         latest_h_dt = hpi_df["_dt"].max()
         per_h, as_of_h = pd.Timestamp(latest_h_dt).strftime("%B %Y"), month_end_iso(pd.Timestamp(latest_h_dt))
         all_h_df = hpi_df[hpi_df["_q_tier"].astype(str).str.lower().isin(["all", "total", "all dwellings", "nan", ""])].copy()
@@ -10250,11 +10008,11 @@ KO_ALL_67_TLA_SPECS: list[tuple[str, str]] = [
     ("Far North District", r"Far\s+North\s+District"),
     ("Whangārei District", r"Whang[aā]rei\s+District"),
     ("Kaipara District", r"Kaipara\s+District"),
-    ("Auckland City", r"Auckland(?:\s+(?:City|Council))?"),
-    ("Thames-Coromandel District", r"Thames[-\s]*Coromandel\s+District"),
+    ("Auckland City", r"Auckland\s+City"),
+    ("Thames-Coromandel District", r"Thames-\s*Coromandel\s+District"),
     ("Hauraki District", r"Hauraki\s+District"),
-    ("Waikato District", r"(?<!South\s)Waikato\s+District"),
-    ("Matamata-Piako District", r"Matamata[-\s]*Piako\s+District"),
+    ("Waikato District", r"Waikato\s+District"),
+    ("Matamata-Piako District", r"Matamata-\s*Piako\s+District"),
     ("Hamilton City", r"Hamilton\s+City"),
     ("Waipā District", r"Waip[aā]\s+District"),
     ("Ōtorohanga District", r"[OŌ]torohanga\s+District"),
@@ -10276,10 +10034,10 @@ KO_ALL_67_TLA_SPECS: list[tuple[str, str]] = [
     ("Stratford District", r"Stratford\s+District"),
     ("South Taranaki District", r"South\s+Taranaki\s+District"),
     ("Ruapehu District", r"Ruapehu\s+District"),
-    ("Whanganui District", r"Wh?anganui\s+District"),
+    ("Whanganui District", r"Whanganui\s+District"),
     ("Rangitīkei District", r"Rangit[iī]kei\s+District"),
     ("Manawatū District", r"Manawat[uū]\s+District"),
-    ("Palmerston North City", r"Palmerston\s+North\s+(?:City|District)"),
+    ("Palmerston North District", r"Palmerston\s+North\s+District"),
     ("Tararua District", r"Tararua\s+District"),
     ("Horowhenua District", r"Horowhenua\s+District"),
     ("Kāpiti Coast District", r"K[aā]piti\s+Coast\s+District"),
@@ -10307,13 +10065,13 @@ KO_ALL_67_TLA_SPECS: list[tuple[str, str]] = [
     ("Waimate District", r"Waimate\s+District"),
     ("Waitaki District", r"Waitaki\s+District"),
     ("Central Otago District", r"Central\s+Otago\s+District"),
-    ("Queenstown-Lakes District", r"Queenstown[-\s]*Lakes\s+District"),
+    ("Queenstown-Lakes District", r"Queenstown[-\s]+Lakes\s+District"),
     ("Dunedin City", r"Dunedin\s+City"),
     ("Clutha District", r"Clutha\s+District"),
     ("Southland District", r"Southland\s+District"),
     ("Gore District", r"Gore\s+District"),
     ("Invercargill City", r"Invercargill\s+City"),
-    ("Chatham Islands Territory", r"Chatham\s+Islands?(?:\s+(?:District|Territory|Council))?"),
+    ("Chatham Islands Territory", r"Chatham\s+Islands?\s+(?:District|Territory)"),
 ]
 
 GREATER_WELLINGTON_TLA_NAMES: set[str] = {
@@ -10328,97 +10086,26 @@ GREATER_WELLINGTON_TLA_NAMES: set[str] = {
 }
 
 
-def _unsplit_wrapped_ko_tlas(stream: str) -> str:
-    """
-    Rejoin 2-line wrapped Territorial Local Authority names where midline numbers landed between
-    line 1 (e.g. 'Thames-Coromandel', 'Western Bay of', 'Palmerston North') and line 2 ('District', 'Plenty District', 'City').
-    """
-    s = re.sub(r"\s+", " ", str(stream or "")).strip()
-    wrap_rules = [
-        (r"\b(Western(?:\s+Bay)?(?:\s+of)?)\s+((?:\d[\d,]*\s+){1,4})((?:Bay\s+of\s+)?(?:of\s+)?Plenty\s+District)\b", r"\1 \3 \2"),
-        (r"\b(Central(?:\s+Hawke'?s?)?)\s+((?:\d[\d,]*\s+){1,4})((?:Hawke'?s?\s+)?Bay\s+District)\b", r"\1 \3 \2"),
-        (r"\b(Queenstown\s*-?)\s+((?:\d[\d,]*\s+){1,4})(-?\s*Lakes\s+District)\b", r"\1\3 \2"),
-        (r"\b(Thames\s*-?)\s+((?:\d[\d,]*\s+){1,4})(-?\s*Coromandel\s+District)\b", r"\1\3 \2"),
-        (r"\b(Matamata\s*-?)\s+((?:\d[\d,]*\s+){1,4})(-?\s*Piako\s+District)\b", r"\1\3 \2"),
-        (r"\b(K[aā]piti)\s+((?:\d[\d,]*\s+){1,4})(Coast\s+District)\b", r"\1 \3 \2"),
-        (r"\b(Palmerston)\s+((?:\d[\d,]*\s+){1,4})(North\s+(?:City|District))\b", r"\1 \3 \2"),
-        (r"\b(Chatham)\s+((?:\d[\d,]*\s+){1,4})(Islands?(?:\s+(?:District|Territory|Council))?)\b", r"\1 \3 \2"),
-        (
-            r"\b(Thames[-\s]*Coromandel|Matamata[-\s]*Piako|South\s+Waikato|Western\s+Bay\s+of\s+Plenty|Central\s+Hawke'?s?\s+Bay|"
-            r"New\s+Plymouth|South\s+Taranaki|Palmerston\s+North|K[aā]piti\s+Coast|Upper\s+Hutt|Lower\s+Hutt|South\s+Wairarapa|"
-            r"Central\s+Otago|Queenstown[-\s]*Lakes|Far\s+North|Chatham\s+Islands?)\s+((?:\d[\d,]*\s+){1,4})(District|City|Territory|Council)\b",
-            r"\1 \3 \2",
-        ),
-    ]
-    for _ in range(2):
-        for pat_w, repl_w in wrap_rules:
-            s = re.sub(pat_w, repl_w, s, flags=re.I)
-    return s
-
-
-def _extract_single_row_total_from_nums(nums: list[int]) -> int:
-    """
-    Extract the quarterly total for a single TLA row from candidate numbers following its header.
-    Caps extraction to at most 4 row cells ([m1, m2, m3, total]) and verifies row sums so an unmatched
-    downstream row can never overwrite a preceding council (such as Auckland City).
-    """
-    if not nums:
-        return 0
-    # Strip trailing single-digit page number (2, 3, or 4) when preceding numbers already form sum(m) == total
-    if (
-        len(nums) in (3, 4, 5)
-        and nums[-1] in (2, 3, 4)
-        and len(nums[:-1]) >= 2
-        and sum(nums[:-2]) == nums[-2]
-    ):
-        nums = nums[:-1]
-
-    if len(nums) >= 4:
-        if nums[0] + nums[1] + nums[2] == nums[3]:
-            return nums[3]
-        if nums[0] + nums[1] == nums[2]:
-            return nums[2]
-        if nums[0] == nums[1]:
-            return nums[1]
-        return nums[3]
-    if len(nums) == 3:
-        if nums[0] + nums[1] == nums[2]:
-            return nums[2]
-        if nums[0] == nums[1]:
-            return nums[1]
-    if len(nums) == 2 and nums[0] == nums[1]:
-        return nums[1]
-    return nums[-1]
-
-
 def _parse_single_ko_column_stream(col_txt: str) -> dict[str, int]:
     """
     Parse a single Kāinga Ora TLA column text stream (either Approvals or Settlements) across all 67 TLAs.
-    Handles 2-line wrapped headers and 0, 1, 2, or 3 blank monthly cells per row.
+    Handles 0, 1, 2, or 3 blank monthly cells per row by slicing between consecutive TLA headers.
     """
-    clean_stream = _unsplit_wrapped_ko_tlas(col_txt)
     tla_totals: dict[str, int] = {}
     matches: list[tuple[int, int, str]] = []
     for c_lbl, c_pat in KO_ALL_67_TLA_SPECS:
-        for m in re.finditer(c_pat, clean_stream, flags=re.I):
+        m = re.search(c_pat, col_txt, flags=re.I)
+        if m:
             matches.append((m.start(), m.end(), c_lbl))
-            break
 
     matches.sort(key=lambda x: x[0])
     if not matches:
         return tla_totals
 
-    filtered_m: list[tuple[int, int, str]] = []
-    for st, en, lbl in matches:
-        if filtered_m and st < filtered_m[-1][1]:
-            if (en - st) > (filtered_m[-1][1] - filtered_m[-1][0]):
-                filtered_m[-1] = (st, en, lbl)
-            continue
-        filtered_m.append((st, en, lbl))
-
-    for idx, (_, end_pos, c_lbl) in enumerate(filtered_m):
-        next_start = filtered_m[idx + 1][0] if (idx + 1 < len(filtered_m)) else len(clean_stream)
-        seg = clean_stream[end_pos:next_start]
+    for idx, (_, end_pos, c_lbl) in enumerate(matches):
+        next_start = matches[idx + 1][0] if (idx + 1 < len(matches)) else len(col_txt)
+        seg = col_txt[end_pos:next_start]
+        # Truncate at Total or footer/narrative markers
         m_stop = re.search(
             r"\b(?:Total|Tenant\s+Home\s+Ownership|First\s+Home\s+Loan|Approvals\s+by|Settlements\s+by|Territorial\s+Local)\b",
             seg,
@@ -10426,101 +10113,31 @@ def _parse_single_ko_column_stream(col_txt: str) -> dict[str, int]:
         )
         if m_stop:
             seg = seg[: m_stop.start()]
+        # Remove any 4-digit year headers like 2025/2026
         seg_clean = re.sub(r"\b202\d\b", " ", seg)
         nums = [int(n.replace(",", "")) for n in re.findall(r"\d[\d,]*", seg_clean)]
-        tla_totals[c_lbl] = _extract_single_row_total_from_nums(nums)
+        if not nums:
+            tla_totals[c_lbl] = 0
+            continue
+        # If a trailing single-digit page number (2, 3, or 4) was captured at the bottom of a page,
+        # strip it when the preceding numbers already form a valid [m1.., total] row where sum(m) == total.
+        if (
+            len(nums) >= 3
+            and nums[-1] in (2, 3, 4)
+            and len(nums[:-1]) >= 2
+            and sum(nums[:-2]) == nums[-2]
+        ):
+            nums = nums[:-1]
+        tla_totals[c_lbl] = nums[-1]
 
     return tla_totals
-
-
-def _serialize_ko_half_page(raw_frags: list[tuple[float, float, str]]) -> str:
-    """
-    Order `(x, y, text)` fragments from one half of a Kāinga Ora TLA page (Left=Approvals or Right=Settlements).
-    Merges 2-line wrapped TLA name lines in the label sub-column BEFORE attaching midline numeric cells so
-    wrapped names like 'Thames-Coromandel / District' or 'Palmerston North / City' never split around their numbers.
-    """
-    if not raw_frags:
-        return ""
-    text_frags = [(x, y, s) for x, y, s in raw_frags if not re.match(r"^[\d,]+$", s)]
-    num_frags = [(x, y, s) for x, y, s in raw_frags if re.match(r"^[\d,]+$", s)]
-    if not text_frags:
-        ordered = sorted(raw_frags, key=lambda t: (-round(t[1] / 3.0) * 3.0, t[0]))
-        return " ".join(s for _, _, s in ordered)
-
-    text_frags.sort(key=lambda t: (-t[1], t[0]))
-    t_lines: list[dict] = []
-    for x, y, s in text_frags:
-        if t_lines and abs(t_lines[-1]["y_last"] - y) <= 3.2:
-            t_lines[-1]["items"].append((x, s))
-            t_lines[-1]["y_min"] = min(t_lines[-1]["y_min"], y)
-            t_lines[-1]["y_max"] = max(t_lines[-1]["y_max"], y)
-            t_lines[-1]["y_last"] = y
-        else:
-            t_lines.append({"y_top": y, "y_min": y, "y_max": y, "y_last": y, "items": [(x, s)]})
-
-    for tl in t_lines:
-        tl["items"].sort(key=lambda it: it[0])
-        tl["text"] = " ".join(s for _, s in tl["items"]).strip()
-
-    merged_rows: list[dict] = []
-    continuation_rx = re.compile(
-        r"^(?:District|City|Territory|Council|Bay\s+District|of\s+Plenty\s+District|Plenty\s+District|"
-        r"-?\s*Lakes\s+District|-?\s*Coromandel\s+District|-?\s*Piako\s+District|Coast\s+District|"
-        r"North\s+(?:City|District)|Islands?(?:\s+(?:District|Territory|Council))?)$",
-        flags=re.I,
-    )
-    for tl in t_lines:
-        cur_t = tl["text"]
-        if (
-            merged_rows
-            and 2.5 < (merged_rows[-1]["y_min"] - tl["y_max"]) <= 14.5
-            and continuation_rx.match(cur_t)
-            and not re.search(r"\b(?:District|City|Territory|Council|Total)\s*$", merged_rows[-1]["text"], flags=re.I)
-        ):
-            merged_rows[-1]["text"] = f"{merged_rows[-1]['text']} {cur_t}".strip()
-            merged_rows[-1]["y_min"] = min(merged_rows[-1]["y_min"], tl["y_min"])
-        else:
-            merged_rows.append({
-                "text": cur_t,
-                "y_max": tl["y_max"],
-                "y_min": tl["y_min"],
-                "nums": [],
-            })
-
-    for x_n, y_n, s_n in num_frags:
-        best_r = None
-        best_dist = 999.0
-        for mr in merged_rows:
-            y_mid = 0.5 * (mr["y_max"] + mr["y_min"])
-            in_band = (mr["y_min"] - 4.5) <= y_n <= (mr["y_max"] + 4.5)
-            dist = abs(y_n - y_mid)
-            if in_band and dist < best_dist:
-                best_dist = dist
-                best_r = mr
-        if best_r is None:
-            for mr in merged_rows:
-                y_mid = 0.5 * (mr["y_max"] + mr["y_min"])
-                dist = abs(y_n - y_mid)
-                if dist <= 8.5 and dist < best_dist:
-                    best_dist = dist
-                    best_r = mr
-        if best_r is not None:
-            best_r["nums"].append((x_n, s_n))
-
-    tokens_out: list[str] = []
-    for mr in merged_rows:
-        tokens_out.append(mr["text"])
-        if mr["nums"]:
-            mr["nums"].sort(key=lambda it: it[0])
-            tokens_out.extend(s_n for _, s_n in mr["nums"])
-    return " ".join(tokens_out)
 
 
 def _extract_ko_all_67_tlas(pdf_bytes: bytes, pdf_txt: str) -> list[dict]:
     """
     Extract Approvals and Settlements for all 67 New Zealand Territorial Local Authorities from a Kāinga Ora
-    Quarterly Report PDF. Uses coordinate-aware 2-line label merging + left/right column splitting (`visitor_text`)
-    first so multi-line TLA rows and blank monthly cells never interleave, with an unsplit regex supplement on `pdf_txt`.
+    Quarterly Report PDF. Uses coordinate-aware left/right column splitting (`visitor_text`) first so multi-line
+    TLA rows and blank monthly cells never interleave, with a regex fallback on `pdf_txt`.
     """
     left_chunks: list[str] = []
     right_chunks: list[str] = []
@@ -10531,7 +10148,7 @@ def _extract_ko_all_67_tlas(pdf_bytes: bytes, pdf_txt: str) -> list[dict]:
         reader = pypdf.PdfReader(io.BytesIO(pdf_bytes))
         for page in reader.pages:
             p_raw = page.extract_text() or ""
-            if not any(k in p_raw for k in ("Far North", "Opotiki", "Ōpōtiki", "Queenstown", "Dunedin City")):
+            if not any(k in p_raw for k in ("Far North District", "Opotiki District", "Queenstown", "Dunedin City")):
                 continue
             p_width = float(page.mediabox.width or 595.0)
             x_split = p_width * 0.495  # ~294.5pt on an A4 page (left table x=35..280, right table x=305..555)
@@ -10544,6 +10161,7 @@ def _extract_ko_all_67_tlas(pdf_bytes: bytes, pdf_txt: str) -> list[dict]:
                     return
                 x = float(tm[4] * cm[0] + tm[5] * cm[2] + cm[4]) if cm and tm else float(tm[4])
                 y = float(tm[4] * cm[1] + tm[5] * cm[3] + cm[5]) if cm and tm else float(tm[5])
+                # Ignore bottom page number footer (y < 38)
                 if y < 38.0:
                     return
                 frags.append((x, y, s))
@@ -10552,18 +10170,22 @@ def _extract_ko_all_67_tlas(pdf_bytes: bytes, pdf_txt: str) -> list[dict]:
             if not frags:
                 continue
 
+            # Refine x_split dynamically if right-hand table TLA headers are detected
             right_header_xs = [
                 x for x, _, s in frags
-                if 285.0 <= x <= 365.0 and any(h in s for h in ("Far North", "Whangarei", "Whangārei", "Opotiki", "Ōpōtiki", "Hastings", "Christchurch", "Dunedin", "Invercargill"))
+                if x > 250.0 and any(h in s for h in ("Far North", "Whangarei", "Auckland", "Opotiki", "Hastings", "Christchurch", "Dunedin", "Invercargill"))
             ]
             if right_header_xs:
-                x_split = min(right_header_xs) - 6.0
+                x_split = min(right_header_xs) - 8.0
 
-            left_raw = [(x, y, s) for x, y, s in frags if x < x_split]
-            right_raw = [(x, y, s) for x, y, s in frags if x >= x_split]
+            left_frags = [(round(y / 3.0) * 3.0, x, s) for x, y, s in frags if x < x_split]
+            right_frags = [(round(y / 3.0) * 3.0, x, s) for x, y, s in frags if x >= x_split]
 
-            left_chunks.append(_serialize_ko_half_page(left_raw))
-            right_chunks.append(_serialize_ko_half_page(right_raw))
+            left_frags.sort(key=lambda t: (-t[0], t[1]))
+            right_frags.sort(key=lambda t: (-t[0], t[1]))
+
+            left_chunks.append(" ".join(s for _, _, s in left_frags))
+            right_chunks.append(" ".join(s for _, _, s in right_frags))
     except Exception as exc_v:
         print(f"[Kāinga Ora TLA Coordinate Parser] Note: {exc_v}")
 
@@ -10571,12 +10193,13 @@ def _extract_ko_all_67_tlas(pdf_bytes: bytes, pdf_txt: str) -> list[dict]:
     set_map: dict[str, int] = {}
 
     if left_chunks and right_chunks:
-        app_map = _parse_single_ko_column_stream(" ".join(left_chunks))
-        set_map = _parse_single_ko_column_stream(" ".join(right_chunks))
+        app_map = _parse_single_ko_column_stream(re.sub(r"\s+", " ", " ".join(left_chunks)))
+        set_map = _parse_single_ko_column_stream(re.sub(r"\s+", " ", " ".join(right_chunks)))
 
-    # Supplement any missing TLA from `pdf_txt` (running `_unsplit_wrapped_ko_tlas` first)
-    if len(app_map) < len(KO_ALL_67_TLA_SPECS) or len(set_map) < len(KO_ALL_67_TLA_SPECS):
-        norm_txt = _unsplit_wrapped_ko_tlas(re.sub(r"\s+", " ", re.sub(r"[\|\r\n]+", " ", pdf_txt)))
+    # Fallback / supplement from `pdf_txt` if `visitor_text` was unavailable or missed any TLA
+    if len(app_map) < 50:
+        norm_txt = re.sub(r"\s+", " ", re.sub(r"[\|\r\n]+", " ", pdf_txt))
+        # In standard pypdf text stream, each page outputs the Left Table (Approvals) followed by the Right Table (Settlements)
         for c_lbl, c_pat in KO_ALL_67_TLA_SPECS:
             if c_lbl in app_map and c_lbl in set_map:
                 continue
@@ -10596,10 +10219,9 @@ def _extract_ko_all_67_tlas(pdf_bytes: bytes, pdf_txt: str) -> list[dict]:
                 if len(m_list) >= 2:
                     set_map.setdefault(c_lbl, m_list[1][3])
 
-    include_zero_unmatched = len(app_map) >= 55 or len(set_map) >= 55
     rows_out: list[dict] = []
     for c_lbl, _ in KO_ALL_67_TLA_SPECS:
-        if include_zero_unmatched or c_lbl in app_map or c_lbl in set_map:
+        if c_lbl in app_map or c_lbl in set_map:
             rows_out.append({
                 "label": c_lbl,
                 "approvals": int(app_map.get(c_lbl, 0)),
@@ -10794,6 +10416,7 @@ def build_kainga_ora_tickers(session) -> dict:
         # Sort all 67 TLAs by approvals descending, then settlements descending, then name
         c_rows.sort(key=lambda x: (x["value"], x["set_val"]), reverse=True)
         top1, top2, top3 = c_rows[0], c_rows[1], c_rows[2]
+        top2_comb_sh = top1["share"] + top2["share"]
 
         # Insert Greater Wellington (HLF Subgroup) in sorted position by approval count
         if gw_app > 0:
@@ -10873,6 +10496,8 @@ def build_kainga_ora_tickers(session) -> dict:
         n_q = len(q_list)
 
         if n_q >= 4 and len(sc_bars) >= n_q:
+            # In the Page 5 chart, if both Applications Received (green bars) and Applications Approved (grey bars) are extracted (2 * n_q bars),
+            # pair `rec_s = sc_bars[:n_q]` and `app_s = sc_bars[n_q : 2 * n_q]`.
             if len(sc_bars) >= 2 * n_q and all(sc_bars[i + n_q] <= sc_bars[i] for i in range(n_q)):
                 rec_s = sc_bars[:n_q]
                 app_s = sc_bars[n_q : 2 * n_q]
@@ -10884,7 +10509,7 @@ def build_kainga_ora_tickers(session) -> dict:
             prev_q, prev_a = q_list[-2], app_s[-2]
             roll_12m, mth_a = sum(app_s[-4:]), int(round(curr_a / 3.0))
             qoq_pct = ((curr_a - prev_a) / max(1, prev_a)) * 100.0
-            yoy_cl = f" ({'up' if qoq_pct >= 0 else 'down'} {abs(qoq_pct):.1f}% QoQ from {prev_a:,} in {prev_q})"
+            yoy_cl = f" ({'up' if qoq_a_pct >= 0 else 'down'} {abs(qoq_pct):.1f}% QoQ from {prev_a:,} in {prev_q})"
             yoy_chg = f"{curr_a - prev_a:+,d} ({qoq_pct:+.1f}% QoQ) vs {prev_q}"
             if n_q >= 5:
                 yq, ya = q_list[-5], app_s[-5]
@@ -11269,7 +10894,6 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
             full_fma_pdf = "https://www.fma.govt.nz" + pdf_h if pdf_h.startswith("/") else pdf_h
             fma_txt += " " + extract_pdf_text(fetch_bytes_with_browser_fallback(session, full_fma_pdf, referer=FMA_KS_REPORT_PAGE, min_bytes=20_000))
 
-    df_t43 = pd.DataFrame()
     t43_fum_b, t43_dt, t43_pub = None, None, "Quarterly RBNZ Table T43 KiwiSaver Managed Funds release"
     if t43_path is not None and t43_path.exists():
         try:
@@ -11285,12 +10909,32 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
         except Exception as exc_t43:
             print(f"[RBNZ T43] Parse note: {exc_t43}")
 
-    m_fma_fum = re.search(r"\$(1[1234567]\d\.?\d*)\s*(?:billion|b)", fma_txt, flags=re.I)
+    m_fma_fum = re.search(r"\$(1[123456]\d\.?\d*)\s*(?:billion|b)", fma_txt, flags=re.I)
     m_fma_mem = re.search(r"(3\.[23456]\d?)\s*million\s*(?:members|people|kiwisaver)", fma_txt, flags=re.I)
-    m_fma_avg = re.search(r"average\s+(?:member\s+|kiwisaver\s+)?balance[^$]{0,35}\$([3456]\d,\d{3})", fma_txt, flags=re.I)
-    fum_b_live = t43_fum_b if t43_fum_b is not None else (float(m_fma_fum.group(1)) if m_fma_fum else None)
+    m_fma_avg = re.search(r"average\s+(?:member\s+|kiwisaver\s+)?balance[^$]{0,35}\$([345]\d,\d{3})", fma_txt, flags=re.I)
+    fum_b_live = float(m_fma_fum.group(1)) if m_fma_fum else t43_fum_b
     mem_m_live = float(m_fma_mem.group(1)) if m_fma_mem else None
     avg_bal_live = int(m_fma_avg.group(1).replace(",", "")) if m_fma_avg else (int(round((fum_b_live * 1e9) / (mem_m_live * 1e6))) if (fum_b_live and mem_m_live) else None)
+
+    if fum_b_live is not None:
+        as_of_ks_fum = month_end_iso(t43_dt) if t43_dt is not None else f"{today.year if today.month >= 4 else today.year - 1}-03-31"
+        per_ks_fum = t43_dt.strftime("%B %Y") if t43_dt is not None else f"Year ended 31 March {today.year if today.month >= 4 else today.year - 1}"
+        if avg_bal_live and mem_m_live:
+            fum_calc = f"Official FMA / RBNZ FUM = ${fum_b_live:.1f}B across {mem_m_live:.2f}m members (Mean member balance = ${avg_bal_live:,})"
+            fum_html = f"Total KiwiSaver funds under management reached <strong>${fum_b_live:.1f}B</strong> across <strong>{mem_m_live:.2f} million</strong> enrolled members, with an average member balance of <strong>${avg_bal_live:,}</strong>."
+            fum_val, fum_latest_v = avg_bal_live, f"${avg_bal_live:,} avg balance | ${fum_b_live:.1f}B FUM ({mem_m_live:.2f}m members)"
+        else:
+            fum_calc = f"Directly reported RBNZ Table T43 / FMA total KiwiSaver funds under management = ${fum_b_live:.1f}B"
+            fum_html = f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management reached <strong>${fum_b_live:.1f}B</strong>."
+            fum_val, fum_latest_v = round(fum_b_live, 1), f"${fum_b_live:.1f}B total KiwiSaver FUM"
+        out["kiwisaver-total-fum-balance"] = make_pulse_item(
+            "FMA & RBNZ T43", as_of_ks_fum, MAX_AGE_INSURANCE, fum_html,
+            f"FMA KiwiSaver Annual Report & RBNZ Table T43 ({per_ks_fum}): Total KiwiSaver FUM = ${fum_b_live:.1f}B.",
+            format_provenance_source_html(fum_calc, "FMA KiwiSaver Annual Report & RBNZ Table T43", FMA_KS_REPORT_PAGE, True),
+            per_ks_fum, fum_val, fum_latest_v, "FMA KiwiSaver Annual Report & RBNZ Managed Funds Survey",
+            "Live-parsed from official FMA & RBNZ KiwiSaver releases", fum_calc, "FMA & RBNZ Table T43 KiwiSaver series",
+            None, {"source_published": t43_pub},
+        )
 
     # 1. `ird-individual-taxable-income-percentiles`
     inc_comb_html = " ".join(pages.get(u, "") for u in (IRD_INCOME_TOT_PAGE, IRD_INCOME_DIST_PAGE, IRD_INCOME_DATASETS_PAGE))
@@ -11606,46 +11250,6 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
             age_calc, f"Inland Revenue June {fy_a} demographic series",
             [{"period": k, "label": f"Age {k}", "value": v, "formatted": f"{v:,} members ({(v/max(1,tot_ks_a))*100:.1f}%)"} for k, v in age_rows],
             {"source_published": age_pub, "source_url": IRD_KS_AGE_PAGE},
-        )
-
-    if fum_b_live is not None:
-        as_of_ks_fum = month_end_iso(t43_dt) if t43_dt is not None else f"{today.year if today.month >= 4 else today.year - 1}-03-31"
-        per_ks_fum = t43_dt.strftime("%B %Y") if t43_dt is not None else f"Year ended 31 March {today.year if today.month >= 4 else today.year - 1}"
-        fum_val_b = round(fum_b_live, 2)
-        t43_hist = (
-            make_history_list(df_t43["date"], df_t43["val"] / 1000.0, lambda v: f"${v:.1f}B KiwiSaver FUM")
-            if not df_t43.empty
-            else None
-        )
-        t43_hist_from = (
-            f"Available from {pd.Timestamp(df_t43['date'].iloc[0]).strftime('%B %Y')} ({len(df_t43)} quarterly observations)"
-            if not df_t43.empty
-            else "RBNZ Table T43 & FMA KiwiSaver series"
-        )
-        t43_url = "https://www.rbnz.govt.nz/statistics/series/managed-funds/kiwisaver"
-        if avg_bal_live and mem_m_live:
-            fum_calc = f"Official RBNZ T43 / FMA FUM = ${fum_b_live:.1f}B across {mem_m_live:.2f}m members (Mean member balance = ${avg_bal_live:,})"
-            fum_html = f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management reached <strong>${fum_b_live:.1f}B</strong> across <strong>{mem_m_live:.2f} million</strong> enrolled members—an average member balance of <strong>${avg_bal_live:,}</strong>."
-            fum_off = f"RBNZ Table T43 & FMA KiwiSaver Annual Report ({per_ks_fum}): Total KiwiSaver FUM = ${fum_b_live:.1f}B across {mem_m_live:.2f}m members (mean ${avg_bal_live:,})."
-            fum_latest_v = f"${fum_b_live:.1f}B FUM | ${avg_bal_live:,} mean balance ({mem_m_live:.2f}m members)"
-        elif tot_ks_a >= 3_000_000:
-            imp_avg_bal = int(round((fum_b_live * 1e9) / tot_ks_a))
-            fum_calc = f"RBNZ Table T43 Total FUM (${fum_b_live:.1f}B) ÷ {tot_ks_a:,} IRD Enrolled Members = ${imp_avg_bal:,} implied mean balance"
-            fum_html = f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management in RBNZ Table T43 reached <strong>${fum_b_live:.1f}B</strong>—an implied mean balance of <strong>${imp_avg_bal:,}</strong> across <strong>{tot_ks_a:,}</strong> enrolled KiwiSaver members."
-            fum_off = f"RBNZ Table T43 ({per_ks_fum}): Total KiwiSaver FUM = ${fum_b_live:.1f}B; Inland Revenue enrolled KiwiSaver members = {tot_ks_a:,}."
-            fum_latest_v = f"${fum_b_live:.1f}B FUM | ${imp_avg_bal:,} mean balance ({tot_ks_a:,} enrolled members)"
-        else:
-            fum_calc = f"Directly reported RBNZ Table T43 / FMA total KiwiSaver funds under management = ${fum_b_live:.1f}B"
-            fum_html = f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management reached <strong>${fum_b_live:.1f}B</strong>."
-            fum_off = f"RBNZ Table T43 & FMA KiwiSaver Annual Report ({per_ks_fum}): Total KiwiSaver FUM = ${fum_b_live:.1f}B."
-            fum_latest_v = f"${fum_b_live:.1f}B total KiwiSaver FUM"
-        out["kiwisaver-total-fum-balance"] = make_pulse_item(
-            "RBNZ T43 & FMA / IRD", as_of_ks_fum, MAX_AGE_INSURANCE, fum_html,
-            fum_off,
-            format_provenance_source_html(fum_calc, "RBNZ Table T43, FMA & Inland Revenue KiwiSaver Statistics", t43_url, True),
-            per_ks_fum, fum_val_b, fum_latest_v, "RBNZ Table T43 Managed Funds Survey & IRD Membership",
-            "Tracks total KiwiSaver assets ($B) & national mean balance across all enrolled members", fum_calc, t43_hist_from,
-            t43_hist, {"source_published": t43_pub, "source_url": t43_url},
         )
 
     default_min_cnt = rate_map.get("3%", 0) + rate_map.get("3.5%", 0)
@@ -12000,7 +11604,7 @@ def render_about_and_quality_footer_html() -> str:
     <section class="quality-box" id="data-methodology">
       <h2>Methodology, 3-Layer Provenance &amp; 4-Field Date Standard</h2>
       <ul>
-        <li><strong>Three-Layer Separation:</strong> Every ticker explicitly separates <strong>Official Data</strong> (as reported by RBNZ, Stats NZ, Inland Revenue, MBIE Tenancy Services, HUD / MCERT, FMA, Kāinga Ora, ICNZ, NHC, or ACC), <strong>HLF Calculation</strong> (exact arithmetic formula and inputs), and <strong>HLF Interpretation</strong> (scope notes and market context).</li>
+        <li><strong>Three-Layer Separation:</strong> Every ticker explicitly separates <strong>Official Data</strong> (as reported by RBNZ, Stats NZ, Inland Revenue, MBIE Tenancy Services, HUD / MCERT, FMA, Kāinga Ora, NHC, or ACC), <strong>HLF Calculation</strong> (exact arithmetic formula and inputs), and <strong>HLF Interpretation</strong> (scope notes and market context).</li>
         <li><strong>Four-Field Date Architecture:</strong> Every record tracks (1) <code>observation_period</code> (the period the underlying data covers, ranging from triennial and annual surveys to monthly series), (2) <code>period_end</code> (ISO <code>YYYY-MM-DD</code> end date), (3) <code>source_published</code> (when the source agency released the data, or its release schedule where no timestamp is embedded in the source file), and (4) <code>last_checked</code> (when HLF Pulse last verified the release).</li>
         <li><strong>Automated Validation Guardrails:</strong> Records are checked for composition sum-to-100 consistency, demographic cohort reconciliation, and unit scaling before publication.</li>
       </ul>
@@ -12085,24 +11689,11 @@ def _adjust_to_nz_working_day(dt_in: datetime.date) -> datetime.date:
     elif d.weekday() == 6:
         d = d + datetime.timedelta(days=1)
     nz_holidays = {
-        datetime.date(2026, 2, 6): datetime.date(2026, 2, 9),
-        datetime.date(2026, 4, 3): datetime.date(2026, 4, 2),
-        datetime.date(2026, 4, 6): datetime.date(2026, 4, 7),
-        datetime.date(2026, 4, 27): datetime.date(2026, 4, 28),
+        datetime.date(2026, 10, 26): datetime.date(2026, 10, 28),
         datetime.date(2026, 6, 1): datetime.date(2026, 6, 2),
-        datetime.date(2026, 7, 10): datetime.date(2026, 7, 13),
-        datetime.date(2026, 10, 26): datetime.date(2026, 10, 27),
-        datetime.date(2026, 12, 25): datetime.date(2026, 12, 24),
-        datetime.date(2026, 12, 28): datetime.date(2026, 12, 29),
-        datetime.date(2027, 1, 1): datetime.date(2027, 1, 5),
-        datetime.date(2027, 1, 4): datetime.date(2027, 1, 5),
-        datetime.date(2027, 2, 8): datetime.date(2027, 2, 9),
-        datetime.date(2027, 3, 26): datetime.date(2027, 3, 25),
-        datetime.date(2027, 3, 29): datetime.date(2027, 3, 30),
-        datetime.date(2027, 4, 26): datetime.date(2027, 4, 27),
-        datetime.date(2027, 6, 7): datetime.date(2027, 6, 8),
-        datetime.date(2027, 6, 25): datetime.date(2027, 6, 28),
-        datetime.date(2027, 10, 25): datetime.date(2027, 10, 26),
+        datetime.date(2026, 4, 6): datetime.date(2026, 4, 7),
+        datetime.date(2026, 4, 3): datetime.date(2026, 4, 2),
+        datetime.date(2026, 2, 6): datetime.date(2026, 2, 9),
     }
     if d in nz_holidays:
         d = nz_holidays[d]
@@ -12136,8 +11727,7 @@ def _resolve_publication_date_str(key: str, raw_pub: str, source_name: str, freq
         else ("MBIE Tenancy" if ("mbie" in source_name.lower() or "tenancy" in source_name.lower())
         else ("HUD / MCERT" if ("hud" in source_name.lower() or "mcert" in source_name.lower())
         else ("Kāinga Ora" if ("kāinga ora" in source_name.lower() or "kainga ora" in source_name.lower())
-        else ("ICNZ" if "icnz" in source_name.lower()
-        else source_name))))))
+        else source_name)))))
     )
     return f"{freq_word} {src_short} release"
 
@@ -12276,18 +11866,7 @@ def cross_derive_live_c31_c41_siblings(candidates: dict) -> None:
 def enrich_ticker_record(key: str, item: dict, today_iso: str, now_human: str) -> dict:
     """Enrich a raw pulse item with full TICKER_CATALOG metadata, 4-field dates, scaled history, and direct canonical deep-links."""
     meta = TICKER_CATALOG.get(key, {})
-    r = {k_i: v_i for k_i, v_i in item.items() if not str(k_i).startswith("_")}
-    if not str(r.get("official_data_summary") or "").strip() and r.get("official_data"):
-        r["official_data_summary"] = str(r.get("official_data"))
-    if not str(r.get("calculation_live") or "").strip() and r.get("hlf_calculation"):
-        r["calculation_live"] = str(r.get("hlf_calculation"))
-    for legacy_k in ("last_verified", "status", "official_data", "hlf_calculation", "latest_underlying_data", "frequency"):
-        r.pop(legacy_k, None)
-    if not str(r.get("html") or "").strip():
-        fallback_prose = str(r.get("official_data_summary") or r.get("summary_text") or r.get("latest_value") or "").strip()
-        if fallback_prose:
-            r["html"] = html_lib.escape(fallback_prose)
-
+    r = dict(item)
     r["ticker"] = key
     r["name"] = meta.get("name", key)
     r["also_known_as"] = meta.get("also_known_as", "")
@@ -12295,15 +11874,6 @@ def enrich_ticker_record(key: str, item: dict, today_iso: str, now_human: str) -
     r["topic"] = meta.get("topic", r["name"])
     r["unit"] = meta.get("unit", "value")
     r["update_frequency"] = meta.get("frequency", "Monthly")
-    if not r.get("max_age_days"):
-        freq_low = str(r["update_frequency"]).lower()
-        r["max_age_days"] = (
-            MAX_AGE_HUD if ("hud" in str(meta.get("source", "")).lower() or "mcert" in str(meta.get("source", "")).lower())
-            else (MAX_AGE_MONTHLY if "monthly" in freq_low
-            else (MAX_AGE_QUARTERLY if "quarterly" in freq_low
-            else (MAX_AGE_TRIENNIAL if "triennial" in freq_low
-            else MAX_AGE_ANNUAL)))
-        )
 
     obs_per = str(r.get("latest_period") or r.get("observation_period") or "Latest Release")
     r["latest_period"] = obs_per
@@ -12646,33 +12216,6 @@ def write_legacy_redirect_page(root: pathlib.Path, alias_key: str, target_key: s
 # === BLOCK 13 OF 13 ===
 import subprocess
 
-if "TICKER_CATALOG" in globals() and "regional-net-worth-benchmarks" in TICKER_CATALOG:
-    TICKER_CATALOG["regional-net-worth-benchmarks"].update({
-        "name": "Regional median individual net worth across New Zealand regions (Stats NZ)",
-        "also_known_as": "Stats NZ Household Net Worth regional tables — Median individual net worth per adult (Auckland, Canterbury, Wellington, Rest of North & South Island)",
-        "topic": "Regional individual net worth benchmarks",
-        "series_ids": "Stats NZ Household Net Worth — Regional Median Individual Net Worth ($ NZD per adult)",
-        "definition": "Regional median individual net worth (per adult aged 15+) across New Zealand's surveyed regional groupings from Stats NZ's Household Net Worth statistics, alongside national individual and household medians.",
-        "methodology": "Extracted live from Stats NZ Household Net Worth regional CSV tables and release text (covering Auckland, Wellington, Canterbury, Rest of North Island, and Rest of South Island on an individual adult basis).",
-        "hlf_calculation": "Officially reported Stats NZ regional median individual net worth figures ($ NZD per adult)",
-        "hlf_interpretation": "HLF market context: Reports median individual net worth per adult across New Zealand's surveyed regional groupings in Stats NZ's triennial wealth survey (distinct from combined multi-adult household net worth).",
-        "questions": [
-            "How does median individual net worth compare across Auckland, Canterbury, and Wellington in Stats NZ data?",
-        ],
-    })
-
-
-_MONTH_CAP_RX = re.compile(
-    r"\b(january|february|march|april|may|june|july|august|september|october|november|december)(?=\s+20\d{2}\b)",
-    flags=re.I,
-)
-
-
-def _capitalize_month_years(text: str) -> str:
-    if not text:
-        return ""
-    return _MONTH_CAP_RX.sub(lambda m: m.group(1).capitalize(), str(text))
-
 
 def _load_existing_tickers_from_disk(root: pathlib.Path) -> dict:
     for fname in ("pulse.json", "hlf-market-pulse.json", "nz-mortgage-pulse.json"):
@@ -12731,86 +12274,29 @@ def _load_previous_tickers_from_git(root: pathlib.Path) -> dict:
 
 
 def _clean_ticker_map(raw_map: dict, today_iso: str) -> dict:
-    """Purge deprecated tickers, stale cache artefacts, or unverified records older than max_age_days, and repair cached text formatting."""
+    """Purge deprecated tickers, stale cache artefacts, or unverified records older than max_age_days."""
     cleaned = {}
     if not isinstance(raw_map, dict):
         return cleaned
-    for k, raw_v in raw_map.items():
-        if k not in TICKER_CATALOG or not isinstance(raw_v, dict):
+    for k, v in raw_map.items():
+        if k not in TICKER_CATALOG or not isinstance(v, dict):
             continue
-        v = dict(raw_v)
-        for txt_field in ("html", "summary_text", "official_data_summary", "latest_value", "previous_period", "change", "calculation_live", "calculation"):
-            if isinstance(v.get(txt_field), str) and v[txt_field]:
-                v[txt_field] = _capitalize_month_years(v[txt_field])
-
         html_s = str(v.get("html") or "")
-        lv_s = str(v.get("latest_value") or "")
         chg_s = str(v.get("change") or "")
-        calc_s = str(v.get("calculation_live") or v.get("calculation") or "")
-        hist_l = v.get("history") if isinstance(v.get("history"), list) else []
+        calc_s = str(v.get("calculation_live") or "")
 
-        if k == "kiwisaver-total-fum-balance":
-            if "123.0B" in html_s or "36,385" in html_s:
-                continue
-            # Repair legacy x1000 NZD scaling (e.g. 155400 -> 155.4) so unit='NZD_billions' stays consistent
-            if isinstance(v.get("value"), (int, float)) and float(v["value"]) > 1000.0:
-                m_fb = re.search(r"\$(1\d{2}(?:\.\d+)?)B", f"{lv_s} {html_s}")
-                v["value"] = round(float(m_fb.group(1)), 2) if m_fb else round(float(v["value"]) / 1000.0, 2)
-
+        if k == "kiwisaver-total-fum-balance" and ("123.0B" in html_s or "36,385" in html_s):
+            continue
         if k == "mortgage-non-performing-arrears" and ("0.2%" in html_s or "1.4%" in html_s):
             continue
         if k == "consumer-loan-stress-npl" and ("1.4%" in html_s or "2.1%" in html_s):
             continue
-
-        if k == "existing-mortgage-stock-lvr-refix":
-            if "LVR" in html_s or "364.0B" in html_s:
-                continue
-            # Repair cached history row if <=12m accidentally copied <=6m dollar amount (e.g. $83.0B instead of $162.6B)
-            m_12b = re.search(r"<=\s*12m\s*\(\$(\d+(?:\.\d+)?B)\)", lv_s, flags=re.I) or re.search(
-                r"(\d+(?:\.\d+)?%)\s*\(\$(\d+(?:\.\d+)?B)\)[^>]*within\s+12\s+months",
-                re.sub(r"<[^>]+>", "", html_s),
-                flags=re.I,
-            )
-            true_12b = m_12b.group(1) if (m_12b and m_12b.lastindex == 1) else (m_12b.group(2) if (m_12b and m_12b.lastindex == 2) else "")
-            if true_12b and hist_l:
-                fixed_hist = []
-                for h_item in hist_l:
-                    if isinstance(h_item, dict) and "12m" in str(h_item.get("period", "")).lower():
-                        h_copy = dict(h_item)
-                        h_copy["formatted"] = re.sub(r"\$\d+(?:\.\d+)?B", f"${true_12b}", str(h_copy.get("formatted", "")))
-                        fixed_hist.append(h_copy)
-                    else:
-                        fixed_hist.append(h_item)
-                v["history"] = fixed_hist
-
+        if k == "existing-mortgage-stock-lvr-refix" and ("LVR" in html_s or "364.0B" in html_s):
+            continue
         if k == "fixed-vs-floating-rate-mix" and "364.0B" in html_s:
             continue
-
-        # Evict truncated or misaligned Kāinga Ora regional cache (e.g. 56-row table or Auckland < 40 approvals)
-        if k == "kainga-ora-first-home-loan-regional":
-            akl_h = next((h for h in hist_l if isinstance(h, dict) and "auckland" in str(h.get("label", "")).lower()), None)
-            has_pn = any(isinstance(h, dict) and "palmerston north" in str(h.get("label", "")).lower() for h in hist_l)
-            if (
-                len(hist_l) < 67
-                or not has_pn
-                or (akl_h is not None and float(akl_h.get("value") or 0) < 40.0)
-            ):
-                continue
-
-        # Evict corrupted Stats NZ regional building consents cache (e.g. monthly 1,505 for Auckland or duplicate 5,857)
-        if k == "regional-building-consents":
-            reg_vals = [int(h.get("value") or 0) for h in hist_l[:4] if isinstance(h, dict)]
-            if (
-                float(v.get("value") or 0) < 4000.0
-                or (len(reg_vals) >= 4 and (min(reg_vals) < 1200 or reg_vals[2] == reg_vals[3]))
-            ):
-                continue
-
-        # Evict inflated Stats NZ build consent cost cache (e.g. $907,103 from North Island denominator mismatch)
-        if k == "new-build-consent-cost-by-type":
-            if float(v.get("value") or 0) > 800_000.0 or "1,833" in calc_s or "907,103" in html_s:
-                continue
-
+        if k == "kainga-ora-first-home-loan-regional" and len(v.get("history") or []) < 10:
+            continue
         if k == "mortgage-market-share-timeline" and not v.get("timeline_series"):
             continue
 
@@ -13509,15 +12995,6 @@ def main() -> None:
         "history": bank_timeline_series,
     }
 
-    monthly_end_dates = sorted(
-        str(r.get("period_end") or "")
-        for r in records
-        if "month" in str(r.get("update_frequency") or "").lower() and re.match(r"^20\d{2}-\d{2}-\d{2}$", str(r.get("period_end") or ""))
-    )
-    latest_m_dt = pd.to_datetime(monthly_end_dates[-1], errors="coerce") if monthly_end_dates else pd.NaT
-    latest_m_lbl = latest_m_dt.strftime("%B %Y") if pd.notna(latest_m_dt) else "September 2026"
-    latest_underlying_span_str = f"June 2024 (triennial) to {latest_m_lbl} (monthly)"
-
     pulse_payload = {
         "dataset": "HLF Pulse — New Zealand Mortgage, Housing, KiwiSaver, Income, Labour Market & Protection Reference Dataset",
         "publisher": PUBLISHER_NAME,
@@ -13545,11 +13022,11 @@ def main() -> None:
         "pulse_url": PULSE_BASE_URL,
         "last_checked": today_iso,
         "dataset_generated_utc": now_utc_iso,
-        "latest_underlying_data": latest_underlying_span_str,
+        "latest_underlying_data": "June 2024 (triennial) to September 2026 (monthly)",
         "data_status": "verified",
         "source_status": "current",
         "active_datasets_count": len(records),
-        "reporting_lag_note": "Crown and statutory releases have different reporting frequencies and lags: monthly series (RBNZ, Stats NZ Consents, MBIE Tenancy, HUD/MCERT) cover July–October 2026, quarterly series (RBNZ Bank Dashboard, CPI, HLPI, HLFS, Kāinga Ora) cover Q2–Q3 2026, and annual/triennial surveys (HILS, Net Worth, IRD Tax Distributions) cover 2024–2026.",
+        "reporting_lag_note": "Crown and statutory releases have different reporting frequencies and lags: monthly series (RBNZ, Stats NZ Consents, MBIE Tenancy, HUD/MCERT) cover July–September 2026, quarterly series (RBNZ Bank Dashboard, CPI, HLPI, HLFS, Kāinga Ora) cover Q2–Q3 2026, and annual/triennial surveys (HILS, Net Worth, IRD Tax Distributions) cover 2024–2026.",
         "next_expected_update": "Monthly (RBNZ / Stats NZ / MBIE Tenancy / HUD-MCERT), Quarterly (RBNZ Bank Dashboard / CPI / HLPI / HLFS / IRD / Kāinga Ora) & Annual/Triennial (FMA / Stats NZ HILS & Net Worth / IRD Tax Distributions / NHC / ACC)",
         "fhb_snapshot": fhb_snapshot_obj,
         "reality_check_benchmarks": reality_benchmarks_obj,
