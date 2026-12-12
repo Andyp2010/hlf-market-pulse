@@ -3,7 +3,7 @@
   "schema_version": "2.1.0",
   "parser_version": "2026.12.2",
   "calculation_version": "2026.12.2",
-  "release_id": "2026-12-12T023033Z-v2026.12.2",
+  "release_id": "2026-12-12T093437Z-v2026.12.2",
   "qa_status": "warning",
   "qa_report_url": "https://pulse-data.homeloanfactory.co.nz/qa-report.json",
   "publisher": "Home Loan Factory",
@@ -30,7 +30,7 @@
   "date_modified": "2026-12-12",
   "pulse_url": "https://pulse-data.homeloanfactory.co.nz",
   "last_checked": "2026-12-12",
-  "dataset_generated_utc": "2026-12-12T02:30:33Z",
+  "dataset_generated_utc": "2026-12-12T09:34:37Z",
   "latest_underlying_data": "June 2024 (triennial) to November 2026 (monthly)",
   "data_status": "verified",
   "source_status": "current",
@@ -2081,7 +2081,7 @@
     "latest_month": "2026-10",
     "start_month": "2017-01",
     "month_count": 118,
-    "updated_at": "2026-12-12T02:30:33Z",
+    "updated_at": "2026-12-12T09:34:37Z",
     "history": [
       {
         "ym": "2017-01",
@@ -9881,7 +9881,7 @@
     "latest_quarter": "2026-09",
     "start_quarter": "2018-03",
     "quarter_count": 35,
-    "updated_at": "2026-12-12T02:30:33Z",
+    "updated_at": "2026-12-12T09:34:37Z",
     "history": [
       {
         "ym": "2018-03",
@@ -22615,7 +22615,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "Property investors \u2014 Council-level gross rental yield benchmarks",
         "unit": "percent",
@@ -24840,6 +24840,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Income, net worth & household benchmarks \u2014 Individual taxable income distribution",
+        "unit": "NZD",
+        "frequency": "Annual",
+        "val_bounds": [
+          5000.0,
+          3500000.0
+        ],
+        "reconciliation_rule": "Mean Taxable Income = Combined Taxable Income ($B) \u00f7 Total Individuals"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-individual-taxable-income-percentiles/",
       "summary_text": "In Inland Revenue's 2025 Taxable Income Distribution of Individuals, 4,750,300 New Zealand individuals recorded a combined taxable income of $278.2B\u2014a mean taxable income of $58,565 per individual.",
       "related_questions": [
@@ -24862,21 +24876,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-individual-taxable-income-percentiles/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): $278.2B total taxable income \u00f7 4,750,300 individuals = $58,565 mean taxable income</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/income-distribution\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Taxable Income Distribution of Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#dti\" target=\"_blank\" rel=\"noopener\">Debt-to-Income (DTI)</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Income, net worth & household benchmarks \u2014 Individual taxable income distribution",
-        "unit": "NZD",
-        "frequency": "Annual",
-        "val_bounds": [
-          5000.0,
-          3500000.0
-        ],
-        "reconciliation_rule": "Mean Taxable Income = Combined Taxable Income ($B) \u00f7 Total Individuals"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): $278.2B total taxable income \u00f7 4,750,300 individuals = $58,565 mean taxable income</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/income-distribution\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Taxable Income Distribution of Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#dti\" target=\"_blank\" rel=\"noopener\">Debt-to-Income (DTI)</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     {
       "chip": "Inland Revenue",
@@ -24931,6 +24931,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Household debt, credit cards & borrower stress \u2014 Overdue IRD tax and entitlement debt",
+        "unit": "NZD_billions",
+        "frequency": "Quarterly / Annual",
+        "val_bounds": [
+          0.5,
+          900.0
+        ],
+        "reconciliation_rule": "Average Overdue Debt per Customer = Total Overdue Debt ($B) \u00f7 Customers with Debt"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-overdue-tax-debt-stress/",
       "summary_text": "As at June 2026, 524,000 customers held overdue tax and entitlements debt with Inland Revenue totalling $9.7B (up 4.3% year-on-year from $9.3B across 527,000 customers in June 2025\u2014averaging $18,511 per customer in debt), including $3.2B owed by individuals (up from $3.1B).",
       "related_questions": [
@@ -24953,21 +24967,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-overdue-tax-debt-stress/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Total Overdue IRD Debt (June 2026) = $9.7B across 524,000 customers (Mean = $18,511/customer | Individuals = $3.2B)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Tax and entitlements debt statistics (CC BY 4.0)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Household debt, credit cards & borrower stress \u2014 Overdue IRD tax and entitlement debt",
-        "unit": "NZD_billions",
-        "frequency": "Quarterly / Annual",
-        "val_bounds": [
-          0.5,
-          900.0
-        ],
-        "reconciliation_rule": "Average Overdue Debt per Customer = Total Overdue Debt ($B) \u00f7 Customers with Debt"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Total Overdue IRD Debt (June 2026) = $9.7B across 524,000 customers (Mean = $18,511/customer | Individuals = $3.2B)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Tax and entitlements debt statistics (CC BY 4.0)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     {
       "chip": "Inland Revenue",
@@ -25022,6 +25022,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "nz_individuals_with_paye_deducted_wage_or_salary_earnings",
+        "unit": "earners",
+        "frequency": "Annual",
+        "val_bounds": [
+          2000000.0,
+          3800000.0
+        ],
+        "reconciliation_rule": "reports total PAYE earners for verified March tax year"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-paye-wage-vs-self-employed-income/",
       "summary_text": "In Inland Revenue's Wage and Salary Distributions release (2026 tax year), 2,840,300 New Zealand individuals received PAYE wage and salary earnings during the tax year.",
       "related_questions": [
@@ -25045,21 +25059,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-paye-wage-vs-self-employed-income/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD Wage and Salary Distributions (2026 tax year): Total PAYE wage & salary earners = 2,840,300</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/wage-salary-distributions\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Wage and Salary Distributions for Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "nz_individuals_with_paye_deducted_wage_or_salary_earnings",
-        "unit": "earners",
-        "frequency": "Annual",
-        "val_bounds": [
-          2000000.0,
-          3800000.0
-        ],
-        "reconciliation_rule": "reports total PAYE earners for verified March tax year"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD Wage and Salary Distributions (2026 tax year): Total PAYE wage & salary earners = 2,840,300</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/wage-salary-distributions\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Wage and Salary Distributions for Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     {
       "chip": "K\u0101inga Ora Report",
@@ -26014,6 +26014,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "KiwiSaver \u2014 KiwiSaver employee contribution rate distribution",
+        "unit": "percent",
+        "frequency": "Annual (June Financial Year)",
+        "val_bounds": [
+          -35.0,
+          100.0
+        ],
+        "reconciliation_rule": "Above-Default Contribution Share (%) = (Members at 4% + 6% + 8% + 10%) \u00f7 Total Wage/Salary Contributing Members \u00d7 100"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contribution-rate-mix/",
       "summary_text": "In Inland Revenue's KiwiSaver contribution rate statistics (June 2026), across 2,107,929 wage and salary contributing members, 64.8% (1,366,113 members) contributed at the 3%\u20133.5% rate while 35.2% (741,816 members) contributed at 4%, 6%, 8%, or 10%.",
       "related_questions": [
@@ -26036,37 +26050,24 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contribution-rate-mix/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Above-Default (4%\u201310%) Contributors: 741,816 \u00f7 2,107,929 = 35.2% | Default/Min (3%\u20133.5%) Rate: 1,366,113 (64.8%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Datasets & Provider Payments (Members by Contribution Rate)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "KiwiSaver \u2014 KiwiSaver employee contribution rate distribution",
-        "unit": "percent",
-        "frequency": "Annual (June Financial Year)",
-        "val_bounds": [
-          -35.0,
-          100.0
-        ],
-        "reconciliation_rule": "Above-Default Contribution Share (%) = (Members at 4% + 6% + 8% + 10%) \u00f7 Total Wage/Salary Contributing Members \u00d7 100"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Above-Default (4%\u201310%) Contributors: 741,816 \u00f7 2,107,929 = 35.2% | Default/Min (3%\u20133.5%) Rate: 1,366,113 (64.8%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Datasets & Provider Payments (Members by Contribution Rate)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     {
       "chip": "Inland Revenue",
       "as_of": "2026-06-30",
       "max_age_days": 650,
-      "html": "In Inland Revenue's latest KiwiSaver contributions release, total annual employee, employer, and Crown contributions transferred by Inland Revenue to scheme providers reached <strong>$11.40B</strong>.",
-      "official_data_summary": "Inland Revenue KiwiSaver Provider Payments: Total annual contributions transferred = $11.40B.",
-      "source_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026. &bull; <a href=\"https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/\" target=\"_blank\" rel=\"noopener\">Full Data Dictionary &amp; historical series (/kiwisaver-contributions-10yr/) &rarr;</a>",
+      "html": "Over the year ended 30 June 2026, total annual employee, employer, and Crown KiwiSaver contributions transferred by Inland Revenue to scheme providers reached <strong>$11.40B</strong>.",
+      "official_data_summary": "Inland Revenue KiwiSaver Provider Payments (year ended June 2026): Total annual contributions transferred = $11.40B.",
+      "source_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026. &bull; <a href=\"https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/\" target=\"_blank\" rel=\"noopener\">Full Data Dictionary &amp; historical series (/kiwisaver-contributions-10yr/) &rarr;</a>",
       "latest_period": "Year ended June 2026",
       "value": 11.4,
       "latest_value": "$11.40B annual contributions transferred",
       "previous_period": "Employee + Employer + Crown contributions via IRD",
       "change": "Live-parsed from Inland Revenue contributions release",
-      "calculation_live": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
-      "historical_data_from": "Inland Revenue June FY contributions series",
+      "calculation_live": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
+      "historical_data_from": "Inland Revenue June 2026 contributions series",
       "source_published": "Annual Inland Revenue release",
+      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
       "ticker": "kiwisaver-contributions-10yr",
       "name": "Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD)",
       "also_known_as": "Inland Revenue KiwiSaver scheme provider payments",
@@ -26080,7 +26081,6 @@
       "source": "Inland Revenue (IRD)",
       "source_full": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
       "source_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
-      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
       "last_checked": "2026-12-12",
       "last_verified_human": "12 December 2026",
       "date_created": "2026-02-01",
@@ -26092,7 +26092,7 @@
       "data_type": "Officially reported IRD annual series",
       "definition": "Total annual KiwiSaver contributions transferred by Inland Revenue to scheme providers across employee deductions, employer contributions, and Crown (Government) contributions.",
       "formula": "Officially reported Inland Revenue annual KiwiSaver transfers to scheme providers ($B)",
-      "calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
+      "calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
       "hlf_interpretation": "HLF market context: Reports the annual dollar total of employee, employer, and Government KiwiSaver contributions administered and transferred to scheme providers by Inland Revenue.",
       "methodology": "Directly extracted from Inland Revenue's KiwiSaver scheme provider payments release page. Measures contributions collected and passed to providers by Inland Revenue (excluding voluntary lump-sum contributions paid by members directly to their scheme provider without passing through IRD).",
       "creator_name": "Andy Palliser",
@@ -26105,29 +26105,6 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
-      "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
-      "summary_text": "In Inland Revenue's latest KiwiSaver contributions release, total annual employee, employer, and Crown contributions transferred by Inland Revenue to scheme providers reached $11.40B.",
-      "related_questions": [
-        "How much money is transferred from Inland Revenue to KiwiSaver scheme providers annually?"
-      ],
-      "citation": "HLF Pulse, Home Loan Factory. \"Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD),\" Year ended June 2026. Source: Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers. https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/ (checked 12 December 2026). CC BY 4.0.",
-      "citation_chain": {
-        "official_publisher": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
-        "official_source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
-        "official_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
-        "observation_period": "Year ended June 2026",
-        "period_end": "2026-06-30",
-        "source_published": "Annual Inland Revenue release",
-        "curated_and_derived_by": "Andy Palliser, Home Loan Factory",
-        "hlf_calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
-        "parser_version": "2026.12.2",
-        "calculation_version": "2026.12.2",
-        "schema_version": "2.1.0",
-        "raw_file_sha256": "",
-        "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
-        "license": "CC BY 4.0"
-      },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
       "schema_version": "2.1.0",
       "parser_version": "2026.12.2",
       "calculation_version": "2026.12.2",
@@ -26141,7 +26118,30 @@
           900.0
         ],
         "reconciliation_rule": "Officially reported Inland Revenue annual KiwiSaver transfers to scheme providers ($B)"
-      }
+      },
+      "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
+      "summary_text": "Over the year ended 30 June 2026, total annual employee, employer, and Crown KiwiSaver contributions transferred by Inland Revenue to scheme providers reached $11.40B.",
+      "related_questions": [
+        "How much money is transferred from Inland Revenue to KiwiSaver scheme providers annually?"
+      ],
+      "citation": "HLF Pulse, Home Loan Factory. \"Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD),\" Year ended June 2026. Source: Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers. https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/ (checked 12 December 2026). CC BY 4.0.",
+      "citation_chain": {
+        "official_publisher": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
+        "official_source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
+        "official_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
+        "observation_period": "Year ended June 2026",
+        "period_end": "2026-06-30",
+        "source_published": "Annual Inland Revenue release",
+        "curated_and_derived_by": "Andy Palliser, Home Loan Factory",
+        "hlf_calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
+        "parser_version": "2026.12.2",
+        "calculation_version": "2026.12.2",
+        "schema_version": "2.1.0",
+        "raw_file_sha256": "",
+        "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
+        "license": "CC BY 4.0"
+      },
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     {
       "chip": "Inland Revenue",
@@ -26636,6 +26636,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "KiwiSaver \u2014 KiwiSaver member counts by age bracket",
+        "unit": "members",
+        "frequency": "Annual (June Financial Year)",
+        "val_bounds": [
+          15000.0,
+          5000000.0
+        ],
+        "reconciliation_rule": "Age Cohort Share (%) = Cohort Member Count \u00f7 Total Enrolled KiwiSaver Members \u00d7 100"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-member-demographics-age-income/",
       "summary_text": "As at June 2026, Inland Revenue's KiwiSaver demographic statistics recorded 3,467,631 enrolled members across all seven New Zealand age brackets (0\u201317 through 65+).",
       "related_questions": [
@@ -26658,21 +26672,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-member-demographics-age-income/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>0\u201317: 162,020 (4.7%) | 18\u201324: 396,125 (11.4%) | 25\u201334: 732,908 (21.1%) | 35\u201344: 770,158 (22.2%) | 45\u201354: 599,760 (17.3%) | 55\u201364: 549,373 (15.8%) | 65+: 257,287 (7.4%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/joining/member-demographics/number-and-age-of-kiwisaver-members\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Member Demographics (Age Release)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "KiwiSaver \u2014 KiwiSaver member counts by age bracket",
-        "unit": "members",
-        "frequency": "Annual (June Financial Year)",
-        "val_bounds": [
-          15000.0,
-          5000000.0
-        ],
-        "reconciliation_rule": "Age Cohort Share (%) = Cohort Member Count \u00f7 Total Enrolled KiwiSaver Members \u00d7 100"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>0\u201317: 162,020 (4.7%) | 18\u201324: 396,125 (11.4%) | 25\u201334: 732,908 (21.1%) | 35\u201344: 770,158 (22.2%) | 45\u201354: 599,760 (17.3%) | 55\u201364: 549,373 (15.8%) | 65+: 257,287 (7.4%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/joining/member-demographics/number-and-age-of-kiwisaver-members\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Member Demographics (Age Release)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     {
       "chip": "Inland Revenue",
@@ -37166,7 +37166,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 National median, lower-quartile & upper-quartile house sale prices",
         "unit": "NZD",
@@ -37342,7 +37342,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 Monthly & annual residential property sales counts",
         "unit": "sales",
@@ -38583,7 +38583,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 Regional median & lower-quartile house sale prices",
         "unit": "NZD",
@@ -38870,7 +38870,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Long-term rental growth (5-year & 10-year nominal)",
         "unit": "percent",
@@ -38986,7 +38986,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Rental price distribution & quartile spread",
         "unit": "NZD_per_week",
@@ -39274,7 +39274,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Private residential rental prices",
         "unit": "NZD_per_week",
@@ -39450,7 +39450,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Private rental supply & tenancy activity",
         "unit": "bonds",
@@ -39626,7 +39626,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Net active bond stock change & monthly bond flows",
         "unit": "bonds",
@@ -40376,7 +40376,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 City & district council median and lower-quartile house sale prices",
         "unit": "NZD",
@@ -40624,7 +40624,7 @@
       "raw_file_sha256": "789bb20da1fd3378b5b2cbe68fe8e9cf376c8270d39068f3fba12dfb986e843f",
       "raw_file_bytes": 2372367,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-december-2026.csv?m=d857eee64b682eaa465826fb5843d4b8418f0678",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 City & district council median weekly rents",
         "unit": "NZD_per_week",
@@ -41241,6 +41241,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Income, net worth & household benchmarks \u2014 Working for Families tax credits",
+        "unit": "NZD",
+        "frequency": "Annual",
+        "val_bounds": [
+          5000.0,
+          3500000.0
+        ],
+        "reconciliation_rule": "Weekly Equivalent = Official IRD Average Annual WFF Paid per Family \u00f7 52 weeks"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/working-for-families-income-support/",
       "summary_text": "In Inland Revenue's Working for Families (WFF) statistics for the 2025 tax year, the average annual Working for Families tax credit paid per recipient family reached $9,828/year ($189/week) (up 6.1% year-on-year from $9,259 in 2024) across families supporting 661,400 children (totalling $3,308m nationwide).",
       "related_questions": [
@@ -41263,21 +41277,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/working-for-families-income-support/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): Average annual WFF paid per family = $9,828/family (\u00f7 52 = $189/wk; up from $9,259 in 2024)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/total-entitlements-paid-for-working-for-families-tax-credits\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Working for Families Tax Credits Statistics</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Income, net worth & household benchmarks \u2014 Working for Families tax credits",
-        "unit": "NZD",
-        "frequency": "Annual",
-        "val_bounds": [
-          5000.0,
-          3500000.0
-        ],
-        "reconciliation_rule": "Weekly Equivalent = Official IRD Average Annual WFF Paid per Family \u00f7 52 weeks"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): Average annual WFF paid per family = $9,828/family (\u00f7 52 = $189/wk; up from $9,259 in 2024)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/total-entitlements-paid-for-working-for-families-tax-credits\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Working for Families Tax Credits Statistics</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     }
   ],
   "datasets": {
@@ -50300,7 +50300,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "Property investors \u2014 Council-level gross rental yield benchmarks",
         "unit": "percent",
@@ -52525,6 +52525,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Income, net worth & household benchmarks \u2014 Individual taxable income distribution",
+        "unit": "NZD",
+        "frequency": "Annual",
+        "val_bounds": [
+          5000.0,
+          3500000.0
+        ],
+        "reconciliation_rule": "Mean Taxable Income = Combined Taxable Income ($B) \u00f7 Total Individuals"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-individual-taxable-income-percentiles/",
       "summary_text": "In Inland Revenue's 2025 Taxable Income Distribution of Individuals, 4,750,300 New Zealand individuals recorded a combined taxable income of $278.2B\u2014a mean taxable income of $58,565 per individual.",
       "related_questions": [
@@ -52547,21 +52561,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-individual-taxable-income-percentiles/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): $278.2B total taxable income \u00f7 4,750,300 individuals = $58,565 mean taxable income</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/income-distribution\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Taxable Income Distribution of Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#dti\" target=\"_blank\" rel=\"noopener\">Debt-to-Income (DTI)</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Income, net worth & household benchmarks \u2014 Individual taxable income distribution",
-        "unit": "NZD",
-        "frequency": "Annual",
-        "val_bounds": [
-          5000.0,
-          3500000.0
-        ],
-        "reconciliation_rule": "Mean Taxable Income = Combined Taxable Income ($B) \u00f7 Total Individuals"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): $278.2B total taxable income \u00f7 4,750,300 individuals = $58,565 mean taxable income</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/income-distribution\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Taxable Income Distribution of Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#dti\" target=\"_blank\" rel=\"noopener\">Debt-to-Income (DTI)</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "ird-overdue-tax-debt-stress": {
       "chip": "Inland Revenue",
@@ -52616,6 +52616,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Household debt, credit cards & borrower stress \u2014 Overdue IRD tax and entitlement debt",
+        "unit": "NZD_billions",
+        "frequency": "Quarterly / Annual",
+        "val_bounds": [
+          0.5,
+          900.0
+        ],
+        "reconciliation_rule": "Average Overdue Debt per Customer = Total Overdue Debt ($B) \u00f7 Customers with Debt"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-overdue-tax-debt-stress/",
       "summary_text": "As at June 2026, 524,000 customers held overdue tax and entitlements debt with Inland Revenue totalling $9.7B (up 4.3% year-on-year from $9.3B across 527,000 customers in June 2025\u2014averaging $18,511 per customer in debt), including $3.2B owed by individuals (up from $3.1B).",
       "related_questions": [
@@ -52638,21 +52652,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-overdue-tax-debt-stress/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Total Overdue IRD Debt (June 2026) = $9.7B across 524,000 customers (Mean = $18,511/customer | Individuals = $3.2B)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Tax and entitlements debt statistics (CC BY 4.0)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Household debt, credit cards & borrower stress \u2014 Overdue IRD tax and entitlement debt",
-        "unit": "NZD_billions",
-        "frequency": "Quarterly / Annual",
-        "val_bounds": [
-          0.5,
-          900.0
-        ],
-        "reconciliation_rule": "Average Overdue Debt per Customer = Total Overdue Debt ($B) \u00f7 Customers with Debt"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Total Overdue IRD Debt (June 2026) = $9.7B across 524,000 customers (Mean = $18,511/customer | Individuals = $3.2B)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Tax and entitlements debt statistics (CC BY 4.0)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "ird-paye-wage-vs-self-employed-income": {
       "chip": "Inland Revenue",
@@ -52707,6 +52707,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "nz_individuals_with_paye_deducted_wage_or_salary_earnings",
+        "unit": "earners",
+        "frequency": "Annual",
+        "val_bounds": [
+          2000000.0,
+          3800000.0
+        ],
+        "reconciliation_rule": "reports total PAYE earners for verified March tax year"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-paye-wage-vs-self-employed-income/",
       "summary_text": "In Inland Revenue's Wage and Salary Distributions release (2026 tax year), 2,840,300 New Zealand individuals received PAYE wage and salary earnings during the tax year.",
       "related_questions": [
@@ -52730,21 +52744,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-paye-wage-vs-self-employed-income/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD Wage and Salary Distributions (2026 tax year): Total PAYE wage & salary earners = 2,840,300</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/wage-salary-distributions\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Wage and Salary Distributions for Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "nz_individuals_with_paye_deducted_wage_or_salary_earnings",
-        "unit": "earners",
-        "frequency": "Annual",
-        "val_bounds": [
-          2000000.0,
-          3800000.0
-        ],
-        "reconciliation_rule": "reports total PAYE earners for verified March tax year"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD Wage and Salary Distributions (2026 tax year): Total PAYE wage & salary earners = 2,840,300</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/wage-salary-distributions\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Wage and Salary Distributions for Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kainga-ora-first-home-loan-approvals": {
       "chip": "K\u0101inga Ora Report",
@@ -53699,6 +53699,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "KiwiSaver \u2014 KiwiSaver employee contribution rate distribution",
+        "unit": "percent",
+        "frequency": "Annual (June Financial Year)",
+        "val_bounds": [
+          -35.0,
+          100.0
+        ],
+        "reconciliation_rule": "Above-Default Contribution Share (%) = (Members at 4% + 6% + 8% + 10%) \u00f7 Total Wage/Salary Contributing Members \u00d7 100"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contribution-rate-mix/",
       "summary_text": "In Inland Revenue's KiwiSaver contribution rate statistics (June 2026), across 2,107,929 wage and salary contributing members, 64.8% (1,366,113 members) contributed at the 3%\u20133.5% rate while 35.2% (741,816 members) contributed at 4%, 6%, 8%, or 10%.",
       "related_questions": [
@@ -53721,37 +53735,24 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contribution-rate-mix/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Above-Default (4%\u201310%) Contributors: 741,816 \u00f7 2,107,929 = 35.2% | Default/Min (3%\u20133.5%) Rate: 1,366,113 (64.8%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Datasets & Provider Payments (Members by Contribution Rate)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "KiwiSaver \u2014 KiwiSaver employee contribution rate distribution",
-        "unit": "percent",
-        "frequency": "Annual (June Financial Year)",
-        "val_bounds": [
-          -35.0,
-          100.0
-        ],
-        "reconciliation_rule": "Above-Default Contribution Share (%) = (Members at 4% + 6% + 8% + 10%) \u00f7 Total Wage/Salary Contributing Members \u00d7 100"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Above-Default (4%\u201310%) Contributors: 741,816 \u00f7 2,107,929 = 35.2% | Default/Min (3%\u20133.5%) Rate: 1,366,113 (64.8%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Datasets & Provider Payments (Members by Contribution Rate)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kiwisaver-contributions-10yr": {
       "chip": "Inland Revenue",
       "as_of": "2026-06-30",
       "max_age_days": 650,
-      "html": "In Inland Revenue's latest KiwiSaver contributions release, total annual employee, employer, and Crown contributions transferred by Inland Revenue to scheme providers reached <strong>$11.40B</strong>.",
-      "official_data_summary": "Inland Revenue KiwiSaver Provider Payments: Total annual contributions transferred = $11.40B.",
-      "source_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026. &bull; <a href=\"https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/\" target=\"_blank\" rel=\"noopener\">Full Data Dictionary &amp; historical series (/kiwisaver-contributions-10yr/) &rarr;</a>",
+      "html": "Over the year ended 30 June 2026, total annual employee, employer, and Crown KiwiSaver contributions transferred by Inland Revenue to scheme providers reached <strong>$11.40B</strong>.",
+      "official_data_summary": "Inland Revenue KiwiSaver Provider Payments (year ended June 2026): Total annual contributions transferred = $11.40B.",
+      "source_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026. &bull; <a href=\"https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/\" target=\"_blank\" rel=\"noopener\">Full Data Dictionary &amp; historical series (/kiwisaver-contributions-10yr/) &rarr;</a>",
       "latest_period": "Year ended June 2026",
       "value": 11.4,
       "latest_value": "$11.40B annual contributions transferred",
       "previous_period": "Employee + Employer + Crown contributions via IRD",
       "change": "Live-parsed from Inland Revenue contributions release",
-      "calculation_live": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
-      "historical_data_from": "Inland Revenue June FY contributions series",
+      "calculation_live": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
+      "historical_data_from": "Inland Revenue June 2026 contributions series",
       "source_published": "Annual Inland Revenue release",
+      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
       "ticker": "kiwisaver-contributions-10yr",
       "name": "Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD)",
       "also_known_as": "Inland Revenue KiwiSaver scheme provider payments",
@@ -53765,7 +53766,6 @@
       "source": "Inland Revenue (IRD)",
       "source_full": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
       "source_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
-      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
       "last_checked": "2026-12-12",
       "last_verified_human": "12 December 2026",
       "date_created": "2026-02-01",
@@ -53777,7 +53777,7 @@
       "data_type": "Officially reported IRD annual series",
       "definition": "Total annual KiwiSaver contributions transferred by Inland Revenue to scheme providers across employee deductions, employer contributions, and Crown (Government) contributions.",
       "formula": "Officially reported Inland Revenue annual KiwiSaver transfers to scheme providers ($B)",
-      "calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
+      "calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
       "hlf_interpretation": "HLF market context: Reports the annual dollar total of employee, employer, and Government KiwiSaver contributions administered and transferred to scheme providers by Inland Revenue.",
       "methodology": "Directly extracted from Inland Revenue's KiwiSaver scheme provider payments release page. Measures contributions collected and passed to providers by Inland Revenue (excluding voluntary lump-sum contributions paid by members directly to their scheme provider without passing through IRD).",
       "creator_name": "Andy Palliser",
@@ -53790,29 +53790,6 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
-      "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
-      "summary_text": "In Inland Revenue's latest KiwiSaver contributions release, total annual employee, employer, and Crown contributions transferred by Inland Revenue to scheme providers reached $11.40B.",
-      "related_questions": [
-        "How much money is transferred from Inland Revenue to KiwiSaver scheme providers annually?"
-      ],
-      "citation": "HLF Pulse, Home Loan Factory. \"Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD),\" Year ended June 2026. Source: Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers. https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/ (checked 12 December 2026). CC BY 4.0.",
-      "citation_chain": {
-        "official_publisher": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
-        "official_source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
-        "official_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
-        "observation_period": "Year ended June 2026",
-        "period_end": "2026-06-30",
-        "source_published": "Annual Inland Revenue release",
-        "curated_and_derived_by": "Andy Palliser, Home Loan Factory",
-        "hlf_calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
-        "parser_version": "2026.12.2",
-        "calculation_version": "2026.12.2",
-        "schema_version": "2.1.0",
-        "raw_file_sha256": "",
-        "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
-        "license": "CC BY 4.0"
-      },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
       "schema_version": "2.1.0",
       "parser_version": "2026.12.2",
       "calculation_version": "2026.12.2",
@@ -53826,7 +53803,30 @@
           900.0
         ],
         "reconciliation_rule": "Officially reported Inland Revenue annual KiwiSaver transfers to scheme providers ($B)"
-      }
+      },
+      "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
+      "summary_text": "Over the year ended 30 June 2026, total annual employee, employer, and Crown KiwiSaver contributions transferred by Inland Revenue to scheme providers reached $11.40B.",
+      "related_questions": [
+        "How much money is transferred from Inland Revenue to KiwiSaver scheme providers annually?"
+      ],
+      "citation": "HLF Pulse, Home Loan Factory. \"Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD),\" Year ended June 2026. Source: Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers. https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/ (checked 12 December 2026). CC BY 4.0.",
+      "citation_chain": {
+        "official_publisher": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
+        "official_source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
+        "official_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
+        "observation_period": "Year ended June 2026",
+        "period_end": "2026-06-30",
+        "source_published": "Annual Inland Revenue release",
+        "curated_and_derived_by": "Andy Palliser, Home Loan Factory",
+        "hlf_calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
+        "parser_version": "2026.12.2",
+        "calculation_version": "2026.12.2",
+        "schema_version": "2.1.0",
+        "raw_file_sha256": "",
+        "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
+        "license": "CC BY 4.0"
+      },
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kiwisaver-default-vs-active": {
       "chip": "Inland Revenue",
@@ -54321,6 +54321,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "KiwiSaver \u2014 KiwiSaver member counts by age bracket",
+        "unit": "members",
+        "frequency": "Annual (June Financial Year)",
+        "val_bounds": [
+          15000.0,
+          5000000.0
+        ],
+        "reconciliation_rule": "Age Cohort Share (%) = Cohort Member Count \u00f7 Total Enrolled KiwiSaver Members \u00d7 100"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-member-demographics-age-income/",
       "summary_text": "As at June 2026, Inland Revenue's KiwiSaver demographic statistics recorded 3,467,631 enrolled members across all seven New Zealand age brackets (0\u201317 through 65+).",
       "related_questions": [
@@ -54343,21 +54357,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-member-demographics-age-income/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>0\u201317: 162,020 (4.7%) | 18\u201324: 396,125 (11.4%) | 25\u201334: 732,908 (21.1%) | 35\u201344: 770,158 (22.2%) | 45\u201354: 599,760 (17.3%) | 55\u201364: 549,373 (15.8%) | 65+: 257,287 (7.4%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/joining/member-demographics/number-and-age-of-kiwisaver-members\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Member Demographics (Age Release)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "KiwiSaver \u2014 KiwiSaver member counts by age bracket",
-        "unit": "members",
-        "frequency": "Annual (June Financial Year)",
-        "val_bounds": [
-          15000.0,
-          5000000.0
-        ],
-        "reconciliation_rule": "Age Cohort Share (%) = Cohort Member Count \u00f7 Total Enrolled KiwiSaver Members \u00d7 100"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>0\u201317: 162,020 (4.7%) | 18\u201324: 396,125 (11.4%) | 25\u201334: 732,908 (21.1%) | 35\u201344: 770,158 (22.2%) | 45\u201354: 599,760 (17.3%) | 55\u201364: 549,373 (15.8%) | 65+: 257,287 (7.4%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/joining/member-demographics/number-and-age-of-kiwisaver-members\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Member Demographics (Age Release)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kiwisaver-savings-suspensions": {
       "chip": "Inland Revenue",
@@ -64851,7 +64851,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 National median, lower-quartile & upper-quartile house sale prices",
         "unit": "NZD",
@@ -65027,7 +65027,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 Monthly & annual residential property sales counts",
         "unit": "sales",
@@ -66268,7 +66268,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 Regional median & lower-quartile house sale prices",
         "unit": "NZD",
@@ -66555,7 +66555,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Long-term rental growth (5-year & 10-year nominal)",
         "unit": "percent",
@@ -66671,7 +66671,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Rental price distribution & quartile spread",
         "unit": "NZD_per_week",
@@ -66959,7 +66959,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Private residential rental prices",
         "unit": "NZD_per_week",
@@ -67135,7 +67135,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Private rental supply & tenancy activity",
         "unit": "bonds",
@@ -67311,7 +67311,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Net active bond stock change & monthly bond flows",
         "unit": "bonds",
@@ -68061,7 +68061,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 City & district council median and lower-quartile house sale prices",
         "unit": "NZD",
@@ -68309,7 +68309,7 @@
       "raw_file_sha256": "789bb20da1fd3378b5b2cbe68fe8e9cf376c8270d39068f3fba12dfb986e843f",
       "raw_file_bytes": 2372367,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-december-2026.csv?m=d857eee64b682eaa465826fb5843d4b8418f0678",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 City & district council median weekly rents",
         "unit": "NZD_per_week",
@@ -68926,6 +68926,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Income, net worth & household benchmarks \u2014 Working for Families tax credits",
+        "unit": "NZD",
+        "frequency": "Annual",
+        "val_bounds": [
+          5000.0,
+          3500000.0
+        ],
+        "reconciliation_rule": "Weekly Equivalent = Official IRD Average Annual WFF Paid per Family \u00f7 52 weeks"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/working-for-families-income-support/",
       "summary_text": "In Inland Revenue's Working for Families (WFF) statistics for the 2025 tax year, the average annual Working for Families tax credit paid per recipient family reached $9,828/year ($189/week) (up 6.1% year-on-year from $9,259 in 2024) across families supporting 661,400 children (totalling $3,308m nationwide).",
       "related_questions": [
@@ -68948,21 +68962,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/working-for-families-income-support/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): Average annual WFF paid per family = $9,828/family (\u00f7 52 = $189/wk; up from $9,259 in 2024)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/total-entitlements-paid-for-working-for-families-tax-credits\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Working for Families Tax Credits Statistics</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Income, net worth & household benchmarks \u2014 Working for Families tax credits",
-        "unit": "NZD",
-        "frequency": "Annual",
-        "val_bounds": [
-          5000.0,
-          3500000.0
-        ],
-        "reconciliation_rule": "Weekly Equivalent = Official IRD Average Annual WFF Paid per Family \u00f7 52 weeks"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): Average annual WFF paid per family = $9,828/family (\u00f7 52 = $189/wk; up from $9,259 in 2024)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/total-entitlements-paid-for-working-for-families-tax-credits\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Working for Families Tax Credits Statistics</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     }
   },
   "tickers": {
@@ -77985,7 +77985,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "Property investors \u2014 Council-level gross rental yield benchmarks",
         "unit": "percent",
@@ -80210,6 +80210,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Income, net worth & household benchmarks \u2014 Individual taxable income distribution",
+        "unit": "NZD",
+        "frequency": "Annual",
+        "val_bounds": [
+          5000.0,
+          3500000.0
+        ],
+        "reconciliation_rule": "Mean Taxable Income = Combined Taxable Income ($B) \u00f7 Total Individuals"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-individual-taxable-income-percentiles/",
       "summary_text": "In Inland Revenue's 2025 Taxable Income Distribution of Individuals, 4,750,300 New Zealand individuals recorded a combined taxable income of $278.2B\u2014a mean taxable income of $58,565 per individual.",
       "related_questions": [
@@ -80232,21 +80246,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-individual-taxable-income-percentiles/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): $278.2B total taxable income \u00f7 4,750,300 individuals = $58,565 mean taxable income</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/income-distribution\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Taxable Income Distribution of Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#dti\" target=\"_blank\" rel=\"noopener\">Debt-to-Income (DTI)</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Income, net worth & household benchmarks \u2014 Individual taxable income distribution",
-        "unit": "NZD",
-        "frequency": "Annual",
-        "val_bounds": [
-          5000.0,
-          3500000.0
-        ],
-        "reconciliation_rule": "Mean Taxable Income = Combined Taxable Income ($B) \u00f7 Total Individuals"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): $278.2B total taxable income \u00f7 4,750,300 individuals = $58,565 mean taxable income</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/income-distribution\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Taxable Income Distribution of Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#dti\" target=\"_blank\" rel=\"noopener\">Debt-to-Income (DTI)</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "ird-overdue-tax-debt-stress": {
       "chip": "Inland Revenue",
@@ -80301,6 +80301,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Household debt, credit cards & borrower stress \u2014 Overdue IRD tax and entitlement debt",
+        "unit": "NZD_billions",
+        "frequency": "Quarterly / Annual",
+        "val_bounds": [
+          0.5,
+          900.0
+        ],
+        "reconciliation_rule": "Average Overdue Debt per Customer = Total Overdue Debt ($B) \u00f7 Customers with Debt"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-overdue-tax-debt-stress/",
       "summary_text": "As at June 2026, 524,000 customers held overdue tax and entitlements debt with Inland Revenue totalling $9.7B (up 4.3% year-on-year from $9.3B across 527,000 customers in June 2025\u2014averaging $18,511 per customer in debt), including $3.2B owed by individuals (up from $3.1B).",
       "related_questions": [
@@ -80323,21 +80337,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-overdue-tax-debt-stress/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Total Overdue IRD Debt (June 2026) = $9.7B across 524,000 customers (Mean = $18,511/customer | Individuals = $3.2B)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Tax and entitlements debt statistics (CC BY 4.0)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Household debt, credit cards & borrower stress \u2014 Overdue IRD tax and entitlement debt",
-        "unit": "NZD_billions",
-        "frequency": "Quarterly / Annual",
-        "val_bounds": [
-          0.5,
-          900.0
-        ],
-        "reconciliation_rule": "Average Overdue Debt per Customer = Total Overdue Debt ($B) \u00f7 Customers with Debt"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Total Overdue IRD Debt (June 2026) = $9.7B across 524,000 customers (Mean = $18,511/customer | Individuals = $3.2B)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/tax-and-entitlement-debt-statistics\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Tax and entitlements debt statistics (CC BY 4.0)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "ird-paye-wage-vs-self-employed-income": {
       "chip": "Inland Revenue",
@@ -80392,6 +80392,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "nz_individuals_with_paye_deducted_wage_or_salary_earnings",
+        "unit": "earners",
+        "frequency": "Annual",
+        "val_bounds": [
+          2000000.0,
+          3800000.0
+        ],
+        "reconciliation_rule": "reports total PAYE earners for verified March tax year"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-paye-wage-vs-self-employed-income/",
       "summary_text": "In Inland Revenue's Wage and Salary Distributions release (2026 tax year), 2,840,300 New Zealand individuals received PAYE wage and salary earnings during the tax year.",
       "related_questions": [
@@ -80415,21 +80429,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/ird-paye-wage-vs-self-employed-income/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD Wage and Salary Distributions (2026 tax year): Total PAYE wage & salary earners = 2,840,300</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/wage-salary-distributions\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Wage and Salary Distributions for Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "nz_individuals_with_paye_deducted_wage_or_salary_earnings",
-        "unit": "earners",
-        "frequency": "Annual",
-        "val_bounds": [
-          2000000.0,
-          3800000.0
-        ],
-        "reconciliation_rule": "reports total PAYE earners for verified March tax year"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD Wage and Salary Distributions (2026 tax year): Total PAYE wage & salary earners = 2,840,300</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/wage-salary-distributions\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Wage and Salary Distributions for Individuals</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kainga-ora-first-home-loan-approvals": {
       "chip": "K\u0101inga Ora Report",
@@ -81384,6 +81384,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "KiwiSaver \u2014 KiwiSaver employee contribution rate distribution",
+        "unit": "percent",
+        "frequency": "Annual (June Financial Year)",
+        "val_bounds": [
+          -35.0,
+          100.0
+        ],
+        "reconciliation_rule": "Above-Default Contribution Share (%) = (Members at 4% + 6% + 8% + 10%) \u00f7 Total Wage/Salary Contributing Members \u00d7 100"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contribution-rate-mix/",
       "summary_text": "In Inland Revenue's KiwiSaver contribution rate statistics (June 2026), across 2,107,929 wage and salary contributing members, 64.8% (1,366,113 members) contributed at the 3%\u20133.5% rate while 35.2% (741,816 members) contributed at 4%, 6%, 8%, or 10%.",
       "related_questions": [
@@ -81406,37 +81420,24 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contribution-rate-mix/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Above-Default (4%\u201310%) Contributors: 741,816 \u00f7 2,107,929 = 35.2% | Default/Min (3%\u20133.5%) Rate: 1,366,113 (64.8%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Datasets & Provider Payments (Members by Contribution Rate)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "KiwiSaver \u2014 KiwiSaver employee contribution rate distribution",
-        "unit": "percent",
-        "frequency": "Annual (June Financial Year)",
-        "val_bounds": [
-          -35.0,
-          100.0
-        ],
-        "reconciliation_rule": "Above-Default Contribution Share (%) = (Members at 4% + 6% + 8% + 10%) \u00f7 Total Wage/Salary Contributing Members \u00d7 100"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Above-Default (4%\u201310%) Contributors: 741,816 \u00f7 2,107,929 = 35.2% | Default/Min (3%\u20133.5%) Rate: 1,366,113 (64.8%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Datasets & Provider Payments (Members by Contribution Rate)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kiwisaver-contributions-10yr": {
       "chip": "Inland Revenue",
       "as_of": "2026-06-30",
       "max_age_days": 650,
-      "html": "In Inland Revenue's latest KiwiSaver contributions release, total annual employee, employer, and Crown contributions transferred by Inland Revenue to scheme providers reached <strong>$11.40B</strong>.",
-      "official_data_summary": "Inland Revenue KiwiSaver Provider Payments: Total annual contributions transferred = $11.40B.",
-      "source_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026. &bull; <a href=\"https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/\" target=\"_blank\" rel=\"noopener\">Full Data Dictionary &amp; historical series (/kiwisaver-contributions-10yr/) &rarr;</a>",
+      "html": "Over the year ended 30 June 2026, total annual employee, employer, and Crown KiwiSaver contributions transferred by Inland Revenue to scheme providers reached <strong>$11.40B</strong>.",
+      "official_data_summary": "Inland Revenue KiwiSaver Provider Payments (year ended June 2026): Total annual contributions transferred = $11.40B.",
+      "source_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026. &bull; <a href=\"https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/\" target=\"_blank\" rel=\"noopener\">Full Data Dictionary &amp; historical series (/kiwisaver-contributions-10yr/) &rarr;</a>",
       "latest_period": "Year ended June 2026",
       "value": 11.4,
       "latest_value": "$11.40B annual contributions transferred",
       "previous_period": "Employee + Employer + Crown contributions via IRD",
       "change": "Live-parsed from Inland Revenue contributions release",
-      "calculation_live": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
-      "historical_data_from": "Inland Revenue June FY contributions series",
+      "calculation_live": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
+      "historical_data_from": "Inland Revenue June 2026 contributions series",
       "source_published": "Annual Inland Revenue release",
+      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
       "ticker": "kiwisaver-contributions-10yr",
       "name": "Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD)",
       "also_known_as": "Inland Revenue KiwiSaver scheme provider payments",
@@ -81450,7 +81451,6 @@
       "source": "Inland Revenue (IRD)",
       "source_full": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
       "source_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
-      "source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
       "last_checked": "2026-12-12",
       "last_verified_human": "12 December 2026",
       "date_created": "2026-02-01",
@@ -81462,7 +81462,7 @@
       "data_type": "Officially reported IRD annual series",
       "definition": "Total annual KiwiSaver contributions transferred by Inland Revenue to scheme providers across employee deductions, employer contributions, and Crown (Government) contributions.",
       "formula": "Officially reported Inland Revenue annual KiwiSaver transfers to scheme providers ($B)",
-      "calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
+      "calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
       "hlf_interpretation": "HLF market context: Reports the annual dollar total of employee, employer, and Government KiwiSaver contributions administered and transferred to scheme providers by Inland Revenue.",
       "methodology": "Directly extracted from Inland Revenue's KiwiSaver scheme provider payments release page. Measures contributions collected and passed to providers by Inland Revenue (excluding voluntary lump-sum contributions paid by members directly to their scheme provider without passing through IRD).",
       "creator_name": "Andy Palliser",
@@ -81475,29 +81475,6 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
-      "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
-      "summary_text": "In Inland Revenue's latest KiwiSaver contributions release, total annual employee, employer, and Crown contributions transferred by Inland Revenue to scheme providers reached $11.40B.",
-      "related_questions": [
-        "How much money is transferred from Inland Revenue to KiwiSaver scheme providers annually?"
-      ],
-      "citation": "HLF Pulse, Home Loan Factory. \"Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD),\" Year ended June 2026. Source: Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers. https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/ (checked 12 December 2026). CC BY 4.0.",
-      "citation_chain": {
-        "official_publisher": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
-        "official_source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
-        "official_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
-        "observation_period": "Year ended June 2026",
-        "period_end": "2026-06-30",
-        "source_published": "Annual Inland Revenue release",
-        "curated_and_derived_by": "Andy Palliser, Home Loan Factory",
-        "hlf_calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B",
-        "parser_version": "2026.12.2",
-        "calculation_version": "2026.12.2",
-        "schema_version": "2.1.0",
-        "raw_file_sha256": "",
-        "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
-        "license": "CC BY 4.0"
-      },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
       "schema_version": "2.1.0",
       "parser_version": "2026.12.2",
       "calculation_version": "2026.12.2",
@@ -81511,7 +81488,30 @@
           900.0
         ],
         "reconciliation_rule": "Officially reported Inland Revenue annual KiwiSaver transfers to scheme providers ($B)"
-      }
+      },
+      "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
+      "summary_text": "Over the year ended 30 June 2026, total annual employee, employer, and Crown KiwiSaver contributions transferred by Inland Revenue to scheme providers reached $11.40B.",
+      "related_questions": [
+        "How much money is transferred from Inland Revenue to KiwiSaver scheme providers annually?"
+      ],
+      "citation": "HLF Pulse, Home Loan Factory. \"Annual KiwiSaver contributions transferred to scheme providers (employee, employer & Crown \u2014 IRD),\" Year ended June 2026. Source: Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers. https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/ (checked 12 December 2026). CC BY 4.0.",
+      "citation_chain": {
+        "official_publisher": "Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers",
+        "official_source_url": "https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments",
+        "official_series_ids": "IRD KiwiSaver Total Contributions Passed to Scheme Providers ($B)",
+        "observation_period": "Year ended June 2026",
+        "period_end": "2026-06-30",
+        "source_published": "Annual Inland Revenue release",
+        "curated_and_derived_by": "Andy Palliser, Home Loan Factory",
+        "hlf_calculation": "Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B",
+        "parser_version": "2026.12.2",
+        "calculation_version": "2026.12.2",
+        "schema_version": "2.1.0",
+        "raw_file_sha256": "",
+        "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-contributions-10yr/",
+        "license": "CC BY 4.0"
+      },
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Reported Inland Revenue annual KiwiSaver transfers to scheme providers (year ended June 2026) = $11.40B</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/contributions/scheme-providers-payments\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Contributions & Payments to Scheme Providers</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Official figure curated by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kiwisaver-default-vs-active": {
       "chip": "Inland Revenue",
@@ -82006,6 +82006,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "KiwiSaver \u2014 KiwiSaver member counts by age bracket",
+        "unit": "members",
+        "frequency": "Annual (June Financial Year)",
+        "val_bounds": [
+          15000.0,
+          5000000.0
+        ],
+        "reconciliation_rule": "Age Cohort Share (%) = Cohort Member Count \u00f7 Total Enrolled KiwiSaver Members \u00d7 100"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-member-demographics-age-income/",
       "summary_text": "As at June 2026, Inland Revenue's KiwiSaver demographic statistics recorded 3,467,631 enrolled members across all seven New Zealand age brackets (0\u201317 through 65+).",
       "related_questions": [
@@ -82028,21 +82042,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/kiwisaver-member-demographics-age-income/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>0\u201317: 162,020 (4.7%) | 18\u201324: 396,125 (11.4%) | 25\u201334: 732,908 (21.1%) | 35\u201344: 770,158 (22.2%) | 45\u201354: 599,760 (17.3%) | 55\u201364: 549,373 (15.8%) | 65+: 257,287 (7.4%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/joining/member-demographics/number-and-age-of-kiwisaver-members\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Member Demographics (Age Release)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "KiwiSaver \u2014 KiwiSaver member counts by age bracket",
-        "unit": "members",
-        "frequency": "Annual (June Financial Year)",
-        "val_bounds": [
-          15000.0,
-          5000000.0
-        ],
-        "reconciliation_rule": "Age Cohort Share (%) = Cohort Member Count \u00f7 Total Enrolled KiwiSaver Members \u00d7 100"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>0\u201317: 162,020 (4.7%) | 18\u201324: 396,125 (11.4%) | 25\u201334: 732,908 (21.1%) | 35\u201344: 770,158 (22.2%) | 45\u201354: 599,760 (17.3%) | 55\u201364: 549,373 (15.8%) | 65+: 257,287 (7.4%)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/kiwisaver/joining/member-demographics/number-and-age-of-kiwisaver-members\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 KiwiSaver Member Demographics (Age Release)</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary#kiwisaver-first-home-withdrawal\" target=\"_blank\" rel=\"noopener\">KiwiSaver First-Home Withdrawal</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     },
     "kiwisaver-savings-suspensions": {
       "chip": "Inland Revenue",
@@ -92536,7 +92536,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 National median, lower-quartile & upper-quartile house sale prices",
         "unit": "NZD",
@@ -92712,7 +92712,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 Monthly & annual residential property sales counts",
         "unit": "sales",
@@ -93953,7 +93953,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 Regional median & lower-quartile house sale prices",
         "unit": "NZD",
@@ -94240,7 +94240,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Long-term rental growth (5-year & 10-year nominal)",
         "unit": "percent",
@@ -94356,7 +94356,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Rental price distribution & quartile spread",
         "unit": "NZD_per_week",
@@ -94644,7 +94644,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Private residential rental prices",
         "unit": "NZD_per_week",
@@ -94820,7 +94820,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Private rental supply & tenancy activity",
         "unit": "bonds",
@@ -94996,7 +94996,7 @@
       "raw_file_sha256": "0e1c08b199acd4421fa1990584967d6ae8af38060a293581d332d9a4734f9801",
       "raw_file_bytes": 639628,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 Net active bond stock change & monthly bond flows",
         "unit": "bonds",
@@ -95746,7 +95746,7 @@
       "raw_file_sha256": "f01ed25fd036ea91b940203be9502f13e8e31fcadc5eeb76645e78552924af81",
       "raw_file_bytes": 23290336,
       "raw_file_url": "https://www.hud.govt.nz/assets/Property-and-Sales-data-download-August-2026.xlsx?m=ee5f328a82e7f3685c7529df3ece6b42bf93d462",
-      "fetched_utc": "2026-12-12T02:36:16Z",
+      "fetched_utc": "2026-12-12T09:38:14Z",
       "data_contract": {
         "population_scope": "House prices, sales & HPI \u2014 City & district council median and lower-quartile house sale prices",
         "unit": "NZD",
@@ -95994,7 +95994,7 @@
       "raw_file_sha256": "789bb20da1fd3378b5b2cbe68fe8e9cf376c8270d39068f3fba12dfb986e843f",
       "raw_file_bytes": 2372367,
       "raw_file_url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-december-2026.csv?m=d857eee64b682eaa465826fb5843d4b8418f0678",
-      "fetched_utc": "2026-12-12T02:32:45Z",
+      "fetched_utc": "2026-12-12T09:36:51Z",
       "data_contract": {
         "population_scope": "Rents & tenancy \u2014 City & district council median weekly rents",
         "unit": "NZD_per_week",
@@ -96611,6 +96611,20 @@
       "media_kit_url": "https://www.homeloanfactory.co.nz/media-and-citations",
       "license": "https://creativecommons.org/licenses/by/4.0/",
       "license_label": "CC BY 4.0",
+      "schema_version": "2.1.0",
+      "parser_version": "2026.12.2",
+      "calculation_version": "2026.12.2",
+      "qa_status": "passed",
+      "data_contract": {
+        "population_scope": "Income, net worth & household benchmarks \u2014 Working for Families tax credits",
+        "unit": "NZD",
+        "frequency": "Annual",
+        "val_bounds": [
+          5000.0,
+          3500000.0
+        ],
+        "reconciliation_rule": "Weekly Equivalent = Official IRD Average Annual WFF Paid per Family \u00f7 52 weeks"
+      },
       "canonical_url": "https://pulse-data.homeloanfactory.co.nz/working-for-families-income-support/",
       "summary_text": "In Inland Revenue's Working for Families (WFF) statistics for the 2025 tax year, the average annual Working for Families tax credit paid per recipient family reached $9,828/year ($189/week) (up 6.1% year-on-year from $9,259 in 2024) across families supporting 661,400 children (totalling $3,308m nationwide).",
       "related_questions": [
@@ -96633,21 +96647,7 @@
         "canonical_url": "https://pulse-data.homeloanfactory.co.nz/working-for-families-income-support/",
         "license": "CC BY 4.0"
       },
-      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): Average annual WFF paid per family = $9,828/family (\u00f7 52 = $189/wk; up from $9,259 in 2024)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/total-entitlements-paid-for-working-for-families-tax-credits\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Working for Families Tax Credits Statistics</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026.",
-      "schema_version": "2.1.0",
-      "parser_version": "2026.12.2",
-      "calculation_version": "2026.12.2",
-      "qa_status": "passed",
-      "data_contract": {
-        "population_scope": "Income, net worth & household benchmarks \u2014 Working for Families tax credits",
-        "unit": "NZD",
-        "frequency": "Annual",
-        "val_bounds": [
-          5000.0,
-          3500000.0
-        ],
-        "reconciliation_rule": "Weekly Equivalent = Official IRD Average Annual WFF Paid per Family \u00f7 52 weeks"
-      }
+      "source_agency_html": "<strong>HLF calculation:</strong> <code>Official IRD (2025 tax year): Average annual WFF paid per family = $9,828/family (\u00f7 52 = $189/wk; up from $9,259 in 2024)</code><br><strong>Source:</strong> <a href=\"https://www.ird.govt.nz/about-us/tax-statistics/working-for-families-statistics/total-entitlements-paid-for-working-for-families-tax-credits\" target=\"_blank\" rel=\"noopener\">Inland Revenue \u2014 Working for Families Tax Credits Statistics</a> &bull; <strong>Glossary:</strong> <a href=\"https://www.homeloanfactory.co.nz/tools/glossary\" target=\"_blank\" rel=\"noopener\">HLF Financial & Mortgage Glossary</a> &bull; Derived by HLF Pulse (CC BY 4.0) &bull; Checked: 12 December 2026."
     }
   }
 }

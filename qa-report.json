@@ -3,7 +3,7 @@
   "schema_version": "2.1.0",
   "parser_version": "2026.12.2",
   "calculation_version": "2026.12.2",
-  "generated_utc": "2026-12-12T02:30:33Z",
+  "generated_utc": "2026-12-12T09:34:37Z",
   "last_checked": "2026-12-12",
   "overall_status": "WARNING",
   "status_note": "An automated PASSED status confirms structural, unit, arithmetic, and Data Contract compliance against the official extracted Crown/statutory source. It is distinct from an external independent economist audit.",
@@ -12,7 +12,7 @@
   "passed_count": 104,
   "warning_count": 4,
   "failed_count": 0,
-  "freshly_extracted_count": 56,
+  "freshly_extracted_count": 62,
   "global_failures": [],
   "global_warnings": [],
   "failed_tickers": [],
@@ -26,7 +26,7 @@
   "datasets": {
     "acc-earners-levy-cap": {
       "status": "passed",
-      "freshly_extracted_this_run": true,
+      "freshly_extracted_this_run": false,
       "observation_period": "2026/27 Tax Year (1 Apr 2026 \u2013 31 Mar 2027)",
       "period_end": "2027-03-31",
       "value": 156641,
@@ -242,7 +242,7 @@
       "value": 20835.0,
       "unit": "NZD_millions",
       "latest_value": "$20.84B total limits (25.9% used | $15.43B unused)",
-      "previous_published_value": "$20.76B total limits (29.0% used | $14.74B unused)",
+      "previous_published_value": "$20.84B total limits (25.9% used | $15.43B unused)",
       "raw_file_sha256": "626f44d68a4031fdd3672a15e2dc9d9470e25bee86ea2c38ebef44eaa13b84ff",
       "parser_version": "2026.12.2",
       "calculation_version": "2026.12.2",
@@ -796,7 +796,7 @@
     },
     "ird-individual-taxable-income-percentiles": {
       "status": "passed",
-      "freshly_extracted_this_run": false,
+      "freshly_extracted_this_run": true,
       "observation_period": "2025 tax year",
       "period_end": "2025-03-31",
       "value": 58565,
@@ -812,7 +812,7 @@
     },
     "ird-overdue-tax-debt-stress": {
       "status": "passed",
-      "freshly_extracted_this_run": false,
+      "freshly_extracted_this_run": true,
       "observation_period": "June 2026",
       "period_end": "2026-06-30",
       "value": 9.7,
@@ -828,7 +828,7 @@
     },
     "ird-paye-wage-vs-self-employed-income": {
       "status": "passed",
-      "freshly_extracted_this_run": false,
+      "freshly_extracted_this_run": true,
       "observation_period": "2026 tax year",
       "period_end": "2026-03-31",
       "value": 2840300,
@@ -908,7 +908,7 @@
     },
     "kiwisaver-contribution-rate-mix": {
       "status": "passed",
-      "freshly_extracted_this_run": false,
+      "freshly_extracted_this_run": true,
       "observation_period": "Year ended June 2026",
       "period_end": "2026-06-30",
       "value": 35.2,
@@ -924,7 +924,7 @@
     },
     "kiwisaver-contributions-10yr": {
       "status": "passed",
-      "freshly_extracted_this_run": false,
+      "freshly_extracted_this_run": true,
       "observation_period": "Year ended June 2026",
       "period_end": "2026-06-30",
       "value": 11.4,
@@ -1004,7 +1004,7 @@
     },
     "kiwisaver-member-demographics-age-income": {
       "status": "passed",
-      "freshly_extracted_this_run": false,
+      "freshly_extracted_this_run": true,
       "observation_period": "June 2026",
       "period_end": "2026-06-30",
       "value": 3467631,
@@ -1058,7 +1058,7 @@
       "value": 155.37,
       "unit": "NZD_billions",
       "latest_value": "$155.4B FUM | $44,806 mean balance (3,467,631 enrolled members)",
-      "previous_published_value": "$155.4B total KiwiSaver FUM",
+      "previous_published_value": "$155.4B FUM | $44,806 mean balance (3,467,631 enrolled members)",
       "raw_file_sha256": "b062be10c7dd6a10ec2617ebe442da92f31781b1680461732c5bf9954b985484",
       "parser_version": "2026.12.2",
       "calculation_version": "2026.12.2",
@@ -1746,7 +1746,7 @@
     },
     "working-for-families-income-support": {
       "status": "passed",
-      "freshly_extracted_this_run": false,
+      "freshly_extracted_this_run": true,
       "observation_period": "2025 tax year",
       "period_end": "2025-03-31",
       "value": 9828,
@@ -1761,5 +1761,5 @@
       "warnings": []
     }
   },
-  "release_id": "2026-12-12T023033Z-v2026.12.2"
+  "release_id": "2026-12-12T093437Z-v2026.12.2"
 }
