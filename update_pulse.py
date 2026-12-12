@@ -7,6 +7,8 @@ HLF Pulse — Reference-Grade New Zealand Mortgage, Housing, KiwiSaver, Income, 
 
 import base64
 import datetime
+import hashlib
+import sys
 from html.parser import HTMLParser
 import html as html_lib
 import io
@@ -24,6 +26,13 @@ warnings.filterwarnings("ignore")
 
 PULSE_BASE_URL = "https://pulse-data.homeloanfactory.co.nz"
 PULSE_DATE_CREATED = "2026-02-01"
+PULSE_SCHEMA_VERSION = "2.1.0"
+PULSE_PARSER_VERSION = "2026.12.2"
+PULSE_CALC_VERSION = "2026.12.2"
+
+# Explicit manual QA overrides (only used when a genuine structural break requires human sign-off).
+# Format: {"ticker-slug": {"issue_id": "PULSE-XXX", "reason": "...", "approved_by": "Andy Palliser", "date": "YYYY-MM-DD"}}
+QA_OVERRIDES: dict[str, dict] = {}
 
 CREATOR_NAME = "Andy Palliser"
 CREATOR_ALT_NAME = "Andrew Jonathan Palliser"
@@ -153,6 +162,7 @@ MAX_AGE_QUARTERLY = 250
 MAX_AGE_ANNUAL = 650
 MAX_AGE_TRIENNIAL = 1250
 MAX_AGE_INSURANCE = 650
+MAX_AGE_STATUTORY = 1850
 
 RBNZ_WARMUP_URL = "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary"
 
@@ -228,9 +238,21 @@ RBNZ_SOURCES = {
     },
     "c12": {
         "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"],
-        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12.xlsx",
-        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/c12-credit-card-balances.xlsx",
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-daily-average-balances.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12.xlsx",
         "match": "c12",
+    },
+    "c12_daily": {
+        "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"],
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-daily-average-balances.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12.xlsx",
+        "match": "daily-average",
+    },
+    "c12_monthend": {
+        "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"],
+        "xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/hc12-month-end.xlsx",
+        "alt_xlsx": "https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/series/c/c12/c12-credit-card-balances.xlsx",
+        "match": "month-end",
     },
     "c35": {
         "pages": ["https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation"],
@@ -2360,21 +2382,21 @@ TICKER_CATALOG = {
     },
     "existing-mortgage-stock-lvr-refix": {
         "name": "Existing New Zealand mortgage stock repricing horizon & floating vs fixed structure (RBNZ Table S33)",
-        "also_known_as": "RBNZ Table S33 existing mortgage stock by time remaining to repricing",
+        "also_known_as": "RBNZ Table S33 existing registered-bank residential mortgage stock by time remaining to repricing",
         "category": "Homeowners & refinancing",
-        "topic": "Existing homeowner mortgage stock repricing schedule",
+        "topic": "Existing residential mortgage stock repricing schedule (all borrower categories)",
         "source": "RBNZ Table S33",
         "source_full": "Reserve Bank of New Zealand — Banks: Assets – Loans fully secured by residential mortgage (Table S33)",
-        "series_ids": "RBNZ Table S33 — Total Mortgage Stock by Repricing Horizon (Floating, <=6m, <=12m, >12m)",
+        "series_ids": "RBNZ Table S33 — All Residentially-Secured Registered-Bank Loans (Owner-Occupier + Investor + Business) by Repricing Horizon (Floating, <=6m, <=12m, >12m)",
         "source_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-fully-secured-by-residential-mortgage",
         "data_type": "Officially reported RBNZ mortgage stock series & HLF-derived repricing shares",
         "derived_by_hlf": True,
         "unit": "percent",
         "frequency": "Monthly",
-        "definition": "Breakdown of New Zealand registered banks' existing residential mortgage book by time remaining until interest rate repricing (Floating, repricing within 6 months, and repricing within 12 months).",
-        "methodology": "Extracted live from RBNZ Table S33, calculating the share of existing fixed-rate mortgage debt scheduled to reprice within 6 and 12 months.",
-        "hlf_calculation": "6M Repricing Share = (<=3m + 3–6m Fixed Stock) ÷ Total Fixed Stock; 12M Repricing Share = (<=3m + 3–6m + 6–12m) ÷ Total Fixed Stock",
-        "hlf_interpretation": "HLF market context: Shows the repricing profile of New Zealand registered banks' existing residential mortgage stock across floating and fixed-rate maturity buckets.",
+        "definition": "Breakdown of New Zealand registered banks' entire existing residentially-secured mortgage book (combining owner-occupier, residential property investor, and business loans fully secured by residential mortgage) by time remaining until interest rate repricing (Floating, repricing within 6 months, and repricing within 12 months).",
+        "methodology": "Extracted live from RBNZ Table S33 across all three residentially-secured borrower/use populations (owner-occupier, investor, and business), verifying that Fixed Stock + Floating Stock equals Total S33 Stock and calculating the share of total fixed-rate mortgage debt scheduled to reprice within 6 and 12 months.",
+        "hlf_calculation": "6M Repricing Share = All-Book Fixed Repricing <=6m ÷ Total All-Book Fixed Stock; 12M Repricing Share = All-Book Fixed Repricing <=12m ÷ Total All-Book Fixed Stock",
+        "hlf_interpretation": "HLF market context: Shows the repricing profile of New Zealand registered banks' entire existing residentially-secured mortgage stock (owner-occupier, investor, and business) across floating and fixed-rate maturity buckets.",
         "questions": [
             "What percentage of existing New Zealand fixed-rate mortgages are scheduled to reprice in the next 6 to 12 months?",
         ],
@@ -2513,24 +2535,25 @@ TICKER_CATALOG = {
         "tool_url": "https://www.homeloanfactory.co.nz/tools/usable-equity-calculator",
     },
     "regional-net-worth-benchmarks": {
-        "name": "Regional household net worth across New Zealand regions (Stats NZ)",
-        "also_known_as": "Regional household wealth benchmarks (Wellington, Auckland, Canterbury, Rest of North & South Island)",
+        "name": "Regional median individual net worth across New Zealand regions (Stats NZ)",
+        "also_known_as": "Stats NZ Household Net Worth regional tables — Median adult individual net worth (Auckland, Wellington, Canterbury, Rest of North & South Island)",
         "category": "Income, net worth & household benchmarks",
-        "topic": "Regional household net worth benchmarks",
+        "topic": "Regional median individual net worth benchmarks (per adult aged 15+)",
         "source": "Stats NZ Net Worth",
-        "source_full": "Stats NZ — Household Net Worth Statistics (Regional Tables)",
-        "series_ids": "Stats NZ Household Net Worth — Regional Household Net Worth",
+        "source_full": "Stats NZ — Household Net Worth Statistics (Regional Individual Net Worth Tables)",
+        "series_ids": "Stats NZ Household Net Worth — Regional Median Individual Net Worth (Adults Aged 15+)",
         "source_url": STATS_NET_WORTH_PAGE,
-        "data_type": "Officially reported Stats NZ regional net worth series",
+        "data_type": "Officially reported Stats NZ regional individual net worth series",
         "derived_by_hlf": False,
         "unit": "NZD",
         "frequency": "Triennial",
-        "definition": "Regional household net worth across New Zealand's surveyed regional groupings from Stats NZ's Household Net Worth statistics.",
-        "methodology": "Extracted live from Stats NZ Household Net Worth regional CSV tables and release text (covering Auckland, Wellington, Canterbury, Rest of North Island, and Rest of South Island).",
-        "hlf_calculation": "Officially reported Stats NZ regional household net worth figures",
-        "hlf_interpretation": "HLF market context: Reports household net worth across New Zealand's five broad regional groupings surveyed in Stats NZ's Household Net Worth release.",
+        "definition": "Regional median individual net worth (per adult aged 15+) across New Zealand's surveyed regional groupings from Stats NZ's Household Net Worth statistics, alongside national individual and household medians.",
+        "methodology": "Extracted live from Stats NZ Household Net Worth regional CSV tables and release text (covering Auckland, Wellington, Canterbury, Rest of North Island, and Rest of South Island). Stats NZ's published regional net worth breakdown measures individual adult net worth (people aged 15+), which is distinct from combined multi-adult household net worth.",
+        "hlf_calculation": "Officially reported Stats NZ regional median individual net worth figures (contrasted with national individual & household medians)",
+        "hlf_interpretation": "HLF market context: Reports median individual net worth per adult (aged 15+) across New Zealand's surveyed regional groupings in Stats NZ's triennial wealth survey—distinct from combined multi-adult household net worth.",
         "questions": [
-            "How does household net worth compare across Wellington, Auckland, and Canterbury in Stats NZ data?",
+            "How does median individual net worth compare across Auckland, Canterbury, and Wellington in Stats NZ data?",
+            "Why is Stats NZ regional individual net worth lower than national household net worth?",
         ],
         "article_title": "",
         "article_url": "",
@@ -2563,24 +2586,25 @@ TICKER_CATALOG = {
         "tool_url": "https://www.homeloanfactory.co.nz/tools/borrowing-power-calculator",
     },
     "ird-paye-wage-vs-self-employed-income": {
-        "name": "New Zealand PAYE wage & salary earner headcount & modal wage point (Inland Revenue)",
-        "also_known_as": "Inland Revenue Wage and Salary Distributions for Individuals",
+        "name": "New Zealand PAYE wage & salary earner headcount & income-band distribution (Inland Revenue)",
+        "also_known_as": "Inland Revenue Wage and Salary Distributions for Individuals — Total PAYE earners & modal income bracket",
         "category": "Income, net worth & household benchmarks",
         "topic": "PAYE wage & salary earner distribution",
         "source": "Inland Revenue (IRD)",
         "source_full": "Inland Revenue — Wage and Salary Distributions for Individuals",
-        "series_ids": "IRD Wage & Salary Distributions — Total PAYE Earners & Modal Income Point",
+        "series_ids": "IRD Wage & Salary Distributions — Total PAYE Earners & Income-Band Distribution",
         "source_url": IRD_WAGE_SALARY_PAGE,
-        "data_type": "Officially reported Inland Revenue PAYE series",
-        "derived_by_hlf": False,
+        "data_type": "Officially reported Inland Revenue PAYE series & HLF-derived bracket shares",
+        "derived_by_hlf": True,
         "unit": "earners",
         "frequency": "Annual",
-        "definition": "The total number of New Zealand individuals receiving PAYE wage and salary earnings during the tax year (and modal income point where reported) from Inland Revenue's Wage and Salary Distributions dataset.",
-        "methodology": "Extracted live from Inland Revenue's Wage and Salary Distributions release pages and `.xlsx` workbook on ird.govt.nz. Includes all individuals who received PAYE wages or salaries at any point during the March tax year (excluding benefits, student allowances, NZ Superannuation, and self-employed shareholder-salaries not subject to PAYE).",
-        "hlf_calculation": "Officially reported Inland Revenue PAYE wage and salary earner headcount",
-        "hlf_interpretation": "HLF market context: Reports the total number of individuals receiving PAYE-deducted wage and salary earnings across New Zealand during the tax year.",
+        "definition": "The total number of New Zealand individuals receiving PAYE wage and salary earnings during the March tax year and their distribution across PAYE income brackets (including the modal income band where published) from Inland Revenue's Wage and Salary Distributions dataset.",
+        "methodology": "Extracted live from Inland Revenue's Wage and Salary Distributions release pages and `.xlsx` workbook on ird.govt.nz. Includes all individuals who received PAYE wages or salaries at any point during the March tax year (excluding benefits, student allowances, NZ Superannuation, and self-employed or shareholder-salary income not subject to PAYE).",
+        "hlf_calculation": "Officially reported Inland Revenue PAYE wage and salary earner headcount & income-band shares",
+        "hlf_interpretation": "HLF market context: Reports the total number of individuals receiving PAYE-deducted wage and salary earnings across New Zealand during the March tax year and their concentration across PAYE income bands.",
         "questions": [
             "How many PAYE wage and salary earners are there in New Zealand?",
+            "Which PAYE wage and salary income bracket has the largest number of earners in New Zealand?",
         ],
         "article_title": FHB_2026_ARTICLE_TITLE,
         "article_url": FHB_2026_ARTICLE_URL,
@@ -2792,7 +2816,7 @@ TICKER_CATALOG = {
     },
     "mcert-house-price-index-yoy": {
         "name": "Official Crown House Price Index (MCERT HPI): annual & 3-month quality-adjusted price change",
-        "also_known_as": "HUD / MCERT Sales Price to Appraisal Ratio (SPAR) House Price Index annual percentage change",
+        "also_known_as": "HUD / MCERT Sales Price to Appraisal Ratio (SPAR) House Price Index annual & 3-month percentage change",
         "category": "House prices, sales & HPI",
         "topic": "Quality-adjusted House Price Index (MCERT SPAR HPI)",
         "source": "HUD / MCERT House Price Index",
@@ -2803,12 +2827,12 @@ TICKER_CATALOG = {
         "derived_by_hlf": False,
         "unit": "percent",
         "frequency": "Monthly (3-Month DVR Settlement Lag)",
-        "definition": "The annual (12-month) percentage change in the official MCERT House Price Index (HPI) for New Zealand, calculated using the Sales Price to Appraisal Ratio (SPAR) methodology.",
+        "definition": "The annual (12-month) and 3-month percentage changes in the official MCERT House Price Index (HPI) for New Zealand, calculated using the Sales Price to Appraisal Ratio (SPAR) methodology.",
         "methodology": "Extracted live from the HUD / MCERT Property and Sales Statistics workbook and HPI dashboard. As detailed in the MCERT HPI Methodology Paper, the index uses a Sales Price to Appraisal Ratio (SPAR) method—comparing each property's sale price to its rating valuation (Capital Value) within each Territorial Authority and weighting by housing stock—to measure price changes while controlling for changes in the quality and mix of properties sold.",
-        "hlf_calculation": "Officially reported MCERT House Price Index (All-Dwellings) annual % change",
+        "hlf_calculation": "Officially reported MCERT House Price Index (All-Dwellings) annual (12-month) % change, 3-month % change & SPAR index level",
         "hlf_interpretation": "HLF market context: Unlike raw median sale prices (which can shift when a higher or lower share of expensive homes sells in a given month), the SPAR-based MCERT House Price Index adjusts for property valuation quality and compositional mix across New Zealand.",
         "questions": [
-            "What is the annual change in the official HUD / MCERT House Price Index for New Zealand?",
+            "What are the annual and 3-month changes in the official HUD / MCERT House Price Index for New Zealand?",
             "How does the MCERT House Price Index differ from median house sale prices?",
         ],
         "article_title": FHB_2026_ARTICLE_TITLE,
@@ -2917,9 +2941,241 @@ LEGACY_BUBBLE_ALIASES = {
     "kiwisaver-average-balance": "kiwisaver-total-fum-balance",
     "household-vs-individual-income-benchmarks": "individual-income-by-source-benchmarks",
 }
+
+
+# Align Block 3–4 catalogue definitions with Phase 1 data contracts (without altering Blocks 2–4)
+if "fixed-vs-floating-rate-mix" in TICKER_CATALOG:
+    TICKER_CATALOG["fixed-vs-floating-rate-mix"].update({
+        "series_ids": "RBNZ Table S33 — All Residentially-Secured Registered-Bank Loans (Owner-Occupier + Investor + Business): Fixed vs Floating & <=12m Repricing",
+        "definition": "The proportion of New Zealand registered banks' entire existing residentially-secured mortgage stock (owner-occupier, investor, and business loans fully secured by residential mortgage) held on fixed interest rates versus floating rates, alongside the percentage of fixed-rate balances scheduled to reprice within 12 months.",
+        "methodology": "Extracted live from RBNZ Table S33 across all three residentially-secured borrower/use categories (owner-occupier, investor, and business), verifying Fixed Stock + Floating Stock = Total S33 Stock before dividing fixed-rate and floating balances by total stock and summing fixed-rate bands repricing within 12 months.",
+        "hlf_calculation": "Fixed Share = All-Book Fixed Stock ÷ Total S33 Stock; Floating Share = Floating Stock ÷ Total S33 Stock; 12-Month Roll-Off = All-Book Fixed Repricing <=12m ÷ All-Book Fixed Stock",
+    })
+
+if "new-build-consent-cost-by-type" in TICKER_CATALOG:
+    TICKER_CATALOG["new-build-consent-cost-by-type"].update({
+        "series_ids": "Stats NZ Building Consents — New Dwellings Consented Construction Value ($m, excl. alterations) ÷ Consented New Dwellings",
+        "definition": "The average consented construction value in New Zealand dollars (excluding land, GST, and alterations/additions to existing buildings) per newly consented residential dwelling in Stats NZ's monthly Building Consents Issued release.",
+        "methodology": "Derived live from Stats NZ Building Consents Issued by dividing new-dwellings-only consented residential building value by the number of new dwellings consented (both overall and by dwelling type where published). Explicitly excludes residential alterations/additions and never uses building/consent application counts as a dwelling denominator.",
+        "hlf_calculation": "Mean Consented Build Value = New Dwellings Consent Value ($) ÷ Consented New Dwellings",
+    })
+
+if "kiwisaver-hardship-withdrawals" in TICKER_CATALOG:
+    TICKER_CATALOG["kiwisaver-hardship-withdrawals"].update({
+        "methodology": "Sourced live from Inland Revenue's monthly KiwiSaver withdrawal numbers and amounts tables for the Significant Financial Hardship category alone (strictly isolated from First-Home purchase withdrawals), dividing monthly financial hardship withdrawal dollars by withdrawing hardship member count. As noted by IRD, an individual member who withdraws under both first-home and hardship categories in the same month is counted in each category's member total.",
+    })
+
+if "kiwisaver-total-fum-balance" in TICKER_CATALOG:
+    TICKER_CATALOG["kiwisaver-total-fum-balance"].update({
+        "hlf_calculation": "Total KiwiSaver FUM ($B, RBNZ Table T43 / FMA) & Implied Mean Balance ($) = Total FUM ($) ÷ IRD Enrolled KiwiSaver Members",
+    })
+
+# Default numeric value bounds by unit for automated per-dataset Data Contract verification
+UNIT_CONTRACT_BOUNDS: dict[str, tuple[float, float]] = {
+    "percent": (-35.0, 100.0),
+    "NZD": (5_000.0, 3_500_000.0),
+    "NZD_millions": (-2_500.0, 60_000.0),
+    "NZD_billions": (0.5, 900.0),
+    "NZD_per_week": (100.0, 2_500.0),
+    "loans": (10.0, 120_000.0),
+    "dwellings": (200.0, 85_000.0),
+    "bonds": (-80_000.0, 900_000.0),
+    "members": (15_000.0, 5_000_000.0),
+    "earners": (1_500_000.0, 4_500_000.0),
+    "trusts": (80_000.0, 450_000.0),
+    "transfers": (30_000.0, 500_000.0),
+    "approvals": (100.0, 15_000.0),
+    "sales": (1_000.0, 25_000.0),
+    "ratio": (1.0, 12.0),
+}
+
+# Explicit dataset-specific Data Contracts enforcing population scope, value bounds, required sub-metrics & anti-contamination rules
+SPECIFIC_DATASET_CONTRACTS: dict[str, dict] = {
+    "kiwisaver-hardship-withdrawals": {
+        "issue_id": "PULSE-001",
+        "population_scope": "kiwisaver_financial_hardship_withdrawals_only",
+        "val_bounds": (8.0, 120.0),
+        "required_tokens": ("hardship", "members"),
+        "forbidden_tokens": ("first home purchase and",),
+        "reconciliation_rule": "hardship_amount_m < first_home_amount_m and avg_hardship_nzd in [3000, 20000]",
+    },
+    "kiwisaver-first-home": {
+        "issue_id": "PULSE-001",
+        "population_scope": "kiwisaver_first_home_withdrawals_only",
+        "val_bounds": (50.0, 450.0),
+        "required_tokens": ("first-home", "members"),
+        "reconciliation_rule": "avg_first_home_nzd in [25000, 75000]",
+    },
+    "fixed-vs-floating-rate-mix": {
+        "issue_id": "PULSE-002",
+        "population_scope": "all_registered_bank_residentially_secured_loans_oo_inv_bus",
+        "val_bounds": (65.0, 97.0),
+        "required_tokens": ("fixed", "floating"),
+        "forbidden_tokens": ("$445.", "445,750"),
+        "reconciliation_rule": "abs((fixed_m + floating_m) - total_m) <= 2.0 and abs((fixed_pct + floating_pct) - 100.0) <= 0.15 and total_b <= c5_total_b * 1.02",
+    },
+    "existing-mortgage-stock-lvr-refix": {
+        "issue_id": "PULSE-003",
+        "population_scope": "all_registered_bank_residentially_secured_loans_oo_inv_bus",
+        "val_bounds": (42.0, 88.0),
+        "required_tokens": ("floating", "within 12 months"),
+        "forbidden_tokens": ("$445.", "445,750"),
+        "reconciliation_rule": "0 < rep6_m < rep12_m <= fixed_m and rep12_pct == round((rep12_m / fixed_m) * 100, 1)",
+    },
+    "new-build-consent-cost-by-type": {
+        "issue_id": "PULSE-004",
+        "population_scope": "consented_new_residential_dwellings_excl_alterations_and_land",
+        "val_bounds": (300_000.0, 780_000.0),
+        "required_tokens": ("excluding land",),
+        "forbidden_tokens": ("÷ 1,833", "907,103"),
+        "reconciliation_rule": "denominator matches new-builds-annual monthly/annual dwelling count or exact stand-alone house dwelling count",
+    },
+    "regional-net-worth-benchmarks": {
+        "issue_id": "PULSE-005",
+        "population_scope": "individual_adults_aged_15plus_by_region",
+        "val_bounds": (150_000.0, 650_000.0),
+        "required_tokens": ("individual",),
+        "forbidden_name_tokens": ("regional household net worth",),
+        "reconciliation_rule": "title, definition and summary identify figures as adult individual median net worth",
+    },
+    "net-worth-by-age-and-tenure": {
+        "issue_id": "PULSE-005",
+        "population_scope": "all_nz_households_by_tenure",
+        "val_bounds": (300_000.0, 1_200_000.0),
+        "required_tokens": ("household", "owner-occupied", "non-owner-occupied"),
+        "reconciliation_rule": "non_owner_med < all_household_med < owner_occupied_med",
+    },
+    "borrower-income": {
+        "issue_id": "PULSE-006",
+        "population_scope": "approved_fhb_and_property_investor_mortgage_applications_c41",
+        "val_bounds": (95_000.0, 240_000.0),
+        "required_tokens": ("first-home", "investor"),
+        "reconciliation_rule": "investor_mean_gross_income_nzd > fhb_mean_gross_income_nzd",
+    },
+    "nz-employment-and-wage-growth": {
+        "issue_id": "PULSE-007",
+        "population_scope": "nz_working_age_population_hlfs_lci_qes",
+        "val_bounds": (0.2, 12.0),
+        "required_tokens": ("employment rate", "hourly"),
+        "reconciliation_rule": "includes LCI annual wage growth, HLFS employment rate, and QES ordinary-time earnings",
+    },
+    "total-housing-debt-stock": {
+        "issue_id": "PULSE-008",
+        "population_scope": "banks_plus_non_bank_lending_institutions_c5",
+        "val_bounds": (320.0, 650.0),
+        "required_tokens": ("private sector credit", "%"),
+        "reconciliation_rule": "housing_share_of_private_sector_credit_pct in [50.0, 75.0]",
+    },
+    "kiwisaver-total-fum-balance": {
+        "issue_id": "PULSE-009",
+        "population_scope": "all_enrolled_kiwisaver_members_and_total_scheme_fum",
+        "val_bounds": (80.0, 300.0),
+        "required_tokens": ("B", "members", "$"),
+        "reconciliation_rule": "value is strictly FUM in NZD_billions and headline includes mean balance per enrolled member",
+    },
+    "mcert-house-price-index-yoy": {
+        "issue_id": "PULSE-010",
+        "population_scope": "nz_all_dwellings_spar_house_price_index",
+        "val_bounds": (-25.0, 35.0),
+        "required_tokens": ("year-on-year", "3-month"),
+        "reconciliation_rule": "reports both annual (12-month) and 3-month MCERT SPAR HPI percentage changes",
+    },
+    "ird-paye-wage-vs-self-employed-income": {
+        "issue_id": "PULSE-011",
+        "population_scope": "nz_individuals_with_paye_deducted_wage_or_salary_earnings",
+        "val_bounds": (2_000_000.0, 3_800_000.0),
+        "required_tokens": ("PAYE",),
+        "reconciliation_rule": "reports total PAYE earners for verified March tax year",
+    },
+    "credit-card-balances-interest-share": {
+        "issue_id": "PULSE-012",
+        "population_scope": "nz_registered_bank_personal_and_commercial_credit_cards_daily_avg",
+        "val_bounds": (2_500.0, 12_000.0),
+        "required_tokens": ("daily average", "%"),
+        "reconciliation_rule": "interest_bearing_m < total_daily_avg_m and weighted_rate_pct in [12.0, 28.0]",
+    },
+    "credit-card-limits-servicing-impact": {
+        "issue_id": "PULSE-012",
+        "population_scope": "nz_registered_bank_personal_and_commercial_credit_card_limits_month_end",
+        "val_bounds": (12_000.0, 35_000.0),
+        "required_tokens": ("limits", "undrawn"),
+        "reconciliation_rule": "abs((drawn_m + unused_m) - limits_m) <= 2.0 on identical month-end observation date",
+    },
+    "natural-hazard-claims": {
+        "issue_id": "PULSE-013",
+        "population_scope": "statutory_nhcover_residential_dwellings_nhi_act_2023",
+        "val_bounds": (150_000.0, 600_000.0),
+        "required_tokens": ("$300,000", "$345,000"),
+        "reconciliation_rule": "cap_incl_gst == cap_excl_gst * 1.15 and period_end == '2024-07-01'",
+    },
+}
+
+
+def get_dataset_contract(key: str) -> dict:
+    """Return the complete formal Data Contract for dataset `key` (works across all 108 datasets)."""
+    meta = TICKER_CATALOG.get(key, {})
+    unit = str(meta.get("unit") or "percent")
+    default_bounds = UNIT_CONTRACT_BOUNDS.get(unit, (-1e9, 1e12))
+    spec = SPECIFIC_DATASET_CONTRACTS.get(key, {})
+    return {
+        "ticker": key,
+        "source": str(meta.get("source") or ""),
+        "frequency": str(meta.get("frequency") or "Monthly"),
+        "unit": unit,
+        "derived_by_hlf": bool(meta.get("derived_by_hlf", True)),
+        "population_scope": spec.get("population_scope", f"{meta.get('category', 'NZ')} — {meta.get('topic', key)}"),
+        "val_bounds": spec.get("val_bounds", default_bounds),
+        "required_tokens": spec.get("required_tokens", ()),
+        "forbidden_tokens": spec.get("forbidden_tokens", ()),
+        "forbidden_name_tokens": spec.get("forbidden_name_tokens", ()),
+        "reconciliation_rule": spec.get("reconciliation_rule", str(meta.get("hlf_calculation") or "Verified against official source")),
+        "issue_id": spec.get("issue_id", ""),
+    }
+
 # === END OF BLOCK 5 ===
 # === BLOCK 6 OF 13 ===
 _CAMOUFOX_OK = True
+_RAW_SOURCE_REGISTRY: dict[str, dict] = {}
+
+
+def _record_binary_provenance(url: str, data: bytes, alias_key: str = "") -> dict:
+    """Record cryptographic SHA-256 hash, byte size, and UTC extraction timestamp for a downloaded source file."""
+    if not data:
+        return {}
+    sha256_hex = hashlib.sha256(data).hexdigest()
+    entry = {
+        "raw_source_url": url,
+        "raw_file_sha256": sha256_hex,
+        "raw_file_bytes": len(data),
+        "extracted_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    }
+    if url:
+        _RAW_SOURCE_REGISTRY[url] = entry
+        _RAW_SOURCE_REGISTRY[url.split("?", 1)[0].lower()] = entry
+    if alias_key:
+        _RAW_SOURCE_REGISTRY[alias_key] = entry
+    return entry
+
+
+def get_file_provenance(filepath: pathlib.Path | None = None, fallback_url: str = "") -> dict:
+    """Resolve SHA-256 provenance from a local downloaded file or from `_RAW_SOURCE_REGISTRY`."""
+    if filepath is not None and filepath.exists():
+        try:
+            raw_b = filepath.read_bytes()
+            if raw_b:
+                return {
+                    "raw_source_url": fallback_url,
+                    "raw_file_sha256": hashlib.sha256(raw_b).hexdigest(),
+                    "raw_file_bytes": len(raw_b),
+                    "extracted_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                }
+        except Exception:
+            pass
+    if fallback_url:
+        hit = _RAW_SOURCE_REGISTRY.get(fallback_url) or _RAW_SOURCE_REGISTRY.get(fallback_url.split("?", 1)[0].lower())
+        if hit:
+            return dict(hit)
+    return {}
 
 
 class SimpleTableExtractor(HTMLParser):
@@ -3106,10 +3362,11 @@ def _browser_fetch_binary(ctx, page, url: str, referer: str, min_bytes: int) -> 
 
 
 def fetch_bytes_with_browser_fallback(session, url: str, referer: str = "", min_bytes: int = 1000) -> bytes:
-    """Fetch binary files (.xlsx, .csv, .zip, .pdf) via HTTP -> Camoufox -> Playwright Chromium."""
+    """Fetch binary files (.xlsx, .csv, .zip, .pdf) via HTTP -> Camoufox -> Playwright Chromium and record SHA-256."""
     global _CAMOUFOX_OK
     raw = fetch_url_bytes(session, url, referer=referer, timeout=45, use_cb=False)
     if _is_valid_binary_payload(raw, url, min_bytes):
+        _record_binary_provenance(url, raw)
         return raw
 
     if _CAMOUFOX_OK:
@@ -3120,6 +3377,7 @@ def fetch_bytes_with_browser_fallback(session, url: str, referer: str = "", min_
                 page = ctx.new_page()
                 b_out = _browser_fetch_binary(ctx, page, url, referer, min_bytes)
                 if b_out:
+                    _record_binary_provenance(url, b_out)
                     return b_out
         except Exception as exc_cf:
             _CAMOUFOX_OK = False
@@ -3142,6 +3400,7 @@ def fetch_bytes_with_browser_fallback(session, url: str, referer: str = "", min_
             b_out = _browser_fetch_binary(ctx, page, url, referer, min_bytes)
             browser.close()
             if b_out:
+                _record_binary_provenance(url, b_out)
                 return b_out
     except Exception as exc_pw:
         print(f"[Playwright Binary] {url}: {exc_pw}")
@@ -3276,11 +3535,13 @@ def fetch_pages_with_camoufox(urls: list[str], wait_ms: int = 3000) -> dict[str,
 def _ensure_rbnz_file(key: str, root: pathlib.Path, session, rbnz_files: dict[str, pathlib.Path]) -> pathlib.Path | None:
     p = rbnz_files.get(key)
     if p and p.exists():
+        _record_binary_provenance(RBNZ_SOURCES.get(key, {}).get("xlsx", ""), p.read_bytes(), alias_key=f"rbnz:{key}")
         return p
     spec = RBNZ_SOURCES.get(key, {})
     for cand in sorted(root.glob(f"*{spec.get('match', key)}*.xlsx")):
         if not cand.name.startswith("tmp_") and cand.stat().st_size > 4000:
             rbnz_files[key] = cand
+            _record_binary_provenance(spec.get("xlsx", ""), cand.read_bytes(), alias_key=f"rbnz:{key}")
             return cand
     for cand_url in [spec.get("xlsx"), spec.get("alt_xlsx")]:
         if not cand_url:
@@ -3290,6 +3551,7 @@ def _ensure_rbnz_file(key: str, root: pathlib.Path, session, rbnz_files: dict[st
             out_p = root / f"tmp_{key}.xlsx"
             out_p.write_bytes(b)
             rbnz_files[key] = out_p
+            _record_binary_provenance(cand_url, b, alias_key=f"rbnz:{key}")
             print(f"[RBNZ Live] Downloaded {key.upper()} workbook ({len(b):,} bytes)")
             return out_p
     for page_u in spec.get("pages", []):
@@ -3301,6 +3563,7 @@ def _ensure_rbnz_file(key: str, root: pathlib.Path, session, rbnz_files: dict[st
                 out_p = root / f"tmp_{key}.xlsx"
                 out_p.write_bytes(b)
                 rbnz_files[key] = out_p
+                _record_binary_provenance(full_u, b, alias_key=f"rbnz:{key}")
                 print(f"[RBNZ Live] Discovered & downloaded {key.upper()} ({len(b):,} bytes)")
                 return out_p
     return None
@@ -3309,7 +3572,7 @@ def _ensure_rbnz_file(key: str, root: pathlib.Path, session, rbnz_files: dict[st
 def download_rbnz_workbooks(root: pathlib.Path, session) -> dict[str, pathlib.Path]:
     """Download core RBNZ .xlsx workbooks using `_ensure_rbnz_file` (use_cb=False)."""
     found: dict[str, pathlib.Path] = {}
-    for key in ("c31", "c33", "c32", "c40", "c41", "b30", "s33", "j10", "t43"):
+    for key in ("c31", "c33", "c32", "c40", "c41", "b30", "s33", "c5", "c12_daily", "c12_monthend", "s32", "s50", "j10", "t43"):
         if key in RBNZ_SOURCES:
             _ensure_rbnz_file(key, root, session, found)
     return found
@@ -3351,6 +3614,38 @@ def extract_html_release_date(html_str: str, fallback_schedule: str) -> str:
                 if pd.notna(dt_p):
                     return f"{dt_p.strftime('%Y-%m-%d')} ({dt_p.day} {dt_p.strftime('%B %Y')})"
     return fallback_schedule
+
+
+def _strip_sheet_wide_segments(lbl: str) -> str:
+    """Strip sheet-name or multi-category title segments so leaf RBNZ column headers match unambiguously."""
+    segs = [s.strip() for s in str(lbl).lower().split("|") if s.strip()]
+    kept = []
+    for i, s in enumerate(segs):
+        if i <= 1 and (
+            ("floating" in s and "fixed" in s)
+            or ("owner" in s and "investor" in s)
+            or ("housing" in s and "consumer" in s)
+            or s.startswith("banks: assets")
+            or "borrower gross income" in s
+            or "sector lending" in s
+        ):
+            continue
+        kept.append(s)
+    return " | ".join(kept) if kept else str(lbl).lower()
+
+
+def _is_pct_unit_col(lbl: str) -> bool:
+    """Detect percentage/share unit columns without falsely rejecting LVR threshold headers like 'LVR <= 70%'."""
+    s = str(lbl).lower()
+    if any(w in s for w in ("share", "proportion", "% of", "percentage")):
+        return True
+    s_no_lvr = re.sub(r"\b(?:50|60|65|70|75|80|85|90|95)\s*%", "", s)
+    return "%" in s_no_lvr
+
+
+def pp_diff_1dp(curr_pct: float, prev_pct: float) -> float:
+    """Compute percentage-point difference consistent with 1-decimal-place displayed percentages."""
+    return round(round(float(curr_pct), 1) - round(float(prev_pct), 1), 1)
 
 
 def load_rbnz_sheets(filepath: pathlib.Path) -> list[tuple[str, pd.DataFrame, list[str], list[str]]]:
@@ -3617,7 +3912,7 @@ def fmt_nzd_millions(val_m: float) -> str:
 
 
 def plain_prior_year_pct(curr_pct: float, prev_pct: float) -> str:
-    diff = curr_pct - prev_pct
+    diff = pp_diff_1dp(curr_pct, prev_pct)
     if abs(diff) < 0.05:
         return f"unchanged from {prev_pct:.1f}% a year earlier"
     return f"{'up from' if diff > 0 else 'down from'} {prev_pct:.1f}% a year earlier"
@@ -3652,6 +3947,8 @@ def resolve_raw_file_and_glossary_html(source_label: str, source_url: str, calc_
     s_low = f"{source_label} {source_url} {calc_live}".lower()
     raw_link_html = ""
     for r_key, r_cfg in RBNZ_SOURCES.items():
+        if r_key in ("c12_daily", "c12_monthend"):
+            continue
         if f"table {r_key}" in s_low or f"rbnz {r_key}" in s_low or f"/{r_key}/" in s_low:
             dl_u = r_cfg.get("alt_xlsx") or r_cfg.get("xlsx")
             raw_link_html = f' &bull; <a href="{dl_u}" target="_blank" rel="noopener">Direct RBNZ {r_key.upper()} .xlsx</a>'
@@ -3753,10 +4050,18 @@ def make_pulse_item(
         "change": chg_s,
         "calculation_live": calc_s,
         "historical_data_from": hist_from,
+        "schema_version": PULSE_SCHEMA_VERSION,
+        "parser_version": PULSE_PARSER_VERSION,
+        "calculation_version": PULSE_CALC_VERSION,
     }
     if hist_l is not None:
         d["history"] = hist_l
     if extra:
+        src_u = str(extra.get("source_url") or "")
+        if src_u:
+            prov = get_file_provenance(None, src_u)
+            if prov:
+                d.update({k: v for k, v in prov.items() if k not in extra})
         d.update(extra)
     return d
 # === END OF BLOCK 6 ===
@@ -4904,73 +5209,107 @@ def compute_c41_weighted_avg_income(
     tabs41: list, borrower_kw: str, region_mode: str = "nz"
 ) -> tuple[pd.Timestamp | None, float | None, pd.Series | None, pd.Series | None, list[dict], float, float]:
     b_kw = borrower_kw.lower()
-    for _, df41, _, labels41 in tabs41:
-        inc_cols: dict[tuple[int, int], tuple[int, str]] = {}
-        avg_cols: dict[tuple[int, int], tuple[int, str]] = {}
-        for idx, lbl in enumerate(labels41):
-            if idx >= df41.shape[1] or str(df41.columns[idx]) == "date":
-                continue
-            if b_kw == "investor":
-                if not ("investor" in lbl or re.search(r"\binv\b", lbl)) or "owner" in lbl or "first home" in lbl:
+    for allow_lvr_sum in (False, True):
+        for _, df41, _, labels41 in tabs41:
+            inc_cols: dict[tuple[int, int], list[tuple[int, str]]] = {}
+            avg_cols: dict[tuple[int, int], list[tuple[int, str]]] = {}
+            for idx, raw_lbl in enumerate(labels41):
+                if idx >= df41.shape[1] or str(df41.columns[idx]) == "date":
                     continue
-            elif b_kw not in lbl:
-                continue
-            if any(x in lbl for x in ("80", "70", "65", "60", "%", "share", "proportion")):
-                continue
-            has_akl = "auckland" in lbl
-            has_non = ("outside auckland" in lbl) or ("non auckland" in lbl) or ("excl auckland" in lbl)
-            if region_mode == "nz" and (has_akl or has_non):
-                continue
-            if region_mode == "akl" and (not has_akl or has_non):
-                continue
-            parsed_b = _parse_c41_tdti_band(lbl)
-            if not parsed_b:
-                continue
-            iv_key, b_label = parsed_b
-            is_avg = any(k in lbl for k in ("average", "mean", "avg", "$000", "thousand"))
-            is_tot = any(k in lbl for k in ("income", "bgi", "total", "$m", "million"))
-            if is_avg:
-                avg_cols.setdefault(iv_key, (idx, b_label))
-            elif is_tot:
-                inc_cols.setdefault(iv_key, (idx, b_label))
+                lbl = _strip_sheet_wide_segments(raw_lbl)
+                if b_kw == "investor":
+                    if not ("investor" in lbl or re.search(r"\binv\b", lbl)) or "owner" in lbl or "first home" in lbl:
+                        continue
+                elif b_kw == "other owner":
+                    if "other owner" not in lbl or "first home" in lbl or "investor" in lbl or "with investment" in lbl:
+                        continue
+                elif b_kw not in lbl:
+                    continue
 
-        raw_common = sorted(k for k in inc_cols if k in avg_cols)
-        # Drop any composite subtotal interval (a, b) if finer sub-intervals exist inside it
-        disjoint_keys = [
-            (a, b)
-            for (a, b) in raw_common
-            if not any((c, d) != (a, b) and a <= c and d <= b for (c, d) in raw_common)
-        ]
-        if len(disjoint_keys) >= 3:
-            tot_inc_ser = pd.Series(0.0, index=df41.index)
-            tot_cnt_ser = pd.Series(0.0, index=df41.index)
-            band_rows = []
-            sum_pool_m = 0.0
-            sum_implied_apps = 0.0
-            for iv_k in disjoint_keys:
-                inc_idx, b_label = inc_cols[iv_k]
-                avg_idx, _ = avg_cols[iv_k]
-                a_m = pd.to_numeric(df41.iloc[:, inc_idx], errors="coerce")
-                b_k = pd.to_numeric(df41.iloc[:, avg_idx], errors="coerce")
-                if len(b_k.dropna()) and b_k.dropna().median() > 2000:
-                    b_k = b_k / 1000.0
-                valid = (a_m > 0) & (b_k > 0)
-                tot_inc_ser = tot_inc_ser.add(a_m.where(valid, 0.0), fill_value=0.0)
-                tot_cnt_ser = tot_cnt_ser.add((a_m / b_k).where(valid, 0.0), fill_value=0.0)
+                if _is_pct_unit_col(lbl):
+                    continue
+                has_lvr_split = bool(re.search(r"\b(?:60|65|70|75|80)\b|lvr", lbl))
+                if not allow_lvr_sum and has_lvr_split:
+                    continue
+                if allow_lvr_sum and not has_lvr_split:
+                    continue
 
-                last_a = float(a_m.iloc[-1]) if pd.notna(a_m.iloc[-1]) else 0.0
-                last_b = float(b_k.iloc[-1]) if pd.notna(b_k.iloc[-1]) else 0.0
-                if last_a > 0 and last_b > 0:
-                    imp_apps = (last_a * 1000.0) / last_b
-                    avg_inc_nzd = int(round(last_b * 1000.0))
-                    sum_pool_m += last_a
-                    sum_implied_apps += imp_apps
-                    band_rows.append({"band": b_label, "avg_income_nzd": avg_inc_nzd, "total_income_m": round(last_a, 1), "implied_borrowers": round(imp_apps, 1)})
+                has_non = any(w in lbl for w in ("outside auckland", "non auckland", "excl auckland"))
+                has_akl = ("auckland" in lbl) and not has_non
+                if region_mode == "nz" and (has_akl or has_non):
+                    continue
+                if region_mode == "akl" and (not has_akl or has_non):
+                    continue
 
-            weighted_nzd_ser = ((tot_inc_ser / tot_cnt_ser.replace(0.0, float("nan"))) * 1000.0).round(0)
-            valid_w = weighted_nzd_ser.dropna()
-            if len(valid_w) and sum_pool_m > 0 and sum_implied_apps > 0:
-                return df41["date"].iloc[-1], float(valid_w.iloc[-1]), df41["date"], weighted_nzd_ser, band_rows, round(sum_pool_m, 1), round(sum_implied_apps, 1)
+                parsed_b = _parse_c41_tdti_band(lbl)
+                if not parsed_b:
+                    continue
+                iv_key, b_label = parsed_b
+                leaf = lbl.split("|")[-1].strip()
+                is_avg = any(k in leaf for k in ("average", "mean", "avg", "$000", "thousand")) or (
+                    any(k in lbl for k in ("average", "mean", "avg", "$000", "thousand"))
+                    and not any(k in leaf for k in ("total", "$m", "million"))
+                )
+                is_tot = any(k in leaf for k in ("income", "bgi", "total", "$m", "million")) or any(
+                    k in lbl for k in ("income", "bgi", "total", "$m", "million")
+                )
+                if is_avg:
+                    avg_cols.setdefault(iv_key, []).append((idx, b_label))
+                elif is_tot:
+                    inc_cols.setdefault(iv_key, []).append((idx, b_label))
+
+            raw_common = sorted(k for k in inc_cols if k in avg_cols and len(inc_cols[k]) == len(avg_cols[k]))
+            if not allow_lvr_sum:
+                raw_common = [k for k in raw_common if len(inc_cols[k]) == 1]
+            else:
+                raw_common = [k for k in raw_common if len(inc_cols[k]) >= 2]
+
+            # Drop any composite subtotal interval (a, b) if finer sub-intervals exist inside it
+            disjoint_keys = [
+                (a, b)
+                for (a, b) in raw_common
+                if not any((c, d) != (a, b) and a <= c and d <= b for (c, d) in raw_common)
+            ]
+            if len(disjoint_keys) >= 3:
+                tot_inc_ser = pd.Series(0.0, index=df41.index)
+                tot_cnt_ser = pd.Series(0.0, index=df41.index)
+                band_rows = []
+                sum_pool_m = 0.0
+                sum_implied_apps = 0.0
+                for iv_k in disjoint_keys:
+                    b_label = inc_cols[iv_k][0][1]
+                    band_pool_last = 0.0
+                    band_apps_last = 0.0
+                    for (inc_idx, _), (avg_idx, _) in zip(inc_cols[iv_k], avg_cols[iv_k]):
+                        a_m = pd.to_numeric(df41.iloc[:, inc_idx], errors="coerce")
+                        b_k = pd.to_numeric(df41.iloc[:, avg_idx], errors="coerce")
+                        if len(b_k.dropna()) and b_k.dropna().median() > 2000:
+                            b_k = b_k / 1000.0
+                        valid = (a_m > 0) & (b_k > 0)
+                        tot_inc_ser = tot_inc_ser.add(a_m.where(valid, 0.0), fill_value=0.0)
+                        tot_cnt_ser = tot_cnt_ser.add((a_m / b_k).where(valid, 0.0), fill_value=0.0)
+
+                        last_a = float(a_m.iloc[-1]) if pd.notna(a_m.iloc[-1]) else 0.0
+                        last_b = float(b_k.iloc[-1]) if pd.notna(b_k.iloc[-1]) else 0.0
+                        if last_a > 0 and last_b > 0:
+                            band_pool_last += last_a
+                            band_apps_last += (last_a * 1000.0) / last_b
+
+                    if band_pool_last > 0 and band_apps_last > 0:
+                        avg_inc_nzd = int(round((band_pool_last * 1_000_000.0) / band_apps_last))
+                        sum_pool_m += band_pool_last
+                        sum_implied_apps += band_apps_last
+                        band_rows.append({
+                            "band": b_label,
+                            "avg_income_nzd": avg_inc_nzd,
+                            "total_income_m": round(band_pool_last, 1),
+                            "implied_borrowers": round(band_apps_last, 1),
+                        })
+
+                weighted_nzd_ser = ((tot_inc_ser / tot_cnt_ser.replace(0.0, float("nan"))) * 1000.0).round(0)
+                valid_w = weighted_nzd_ser.dropna()
+                if len(valid_w) and sum_pool_m > 0 and sum_implied_apps > 0:
+                    return df41["date"].iloc[-1], float(valid_w.iloc[-1]), df41["date"], weighted_nzd_ser, band_rows, round(sum_pool_m, 1), round(sum_implied_apps, 1)
     return None, None, None, None, [], 0.0, 0.0
 
 
@@ -5066,7 +5405,7 @@ def build_rbnz_dti_income_tickers(
                     "RBNZ Table C40 (Reserve Bank of New Zealand)", c40_url, m_full, round(val_pct, 2),
                     f"{val_pct:.1f}% at >6x DTI ({diff_cap:.1f} pts below 20% owner-occupier cap)",
                     f"{pd.Timestamp(dti_dates.iloc[iy]).strftime('%B %Y')} ({prev_v:.1f}%)",
-                    f"{val_pct - prev_v:+.1f} percentage points YoY", c40_calc, hist_start_c40,
+                    f"{pp_diff_1dp(val_pct, prev_v):+.1f} percentage points YoY", c40_calc, hist_start_c40,
                     make_history_list(dti_dates, dti_ser, lambda x: f"{x:.1f}%"),
                 )
 
@@ -5114,7 +5453,7 @@ def build_rbnz_dti_income_tickers(
                     "RBNZ Table C40 (Reserve Bank of New Zealand)", c40_url, m_inv, round(inv_pct_v, 2),
                     f"{inv_pct_v:.1f}% at >7x DTI ({inv_headroom:.1f} pts below 20% investor cap)",
                     f"{pd.Timestamp(inv_dates.iloc[iy_i]).strftime('%B %Y')} ({prev_inv_v:.1f}%)",
-                    f"{inv_pct_v - prev_inv_v:+.1f} percentage points YoY", inv_c40_calc,
+                    f"{pp_diff_1dp(inv_pct_v, prev_inv_v):+.1f} percentage points YoY", inv_c40_calc,
                     f"Available from {pd.Timestamp(inv_dates.iloc[0]).strftime('%B %Y')} ({len(inv_dates)} monthly observations)",
                     make_history_list(inv_dates, inv_ser, lambda x: f"{x:.1f}% (>7x DTI)"),
                 )
@@ -5139,6 +5478,20 @@ def build_rbnz_dti_income_tickers(
                 fhb_inc_int = int(round(fhb_inc))
                 inc_diff_Sign = "+" if (fhb_inc_int - prev_inc_nzd) >= 0 else "-"
                 hist_41 = make_history_list(d41_dates, fhb_inc_ser, lambda x: f"${int(round(x)):,}")
+                bgi_hist_41 = (
+                    list(reversed([
+                        {
+                            "period": pd.Timestamp(dt_v).strftime("%Y-%m"),
+                            "label": pd.Timestamp(dt_v).strftime("%b %Y"),
+                            "value": int(round(float(fv))),
+                            "formatted": f"FHB ${int(round(float(fv))):,} | Investor ${int(round(float(iv))):,}" if pd.notna(iv) else f"FHB ${int(round(float(fv))):,}",
+                        }
+                        for dt_v, fv, iv in zip(d41_dates, fhb_inc_ser, inv_inc_ser)
+                        if pd.notna(dt_v) and pd.notna(fv)
+                    ][-13:]))
+                    if (inv_inc and inv_inc_ser is not None and len(inv_inc_ser) == len(fhb_inc_ser))
+                    else hist_41
+                )
                 hist_start_c41 = f"Available from {pd.Timestamp(d41_dates.iloc[0]).strftime('%B %Y')} ({len(d41_dates)} monthly observations)"
 
                 band_summary_str = " | ".join(
@@ -5185,7 +5538,7 @@ def build_rbnz_dti_income_tickers(
                     "RBNZ Table C41 (Reserve Bank of New Zealand)", c41_url, m_c41, fhb_inc_int,
                     f"${fhb_inc_int:,} FHB mean vs ${inv_inc_int:,} Investor mean" if has_inv_bgi else f"${fhb_inc_int:,} FHB mean (±$500 band tolerance)",
                     bgi_prev,
-                    bgi_chg, bgi_calc, hist_start_c41, hist_41,
+                    bgi_chg, bgi_calc, hist_start_c41, bgi_hist_41,
                     {"investor_mean_gross_income_nzd": inv_inc_int, "investor_tdti_bands": inv_bands} if has_inv_bgi else None,
                 )
 
@@ -5250,9 +5603,286 @@ def build_rbnz_dti_income_tickers(
     return out
 
 
+def _classify_s33_maturity_bucket(clean_lbl: str) -> str | None:
+    """Classify an S33 fixed-rate maturity column header into ('le3m', 'm3_6', 'm6_12', 'gt12m') or None."""
+    s = clean_lbl.lower()
+    if _is_pct_unit_col(s) or any(x in s for x in ("total", "floating")):
+        return None
+    if (
+        "up to 3 month" in s
+        or "< 3 month" in s
+        or "<= 3 month" in s
+        or "within 3 month" in s
+        or ("3 month" in s and "6 month" not in s and "over 3" not in s)
+    ):
+        return "le3m"
+    if ("3 month" in s and "6 month" in s) or "3 to 6 month" in s or "3-6 month" in s:
+        return "m3_6"
+    if ("6 month" in s and ("1 year" in s or "12 month" in s)) or "6 to 12 month" in s or "6-12 month" in s:
+        return "m6_12"
+    if any(k in s for k in ("over 1 year", "1 year and", "1 to 2 year", "2 year", "3 year", "4 year", "5 year", "> 1 year", "> 5 year")):
+        return "gt12m"
+    return None
+
+
+def build_rbnz_s33_tickers(s33_path: pathlib.Path | None) -> dict:
+    """
+    Single unified RBNZ Table S33 parser for `fixed-vs-floating-rate-mix` & `existing-mortgage-stock-lvr-refix`.
+    Enforces strict totals reconciliation (`Fixed + Floating == Total`) and aggregates repricing horizons
+    across all residentially-secured borrower/use populations (Owner-Occupier + Investor + Business).
+    """
+    out: dict = {}
+    if s33_path is None or not s33_path.exists():
+        return out
+    s33_page = "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-fully-secured-by-residential-mortgage"
+    s33_pub = extract_rbnz_published_date(s33_path)
+    s33_prov = get_file_provenance(s33_path, RBNZ_SOURCES["s33"]["xlsx"])
+    tabs_merged = load_rbnz_sheets_merged(s33_path) or []
+    tabs_raw = load_rbnz_sheets(s33_path) or []
+    all_tabs = tabs_merged + tabs_raw
+
+    m33_df = pd.DataFrame()
+    # Step 1A: Locate a mathematically reconciled (Floating, Fixed, Total) triad on the same sheet where Fl + Fx == Tot
+    for _, df_t, _, lbls_t in all_tabs:
+        fl_cands, fx_cands, tot_cands = [], [], []
+        for c_i, raw_lbl in enumerate(lbls_t):
+            if c_i >= df_t.shape[1] or str(df_t.columns[c_i]) == "date":
+                continue
+            cl = _strip_sheet_wide_segments(raw_lbl)
+            if _is_pct_unit_col(cl) or any(x in cl for x in ("owner", "investor", "business")):
+                continue
+            ser = pd.to_numeric(df_t.iloc[:, c_i], errors="coerce")
+            valid = ser.dropna()
+            if len(valid) < 2:
+                continue
+            lv = float(valid.iloc[-1])
+            leaf = cl.split("|")[-1].strip()
+            if "floating" in cl and "fixed" not in leaf and "total" not in leaf and 10_000 <= lv <= 150_000:
+                fl_cands.append((c_i, ser, lv))
+            elif ("fixed" in leaf or ("fixed" in cl and "total" not in leaf) or "total fixed" in leaf) and "floating" not in leaf and 150_000 <= lv <= 600_000:
+                fx_cands.append((c_i, ser, lv))
+            elif "total" in leaf and "fixed" not in leaf and "floating" not in leaf and 200_000 <= lv <= 700_000:
+                tot_cands.append((c_i, ser, lv))
+
+        matched_triad = None
+        for _, s_fl, lv_fl in fl_cands:
+            for _, s_fx, lv_fx in fx_cands:
+                for _, s_tot, lv_tot in tot_cands:
+                    if abs((lv_fl + lv_fx) - lv_tot) <= 5.0 and lv_fx < lv_tot:
+                        matched_triad = (s_fl, s_fx, s_tot)
+                        break
+                if matched_triad:
+                    break
+            if matched_triad:
+                break
+
+        if matched_triad:
+            s_fl, s_fx, s_tot = matched_triad
+            m33_df = (
+                pd.DataFrame({
+                    "date": pd.to_datetime(df_t["date"], errors="coerce"),
+                    "val_fl": s_fl,
+                    "val_fx": s_fx,
+                    "val_tot": s_tot,
+                })
+                .dropna()
+                .sort_values("date")
+                .reset_index(drop=True)
+            )
+            break
+
+    # Step 1B: Fallback reconstruction from (Owner-Occupier + Investor + Business) on the Repricing tab
+    if m33_df.empty:
+        for _, df_t, _, lbls_t in tabs_merged:
+            fl_cols, fx_cols, tot_col = [], [], None
+            for c_i, raw_lbl in enumerate(lbls_t):
+                if c_i >= df_t.shape[1] or str(df_t.columns[c_i]) == "date":
+                    continue
+                cl = _strip_sheet_wide_segments(raw_lbl)
+                if _is_pct_unit_col(cl):
+                    continue
+                leaf = cl.split("|")[-1].strip()
+                if "floating" in leaf and any(g in cl for g in ("owner", "investor", "business")):
+                    fl_cols.append(c_i)
+                elif _classify_s33_maturity_bucket(cl) is not None and any(g in cl for g in ("owner", "investor", "business")):
+                    fx_cols.append(c_i)
+                elif "total" in leaf and not any(g in cl for g in ("owner", "investor", "business", "fixed", "floating")):
+                    tot_col = c_i
+            if len(fl_cols) >= 2 and len(fx_cols) >= 6:
+                s_fl = sum(pd.to_numeric(df_t.iloc[:, c], errors="coerce").fillna(0.0) for c in fl_cols)
+                s_fx = sum(pd.to_numeric(df_t.iloc[:, c], errors="coerce").fillna(0.0) for c in fx_cols)
+                s_tot = pd.to_numeric(df_t.iloc[:, tot_col], errors="coerce") if tot_col is not None else (s_fl + s_fx)
+                if abs(float(s_fl.iloc[-1] + s_fx.iloc[-1]) - float(s_tot.iloc[-1])) <= 10.0:
+                    m33_df = (
+                        pd.DataFrame({"date": pd.to_datetime(df_t["date"], errors="coerce"), "val_fl": s_fl, "val_fx": s_fx, "val_tot": s_tot})
+                        .dropna()
+                        .sort_values("date")
+                        .reset_index(drop=True)
+                    )
+                    break
+
+    if m33_df.empty:
+        return out
+
+    m33_df["fx_sh"] = (m33_df["val_fx"] / m33_df["val_tot"]) * 100.0
+    last33 = m33_df.iloc[-1]
+    prev33 = m33_df.iloc[-13] if len(m33_df) >= 13 else m33_df.iloc[0]
+    dt33 = pd.Timestamp(last33["date"])
+    m33, as_of33 = dt33.strftime("%B %Y"), month_end_iso(dt33)
+    tot_m, fx_m, fl_m = float(last33["val_tot"]), float(last33["val_fx"]), float(last33["val_fl"])
+    if abs((fx_m + fl_m) - tot_m) > 10.0 or fx_m >= tot_m:
+        raise ValueError(f"[RBNZ S33 Contract Violation] Fixed ({fx_m}) + Floating ({fl_m}) != Total ({tot_m})")
+
+    tot_b, fx_b, fl_b = tot_m / 1000.0, fx_m / 1000.0, fl_m / 1000.0
+    fx_sh = float(last33["fx_sh"])
+    fl_sh = 100.0 - fx_sh
+    fx_sh_prev = float(prev33["fx_sh"])
+    fx_yoy_pp = pp_diff_1dp(fx_sh, fx_sh_prev)
+
+    # Step 2: Sum Fixed Repricing Buckets across ALL residentially-secured loans (OO + Investor + Business, or All-Loans)
+    rep3_m, rep6_m, rep12_m = 0.0, 0.0, 0.0
+    grp_rep12: dict[str, float] = {}
+
+    for _, df_r, _, lbls_r in tabs_merged:
+        row_match = df_r[df_r["date"] == dt33]
+        r_idx = row_match.index[-1] if not row_match.empty else (df_r.index[-1] if len(df_r) else None)
+        if r_idx is None:
+            continue
+
+        by_grp: dict[str, dict[str, float]] = {
+            "all": {"le3m": 0.0, "m3_6": 0.0, "m6_12": 0.0, "gt12m": 0.0},
+            "oo": {"le3m": 0.0, "m3_6": 0.0, "m6_12": 0.0, "gt12m": 0.0},
+            "inv": {"le3m": 0.0, "m3_6": 0.0, "m6_12": 0.0, "gt12m": 0.0},
+            "bus": {"le3m": 0.0, "m3_6": 0.0, "m6_12": 0.0, "gt12m": 0.0},
+        }
+        for c_i, raw_lbl in enumerate(lbls_r):
+            if c_i >= df_r.shape[1] or str(df_r.columns[c_i]) == "date":
+                continue
+            cl = _strip_sheet_wide_segments(raw_lbl)
+            bkt = _classify_s33_maturity_bucket(cl)
+            if not bkt:
+                continue
+            val_cell = pd.to_numeric(df_r.loc[r_idx, df_r.columns[c_i]], errors="coerce")
+            if pd.isna(val_cell) or float(val_cell) < 0:
+                continue
+            fv = float(val_cell)
+            if "owner" in cl:
+                by_grp["oo"][bkt] += fv
+            elif "investor" in cl:
+                by_grp["inv"][bkt] += fv
+            elif "business" in cl:
+                by_grp["bus"][bkt] += fv
+            else:
+                by_grp["all"][bkt] += fv
+
+        sum_all_fx = sum(by_grp["all"].values())
+        sum_split_fx = sum(sum(by_grp[g].values()) for g in ("oo", "inv", "bus"))
+
+        if sum_split_fx > 0 and abs(sum_split_fx - fx_m) <= max(75.0, 0.015 * fx_m):
+            rep3_m = sum(by_grp[g]["le3m"] for g in ("oo", "inv", "bus"))
+            rep6_m = rep3_m + sum(by_grp[g]["m3_6"] for g in ("oo", "inv", "bus"))
+            rep12_m = rep6_m + sum(by_grp[g]["m6_12"] for g in ("oo", "inv", "bus"))
+            grp_rep12 = {
+                g: by_grp[g]["le3m"] + by_grp[g]["m3_6"] + by_grp[g]["m6_12"]
+                for g in ("oo", "inv", "bus")
+            }
+            break
+        elif sum_all_fx > 0 and abs(sum_all_fx - fx_m) <= max(75.0, 0.015 * fx_m):
+            rep3_m = by_grp["all"]["le3m"]
+            rep6_m = rep3_m + by_grp["all"]["m3_6"]
+            rep12_m = rep6_m + by_grp["all"]["m6_12"]
+            break
+
+    rep12_clause, rep12_calc = "", ""
+    if rep12_m > 0:
+        rep12_b, rep12_pct = rep12_m / 1000.0, (rep12_m / fx_m) * 100.0
+        rep6_b, rep6_pct = (rep6_m / 1000.0 if rep6_m > 0 else 0.0), ((rep6_m / fx_m) * 100.0 if rep6_m > 0 else 0.0)
+        rep12_clause = f"—with <strong>{rep12_pct:.1f}% (${rep12_b:.2f}B)</strong> of all fixed-rate balances scheduled to reprice within 12 months"
+        rep12_calc = f" | All-Book Repricing <=12m: ${rep12_b:.2f}B ÷ ${fx_b:.2f}B = {rep12_pct:.1f}%"
+
+        split_note = ""
+        if grp_rep12 and grp_rep12.get("oo", 0) > 0 and grp_rep12.get("inv", 0) > 0:
+            split_note = (
+                f" (comprising <strong>${grp_rep12['oo']/1000:.2f}B</strong> owner-occupier, "
+                f"<strong>${grp_rep12['inv']/1000:.2f}B</strong> residential investor, and "
+                f"<strong>${grp_rep12.get('bus', 0)/1000:.2f}B</strong> business residentially-secured fixed debt)"
+            )
+
+        s33_refix_hist = []
+        if rep3_m > 0:
+            rep3_pct = (rep3_m / fx_m) * 100.0
+            s33_refix_hist.append({"period": "Fixed Repricing <= 3m", "label": "Fixed Mortgages Repricing Within 3 Months (All-Book)", "value": round(rep3_pct, 1), "formatted": f"{rep3_pct:.1f}% of fixed stock (${rep3_m/1000:.2f}B)"})
+        if rep6_pct > 0:
+            s33_refix_hist.append({"period": "Fixed Repricing <= 6m", "label": "Fixed Mortgages Repricing Within 6 Months (All-Book Cumulative)", "value": round(rep6_pct, 1), "formatted": f"{rep6_pct:.1f}% of fixed stock (${rep6_b:.2f}B)"})
+        s33_refix_hist.append({"period": "Fixed Repricing <= 12m", "label": "Fixed Mortgages Repricing Within 12 Months (All-Book Cumulative)", "value": round(rep12_pct, 1), "formatted": f"{rep12_pct:.1f}% of fixed stock (${rep12_b:.2f}B)"})
+        if grp_rep12 and grp_rep12.get("oo", 0) > 0:
+            s33_refix_hist.extend([
+                {"period": "Owner-Occupier <= 12m", "label": "Owner-Occupier Fixed Repricing <= 12 Months", "value": round(grp_rep12["oo"] / 1000.0, 2), "formatted": f"${grp_rep12['oo']/1000:.2f}B (${grp_rep12['oo']:,.0f}m)"},
+                {"period": "Investor <= 12m", "label": "Residential Investor Fixed Repricing <= 12 Months", "value": round(grp_rep12["inv"] / 1000.0, 2), "formatted": f"${grp_rep12['inv']/1000:.2f}B (${grp_rep12['inv']:,.0f}m)"},
+                {"period": "Business <= 12m", "label": "Business Residentially-Secured Fixed Repricing <= 12 Months", "value": round(grp_rep12.get("bus", 0) / 1000.0, 2), "formatted": f"${grp_rep12.get('bus', 0)/1000:.2f}B (${grp_rep12.get('bus', 0):,.0f}m)"},
+            ])
+        s33_refix_hist.extend([
+            {"period": "Total Fixed Stock", "label": "Total Fixed-Rate Bank Mortgage Stock", "value": round(fx_sh, 1), "formatted": f"{fx_sh:.1f}% of total stock (${fx_b:.2f}B)"},
+            {"period": "Floating / Revolving", "label": "Floating & Revolving Bank Mortgage Stock", "value": round(fl_sh, 1), "formatted": f"{fl_sh:.1f}% of total stock (${fl_b:.2f}B)"},
+        ])
+
+        refix_calc = f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}% | Floating Share: ${fl_b:.2f}B ÷ ${tot_b:.2f}B = {fl_sh:.1f}%{rep12_calc}" + (
+            f" | Repricing <=6m: ${rep6_b:.2f}B ÷ ${fx_b:.2f}B = {rep6_pct:.1f}%" if rep6_pct > 0 else ""
+        )
+        out["existing-mortgage-stock-lvr-refix"] = make_pulse_item(
+            "RBNZ Table S33", as_of33, MAX_AGE_MONTHLY,
+            f"As at {m33}, across New Zealand registered banks' <strong>${tot_b:.2f}B</strong> in loans fully secured by residential mortgage in RBNZ Table S33 (owner-occupier, investor, and business residentially-secured lending), <strong>{fl_sh:.1f}% (${fl_b:.2f}B)</strong> was on floating rates and <strong>{fx_sh:.1f}% (${fx_b:.2f}B)</strong> on fixed rates—with <strong>{rep12_pct:.1f}% (${rep12_b:.2f}B)</strong> of total fixed debt scheduled to reprice within 12 months{split_note}" + (f", including <strong>{rep6_pct:.1f}% (${rep6_b:.2f}B)</strong> within 6 months." if rep6_pct > 0 else "."),
+            f"RBNZ Table S33 ({m33}, all registered-bank loans fully secured by residential mortgage): Total = ${tot_b:.2f}B (${tot_m:,.0f}m); Fixed = ${fx_b:.2f}B (${fx_m:,.0f}m, {fx_sh:.1f}%); Floating = ${fl_b:.2f}B (${fl_m:,.0f}m, {fl_sh:.1f}%); Fixed Repricing <=12m = ${rep12_b:.2f}B (${rep12_m:,.0f}m, {rep12_pct:.1f}% of fixed).",
+            format_provenance_source_html(refix_calc, "RBNZ Table S33 — Existing Mortgage Stock Repricing", s33_page, True),
+            m33, round(rep12_pct, 1),
+            f"{rep12_pct:.1f}% of fixed refixing <=12m (${rep12_b:.2f}B) | {fl_sh:.1f}% floating (${fl_b:.2f}B)",
+            f"Total S33 registered-bank stock: ${tot_b:.2f}B (${fx_b:.2f}B fixed + ${fl_b:.2f}B floating)",
+            f"{fx_yoy_pp:+.1f} pts YoY shift in fixed-rate share",
+            refix_calc,
+            f"RBNZ Table S33 monthly series ({m33})",
+            s33_refix_hist,
+            {
+                "source_published": s33_pub,
+                "source_url": s33_page,
+                "s33_total_m": round(tot_m, 1),
+                "s33_fixed_m": round(fx_m, 1),
+                "s33_floating_m": round(fl_m, 1),
+                "s33_rep6_m": round(rep6_m, 1),
+                "s33_rep12_m": round(rep12_m, 1),
+                **s33_prov,
+            },
+        )
+
+    s33_calc = f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}% | Floating Share: ${fl_b:.2f}B ÷ ${tot_b:.2f}B = {fl_sh:.1f}%{rep12_calc}"
+    out["fixed-vs-floating-rate-mix"] = make_pulse_item(
+        "RBNZ Table S33", as_of33, MAX_AGE_MONTHLY,
+        f"As at {m33}, across New Zealand registered banks' <strong>${tot_b:.2f}B</strong> in loans fully secured by residential mortgage (RBNZ Table S33), <strong>{fx_sh:.1f}% (${fx_b:.2f}B)</strong> was held on fixed interest rates and <strong>{fl_sh:.1f}% (${fl_b:.2f}B)</strong> on floating rates{rep12_clause}.",
+        f"RBNZ Table S33 ({m33}, all registered-bank loans fully secured by residential mortgage): Total = ${tot_m:,.0f}m (${tot_b:.2f}B); Fixed-rate loans = ${fx_m:,.0f}m (${fx_b:.2f}B, {fx_sh:.1f}%); Floating loans = ${fl_m:,.0f}m (${fl_b:.2f}B, {fl_sh:.1f}%).",
+        format_provenance_source_html(s33_calc, "RBNZ Table S33 — Loans by Repricing (Reserve Bank of New Zealand)", s33_page, True),
+        m33, round(fx_sh, 2),
+        f"{fx_sh:.1f}% fixed (${fx_b:.2f}B) vs {fl_sh:.1f}% floating (${fl_b:.2f}B)",
+        f"{pd.Timestamp(prev33['date']).strftime('%B %Y')} ({fx_sh_prev:.1f}% fixed share)",
+        f"{fx_yoy_pp:+.1f} percentage points YoY (fixed share)",
+        s33_calc,
+        f"Available from {pd.Timestamp(m33_df['date'].iloc[0]).strftime('%B %Y')} ({len(m33_df)} monthly observations)",
+        make_history_list(m33_df["date"], m33_df["fx_sh"], lambda x: f"{x:.1f}% fixed"),
+        {
+            "source_published": s33_pub,
+            "source_url": s33_page,
+            "s33_total_m": round(tot_m, 1),
+            "s33_fixed_m": round(fx_m, 1),
+            "s33_floating_m": round(fl_m, 1),
+            "s33_rep12_m": round(rep12_m, 1),
+            **s33_prov,
+        },
+    )
+    return out
+
+
 def build_rbnz_b30_ticker(filepath: pathlib.Path, session=None, s33_path: pathlib.Path | None = None) -> dict:
     """100% live-parsed settled rates (RBNZ B30) & fixed vs floating / existing stock repricing (RBNZ S33)."""
     pub_date = extract_rbnz_published_date(filepath)
+    b30_prov = get_file_provenance(filepath, RBNZ_SOURCES["b30"]["xlsx"])
     tabs = load_rbnz_sheets(filepath) or load_rbnz_sheets_merged(filepath)
     dates, r_1y, _ = find_rbnz_series(tabs, ("NCFA.MAM1PR.D1",), ("1 year",), ("value", "amount", "share", "investor"), val_bounds=(1.0, 15.0))
     _, r_2y, _ = find_rbnz_series(tabs, ("NCFA.MAM1PR.D2",), ("2 year",), ("value", "amount", "share", "investor"), val_bounds=(1.0, 15.0))
@@ -5267,23 +5897,23 @@ def build_rbnz_b30_ticker(filepath: pathlib.Path, session=None, s33_path: pathli
     b30_calc = f"Directly reported RBNZ B30 series NCFA.MAM1PR.D1 = {v1:.2f}% (1Y) & NCFA.MAM1PR.D2 = {v2:.2f}% (2Y)"
 
     out = {
-        "settled-rates": {
-            "chip": "RBNZ B30",
-            "as_of": as_of_b30,
-            "source_published": pub_date,
-            "max_age_days": MAX_AGE_MONTHLY,
-            "html": f"In {m_full}, the volume-weighted average fixed mortgage interest rate on new owner-occupier commitments at New Zealand registered banks was <strong>{v1:.2f}%</strong> for 1-year terms and <strong>{v2:.2f}%</strong> for 2-year terms.",
-            "official_data_summary": f"RBNZ Table B30 ({m_full}): Weighted-average settled owner-occupier rate = {v1:.2f}% (1-year fixed) and {v2:.2f}% (2-year fixed).",
-            "source_html": format_provenance_source_html(b30_calc, "RBNZ Table B30 (Reserve Bank of New Zealand)", b30_url, False),
-            "latest_period": m_full,
-            "value": round(v1, 2),
-            "latest_value": f"{v1:.2f}% 1-yr settled | {v2:.2f}% 2-yr settled",
-            "previous_period": f"{dates.iloc[iy].strftime('%B %Y')} ({v1_prev:.2f}% 1-year settled)",
-            "change": f"{v1 - v1_prev:+.2f}% YoY (1-year settled)",
-            "calculation_live": b30_calc,
-            "historical_data_from": hist_start_b30,
-            "history": make_history_list(dates, r_1y, lambda x: f"{x:.2f}% (1Y settled)"),
-        }
+        "settled-rates": make_pulse_item(
+            "RBNZ B30",
+            as_of_b30,
+            MAX_AGE_MONTHLY,
+            f"In {m_full}, the volume-weighted average fixed mortgage interest rate on new owner-occupier commitments at New Zealand registered banks was <strong>{v1:.2f}%</strong> for 1-year terms and <strong>{v2:.2f}%</strong> for 2-year terms.",
+            f"RBNZ Table B30 ({m_full}): Weighted-average settled owner-occupier rate = {v1:.2f}% (1-year fixed) and {v2:.2f}% (2-year fixed).",
+            format_provenance_source_html(b30_calc, "RBNZ Table B30 (Reserve Bank of New Zealand)", b30_url, False),
+            m_full,
+            round(v1, 2),
+            f"{v1:.2f}% 1-yr settled | {v2:.2f}% 2-yr settled",
+            f"{dates.iloc[iy].strftime('%B %Y')} ({v1_prev:.2f}% 1-year settled)",
+            f"{round(round(v1, 2) - round(v1_prev, 2), 2):+.2f}% YoY (1-year settled)",
+            b30_calc,
+            hist_start_b30,
+            make_history_list(dates, r_1y, lambda x: f"{x:.2f}% (1Y settled)"),
+            {"source_published": pub_date, "source_url": b30_url, **b30_prov},
+        )
     }
 
     s33_page = "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-fully-secured-by-residential-mortgage"
@@ -5297,105 +5927,8 @@ def build_rbnz_b30_ticker(filepath: pathlib.Path, session=None, s33_path: pathli
                     s33_path = filepath.parent / "tmp_s33.xlsx"
                     s33_path.write_bytes(s33_bytes)
                     break
-
         if s33_path and s33_path.exists():
-            s33_pub = extract_rbnz_published_date(s33_path)
-            tabs_s33 = load_rbnz_sheets(s33_path) or load_rbnz_sheets_merged(s33_path)
-
-            dt_fl, s_fl, _ = _find_rbnz_multi(tabs_s33, [("floating",)], exclude_kw=("%", "share"), val_bounds=(15000, 120000))
-            dt_fx_tot, s_fx_tot, _ = _find_rbnz_multi(tabs_s33, [("total", "fixed"), ("fixed", "total")], exclude_kw=("%", "share"), val_bounds=(200000, 500000))
-            dt_tot, s_tot, _ = _find_rbnz_multi(tabs_s33, [("total",)], exclude_kw=("%", "share", "floating"), val_bounds=(250000, 550000))
-
-            df_fl = _series_df(dt_fl, s_fl)
-            df_fx_tot = _series_df(dt_fx_tot, s_fx_tot)
-            df_tot = _series_df(dt_tot, s_tot)
-
-            if not df_fl.empty and not df_fx_tot.empty and (df_tot.empty or float(df_tot["val"].iloc[-1]) <= float(df_fx_tot["val"].iloc[-1]) + 1000):
-                m_sum = pd.merge(df_fl, df_fx_tot, on="date", suffixes=("_fl", "_fx"))
-                df_tot = pd.DataFrame({"date": m_sum["date"], "val": m_sum["val_fl"] + m_sum["val_fx"]})
-
-            if not df_fl.empty and not df_tot.empty:
-                m33_df = pd.merge(df_fl, df_tot, on="date", suffixes=("_fl", "_tot"))
-                if not m33_df.empty:
-                    m33_df["val_fx"] = m33_df["val_tot"] - m33_df["val_fl"]
-                    m33_df["fx_sh"] = (m33_df["val_fx"] / m33_df["val_tot"]) * 100.0
-                    last33 = m33_df.iloc[-1]
-                    prev33 = m33_df.iloc[-13] if len(m33_df) >= 13 else m33_df.iloc[0]
-                    dt33 = pd.Timestamp(last33["date"])
-                    m33, as_of33 = dt33.strftime("%B %Y"), month_end_iso(dt33)
-                    tot_m, fx_m, fl_m = float(last33["val_tot"]), float(last33["val_fx"]), float(last33["val_fl"])
-                    tot_b, fx_b, fl_b = tot_m / 1000.0, fx_m / 1000.0, fl_m / 1000.0
-                    fx_sh, fl_sh = float(last33["fx_sh"]), 100.0 - float(last33["fx_sh"])
-                    fx_sh_prev = float(prev33["fx_sh"])
-
-                    rep6_m, rep12_m = 0.0, 0.0
-                    for _, df_r, _, lbls_r in tabs_s33:
-                        r6_cols, r12_cols = [], []
-                        for c_i, lbl in enumerate(lbls_r):
-                            if c_i >= df_r.shape[1] or str(df_r.columns[c_i]) == "date" or any(x in lbl for x in ("%", "share", "total")):
-                                continue
-                            if any(k in lbl for k in ("1 year", "6 to 12", "12 months")) and not any(x in lbl for x in ("2 year", "over 1 year", "> 1 year", "1 to 2")):
-                                r12_cols.append(c_i)
-                            elif any(k in lbl for k in ("3 months", "6 months", "up to 3", "3 to 6", "up to 6")) and not any(x in lbl for x in ("1 year", "12 months", "over 6")):
-                                r6_cols.append(c_i)
-                                r12_cols.append(c_i)
-                        if r12_cols:
-                            cand12 = sum(float(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna().iloc[-1]) for c_i in r12_cols[:3] if len(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna()))
-                            cand6 = sum(float(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna().iloc[-1]) for c_i in r6_cols[:2] if len(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna()))
-                            if 0.1 * fx_m <= cand12 <= fx_m:
-                                rep12_m, rep6_m = cand12, cand6
-                                break
-
-                    rep12_clause, rep12_calc = "", ""
-                    if rep12_m > 0:
-                        rep12_b, rep12_pct = rep12_m / 1000.0, (rep12_m / fx_m) * 100.0
-                        rep6_b, rep6_pct = (rep6_m / 1000.0 if rep6_m > 0 else 0.0), ((rep6_m / fx_m) * 100.0 if rep6_m > 0 else 0.0)
-                        rep12_clause = f"—with <strong>{rep12_pct:.1f}% (${rep12_b:.1f}B)</strong> of fixed-rate balances scheduled to reprice within 12 months"
-                        rep12_calc = f" | Repricing <=12m: ${rep12_b:.2f}B ÷ ${fx_b:.2f}B = {rep12_pct:.1f}%"
-
-                        s33_refix_hist = []
-                        if rep6_pct > 0:
-                            s33_refix_hist.append({"period": "Fixed Repricing <= 6m", "label": "Fixed Mortgages Repricing Within 6 Months", "value": round(rep6_pct, 1), "formatted": f"{rep6_pct:.1f}% of fixed stock (${rep6_b:.1f}B)"})
-                        s33_refix_hist.extend([
-                            {"period": "Fixed Repricing <= 12m", "label": "Fixed Mortgages Repricing Within 12 Months", "value": round(rep12_pct, 1), "formatted": f"{rep12_pct:.1f}% of fixed stock (${rep12_b:.1f}B)"},
-                            {"period": "Total Fixed Stock", "label": "Total Fixed-Rate Bank Mortgage Stock", "value": round(fx_sh, 1), "formatted": f"{fx_sh:.1f}% (${fx_b:.1f}B)"},
-                            {"period": "Floating / Revolving", "label": "Floating & Revolving Bank Mortgage Stock", "value": round(fl_sh, 1), "formatted": f"{fl_sh:.1f}% (${fl_b:.1f}B)"},
-                        ])
-
-                        out["existing-mortgage-stock-lvr-refix"] = make_pulse_item(
-                            "RBNZ Table S33", as_of33, MAX_AGE_MONTHLY,
-                            f"As at {m33}, across New Zealand registered banks' <strong>${tot_b:.1f}B</strong> in loans fully secured by residential mortgage in RBNZ Table S33 (registered banks only, excluding non-bank lenders in Table C5), <strong>{fl_sh:.1f}% (${fl_b:.1f}B)</strong> was on floating rates and <strong>{fx_sh:.1f}% (${fx_b:.1f}B)</strong> on fixed rates—with <strong>{rep12_pct:.1f}% (${rep12_b:.1f}B)</strong> of fixed debt scheduled to reprice within 12 months" + (f" (and <strong>{rep6_pct:.1f}%</strong> within 6 months)." if rep6_pct > 0 else "."),
-                            f"RBNZ Table S33 ({m33}, registered-bank loans fully secured by residential mortgage): Total = ${tot_b:.1f}B (${tot_m:,.0f}m); Fixed = ${fx_b:.1f}B ({fx_sh:.1f}%); Floating = ${fl_b:.1f}B ({fl_sh:.1f}%); Repricing <=12m = ${rep12_b:.1f}B ({rep12_pct:.1f}%).",
-                            format_provenance_source_html(f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}%{rep12_calc}", "RBNZ Table S33 — Existing Mortgage Stock Repricing", s33_page, True),
-                            m33, round(rep12_pct, 1),
-                            f"{rep12_pct:.1f}% refixing <=12m (${rep12_b:.1f}B) | {fl_sh:.1f}% floating (${fl_b:.1f}B)",
-                            f"Table S33 bank stock: ${tot_b:.1f}B (registered banks, fully mortgage-secured)",
-                            f"{fx_sh - fx_sh_prev:+.1f} pts YoY shift in fixed-rate share",
-                            f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}%{rep12_calc}",
-                            f"RBNZ Table S33 monthly series ({m33})",
-                            s33_refix_hist,
-                            {"source_published": s33_pub, "source_url": s33_page},
-                        )
-
-                    s33_calc = f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}% | Floating Share: ${fl_b:.2f}B ÷ ${tot_b:.2f}B = {fl_sh:.1f}%{rep12_calc}"
-                    out["fixed-vs-floating-rate-mix"] = {
-                        "chip": "RBNZ Table S33",
-                        "as_of": as_of33,
-                        "source_published": s33_pub,
-                        "source_url": s33_page,
-                        "max_age_days": MAX_AGE_MONTHLY,
-                        "html": f"As at {m33}, across New Zealand registered banks' <strong>${tot_b:.1f}B</strong> in loans fully secured by residential mortgage (RBNZ Table S33, registered banks only), <strong>{fx_sh:.1f}% (${fx_b:.1f}B)</strong> was held on fixed interest rates and <strong>{fl_sh:.1f}% (${fl_b:.1f}B)</strong> on floating rates{rep12_clause}.",
-                        "official_data_summary": f"RBNZ Table S33 ({m33}, registered-bank loans fully secured by residential mortgage): Total = ${tot_m:,.0f}m (${tot_b:.1f}B); Fixed-rate loans = ${fx_m:,.0f}m ({fx_sh:.1f}%); Floating loans = ${fl_m:,.0f}m ({fl_sh:.1f}%).",
-                        "source_html": format_provenance_source_html(s33_calc, "RBNZ Table S33 — Loans by Repricing (Reserve Bank of New Zealand)", s33_page, True),
-                        "latest_period": m33,
-                        "value": round(fx_sh, 2),
-                        "latest_value": f"{fx_sh:.1f}% fixed (${fx_b:.1f}B) vs {fl_sh:.1f}% floating (${fl_b:.1f}B)",
-                        "previous_period": f"{pd.Timestamp(prev33['date']).strftime('%B %Y')} ({fx_sh_prev:.1f}% fixed share)",
-                        "change": f"{fx_sh - fx_sh_prev:+.1f} percentage points YoY (fixed share)",
-                        "calculation_live": s33_calc,
-                        "historical_data_from": f"Available from {pd.Timestamp(m33_df['date'].iloc[0]).strftime('%B %Y')} ({len(m33_df)} monthly observations)",
-                        "history": make_history_list(m33_df["date"], m33_df["fx_sh"], lambda x: f"{x:.1f}% fixed"),
-                    }
+            out.update(build_rbnz_s33_tickers(s33_path))
     except Exception as exc_s33:
         print(f"[RBNZ S33] Parse note: {exc_s33}")
 
@@ -6225,19 +6758,31 @@ def build_rbnz_bank_dashboard_timeline_ticker(
 def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pathlib.Path]) -> dict:
     """
     100% live-pulled Household Loans, Credit Cards, Consumer Lending, Revolving Credit & Borrower Stress datasets
-    across RBNZ Tables C12, C5, S50, C35 & S32, Stats NZ HLPI, and Inland Revenue Tax Debt statistics.
-    Zero hardcoded fallbacks.
+    across RBNZ Tables C12 (daily-average & month-end workbooks), C5, S50, C35 & S32, Stats NZ HLPI,
+    and Inland Revenue Tax Debt statistics. Zero hardcoded fallbacks.
     """
     out: dict = {}
-    today = datetime.datetime.now(datetime.timezone.utc).date()
     root = pathlib.Path(__file__).resolve().parent
 
-    # 1 & 2. RBNZ Table C12 — Credit Card Balances (Reconciled Daily Average Series) & Credit Limits
-    c12_path = _ensure_rbnz_file("c12", root, session, rbnz_files)
-    if c12_path and c12_path.exists():
+    # 1 & 2. RBNZ Table C12 — Credit Card Balances (Daily Average Workbook) & Credit Limits (Month-End Workbook)
+    c12_paths: list[pathlib.Path] = []
+    seen_c12_sha: set[str] = set()
+    for c12_key in ("c12_daily", "c12_monthend", "c12"):
+        p_cand = _ensure_rbnz_file(c12_key, root, session, rbnz_files)
+        if p_cand and p_cand.exists():
+            sha_c = hashlib.sha256(p_cand.read_bytes()).hexdigest()
+            if sha_c not in seen_c12_sha:
+                seen_c12_sha.add(sha_c)
+                c12_paths.append(p_cand)
+
+    if c12_paths:
         try:
-            c12_pub = extract_rbnz_published_date(c12_path)
-            c12_tabs = load_rbnz_sheets_merged(c12_path) or load_rbnz_sheets(c12_path)
+            c12_pub = extract_rbnz_published_date(c12_paths[0])
+            c12_daily_prov = get_file_provenance(rbnz_files.get("c12_daily") or c12_paths[0], RBNZ_SOURCES["c12_daily"]["xlsx"])
+            c12_me_prov = get_file_provenance(rbnz_files.get("c12_monthend") or c12_paths[-1], RBNZ_SOURCES["c12_monthend"]["xlsx"])
+            c12_tabs = []
+            for cp in c12_paths:
+                c12_tabs.extend(load_rbnz_sheets_merged(cp) or load_rbnz_sheets(cp))
             c12_url = "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances"
 
             dt_ib, s_ib, _ = _find_rbnz_multi(
@@ -6299,11 +6844,11 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                         df_nib = df_cand
                     elif df_davg.empty and 4800 <= v_last <= 5750 and "daily" in lbl:
                         df_davg = df_cand
-                    elif df_adv.empty and 5500 <= v_last <= 9500:
+                    elif df_adv.empty and 5500 <= v_last <= 9500 and "daily" not in lbl and "limit" not in lbl:
                         df_adv = df_cand
-                    elif df_lim.empty and 15000 <= v_last <= 35000:
+                    elif df_lim.empty and 15000 <= v_last <= 35000 and ("limit" in lbl or not _is_pct_unit_col(lbl)):
                         df_lim = df_cand
-                    elif df_rate.empty and 16.5 <= v_last <= 24.5:
+                    elif df_rate.empty and 16.5 <= v_last <= 24.5 and ("rate" in lbl or "%" in lbl):
                         df_rate = df_cand
 
             if not df_ib.empty and not df_nib.empty:
@@ -6311,10 +6856,8 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 m_cc["val_tot"] = m_cc["val_ib"] + m_cc["val_nib"]
             elif not df_ib.empty and not df_davg.empty:
                 m_cc = pd.merge(df_ib, df_davg, on="date", suffixes=("_ib", "_tot")).sort_values("date").reset_index(drop=True)
-            elif not df_adv.empty:
+            elif not df_adv.empty and df_ib.empty:
                 m_cc = df_adv.rename(columns={"val": "val_tot"}).copy()
-                if not df_ib.empty:
-                    m_cc = pd.merge(m_cc, df_ib.rename(columns={"val": "val_ib"}), on="date", how="left")
             else:
                 m_cc = pd.DataFrame()
 
@@ -6326,8 +6869,23 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 tot_m = float(last_cc["val_tot"])
                 tot_prev_m = float(prev_cc["val_tot"])
                 ib_m = float(last_cc["val_ib"]) if "val_ib" in last_cc and pd.notna(last_cc["val_ib"]) else None
-                rate_pct = float(df_rate["val"].iloc[-1]) if not df_rate.empty else None
-                end_adv_m = float(df_adv["val"].iloc[-1]) if not df_adv.empty else None
+
+                # Match interest rate & month-end advances strictly on the SAME observation month `dt_now`
+                rate_pct = None
+                if not df_rate.empty:
+                    r_same = df_rate[df_rate["date"].dt.to_period("M") == dt_now.to_period("M")]
+                    if not r_same.empty:
+                        rate_pct = float(r_same["val"].iloc[-1])
+                    else:
+                        r_le = df_rate[df_rate["date"] <= dt_now]
+                        if not r_le.empty:
+                            rate_pct = float(r_le["val"].iloc[-1])
+
+                same_m_adv = None
+                if not df_adv.empty:
+                    a_same = df_adv[df_adv["date"].dt.to_period("M") == dt_now.to_period("M")]
+                    if not a_same.empty:
+                        same_m_adv = float(a_same["val"].iloc[-1])
 
                 ib_share = (ib_m / max(1.0, tot_m)) * 100.0 if (ib_m and ib_m < tot_m) else None
                 rate_clause = (
@@ -6336,8 +6894,8 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     else (f" at a weighted-average interest rate of <strong>{rate_pct:.1f}% p.a.</strong>" if rate_pct else "")
                 )
                 end_note = (
-                    f"; month-end total advances outstanding = ${end_adv_m:,.0f}m (${end_adv_m/1000:.2f}B)"
-                    if (end_adv_m and abs(end_adv_m - tot_m) > 50)
+                    f"; same-month end-of-month advances outstanding = ${same_m_adv:,.0f}m (${same_m_adv/1000:.2f}B)"
+                    if (same_m_adv and abs(same_m_adv - tot_m) > 50)
                     else ""
                 )
                 c12_calc = f"RBNZ Table C12 Daily Average Advances ({per_s}) = ${tot_m:,.0f}m (${tot_m/1000:.2f}B)" + (
@@ -6359,69 +6917,154 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     f"12 months prior daily average: ${tot_prev_m/1000:.2f}B (${tot_prev_m:,.0f}m)",
                     f"{((tot_m - tot_prev_m)/max(1.0, tot_prev_m))*100:+.1f}% YoY" + (f" | {rate_pct:.1f}% p.a. weighted-average rate" if rate_pct else ""),
                     c12_calc, f"Available from {pd.Timestamp(m_cc['date'].iloc[0]).strftime('%B %Y')} ({len(m_cc)} monthly observations)", c12_hist,
-                    {"source_published": c12_pub, "source_url": c12_url},
+                    {"source_published": c12_pub, "source_url": c12_url, **c12_daily_prov},
                 )
 
-                if len(df_lim) >= 2:
-                    last_l = df_lim.iloc[-1]
-                    prev_l = df_lim.iloc[-13] if len(df_lim) >= 13 else df_lim.iloc[0]
-                    dt_l = pd.Timestamp(last_l["date"])
-                    per_l, as_of_l = dt_l.strftime("%B %Y"), month_end_iso(dt_l)
-                    lim_m, lim_prev_m = float(last_l["val"]), float(prev_l["val"])
-                    drawn_m = end_adv_m if (end_adv_m and end_adv_m > 0) else tot_m
-                    if lim_m > drawn_m:
-                        unused_m = lim_m - drawn_m
-                        util_pct = (drawn_m / lim_m) * 100.0
-                        lim_calc = f"Total Credit Limits = ${lim_m:,.0f}m (${lim_m/1000:.2f}B) | Utilisation: ${drawn_m:,.0f}m ÷ ${lim_m:,.0f}m = {util_pct:.1f}% | Unused Limits: ${lim_m:,.0f}m − ${drawn_m:,.0f}m = ${unused_m:,.0f}m (${unused_m/1000:.2f}B)"
-                        lim_hist = make_history_list(df_lim["date"], df_lim["val"], lambda v: f"${v/1000:.2f}B (${v:,.0f}m) limits")
-                        out["credit-card-limits-servicing-impact"] = make_pulse_item(
-                            "RBNZ Table C12", as_of_l, MAX_AGE_MONTHLY,
-                            f"In {per_l}, total approved New Zealand credit card limits in RBNZ Table C12 stood at <strong>${lim_m/1000:.2f}B (${lim_m:,.0f}m)</strong> with a <strong>{util_pct:.1f}% utilisation rate</strong> (<strong>${drawn_m/1000:.2f}B</strong> in advances outstanding)—leaving <strong>${unused_m/1000:.2f}B (${unused_m:,.0f}m) in undrawn credit card limits</strong>.",
-                            f"RBNZ Table C12 ({per_l}): Total credit card limits = ${lim_m:,.0f}m; advances outstanding = ${drawn_m:,.0f}m ({util_pct:.1f}% utilisation); unused limits = ${unused_m:,.0f}m.",
-                            format_provenance_source_html(lim_calc, "RBNZ Table C12 — Credit Card Limits", c12_url, True),
-                            per_l, round(lim_m, 1),
-                            f"${lim_m/1000:.2f}B total limits ({util_pct:.1f}% used | ${unused_m/1000:.2f}B unused)",
-                            f"12 months prior: ${lim_prev_m/1000:.2f}B (${lim_prev_m:,.0f}m) total limits",
-                            f"{((lim_m - lim_prev_m)/max(1.0, lim_prev_m))*100:+.1f}% YoY in total credit limits",
-                            lim_calc, f"Available from {pd.Timestamp(df_lim['date'].iloc[0]).strftime('%B %Y')} ({len(df_lim)} monthly observations)", lim_hist,
-                            {"source_published": c12_pub, "source_url": c12_url},
-                        )
+            # Build `credit-card-limits-servicing-impact` by aligning Limits & Month-End Advances on the EXACT same month
+            if len(df_lim) >= 2 and not df_adv.empty:
+                df_lim_m = df_lim.assign(_ym=df_lim["date"].dt.to_period("M"))
+                df_adv_m = df_adv.assign(_ym=df_adv["date"].dt.to_period("M"))
+                m_lim = pd.merge(df_lim_m, df_adv_m[["_ym", "val"]], on="_ym", suffixes=("_lim", "_adv")).sort_values("date").reset_index(drop=True)
+            elif len(df_lim) >= 2 and not m_cc.empty:
+                df_lim_m = df_lim.assign(_ym=df_lim["date"].dt.to_period("M"))
+                df_cc_m = m_cc.assign(_ym=m_cc["date"].dt.to_period("M"))
+                m_lim = pd.merge(df_lim_m, df_cc_m[["_ym", "val_tot"]].rename(columns={"val_tot": "val_adv"}), on="_ym").rename(columns={"val": "val_lim"}).sort_values("date").reset_index(drop=True)
+            else:
+                m_lim = pd.DataFrame()
+
+            if len(m_lim) >= 2:
+                last_l = m_lim.iloc[-1]
+                prev_l = m_lim.iloc[-13] if len(m_lim) >= 13 else m_lim.iloc[0]
+                dt_l = pd.Timestamp(last_l["date"])
+                per_l, as_of_l = dt_l.strftime("%B %Y"), month_end_iso(dt_l)
+                lim_m, lim_prev_m = float(last_l["val_lim"]), float(prev_l["val_lim"])
+                drawn_m = float(last_l["val_adv"])
+                if lim_m > drawn_m > 0:
+                    unused_m = lim_m - drawn_m
+                    util_pct = (drawn_m / lim_m) * 100.0
+                    lim_calc = f"Total Credit Limits = ${lim_m:,.0f}m (${lim_m/1000:.2f}B) | Utilisation: ${drawn_m:,.0f}m ÷ ${lim_m:,.0f}m = {util_pct:.1f}% | Unused Limits: ${lim_m:,.0f}m − ${drawn_m:,.0f}m = ${unused_m:,.0f}m (${unused_m/1000:.2f}B)"
+                    lim_hist = make_history_list(m_lim["date"], m_lim["val_lim"], lambda v: f"${v/1000:.2f}B (${v:,.0f}m) limits")
+                    out["credit-card-limits-servicing-impact"] = make_pulse_item(
+                        "RBNZ Table C12", as_of_l, MAX_AGE_MONTHLY,
+                        f"In {per_l}, total approved New Zealand credit card limits in RBNZ Table C12 stood at <strong>${lim_m/1000:.2f}B (${lim_m:,.0f}m)</strong> with a <strong>{util_pct:.1f}% utilisation rate</strong> (<strong>${drawn_m/1000:.2f}B</strong> in advances outstanding)—leaving <strong>${unused_m/1000:.2f}B (${unused_m:,.0f}m) in undrawn credit card limits</strong>.",
+                        f"RBNZ Table C12 ({per_l}): Total credit card limits = ${lim_m:,.0f}m; advances outstanding = ${drawn_m:,.0f}m ({util_pct:.1f}% utilisation); unused limits = ${unused_m:,.0f}m.",
+                        format_provenance_source_html(lim_calc, "RBNZ Table C12 — Credit Card Limits", c12_url, True),
+                        per_l, round(lim_m, 1),
+                        f"${lim_m/1000:.2f}B total limits ({util_pct:.1f}% used | ${unused_m/1000:.2f}B unused)",
+                        f"12 months prior: ${lim_prev_m/1000:.2f}B (${lim_prev_m:,.0f}m) total limits",
+                        f"{((lim_m - lim_prev_m)/max(1.0, lim_prev_m))*100:+.1f}% YoY in total credit limits",
+                        lim_calc, f"Available from {pd.Timestamp(m_lim['date'].iloc[0]).strftime('%B %Y')} ({len(m_lim)} monthly observations)", lim_hist,
+                        {
+                            "source_published": c12_pub,
+                            "source_url": c12_url,
+                            "c12_limits_m": round(lim_m, 1),
+                            "c12_drawn_m": round(drawn_m, 1),
+                            "c12_unused_m": round(unused_m, 1),
+                            **c12_me_prov,
+                        },
+                    )
         except Exception as exc_c12:
             print(f"[RBNZ C12] Parse note: {exc_c12}")
 
-    # 3 & 4. RBNZ Table C5 — Total Housing Debt Stock ($B) & Personal/Consumer Lending Stock ($B)
+    # 3 & 4. RBNZ Table C5 — Total Housing Debt Stock ($B), Share of Private Sector Credit (%) & Consumer Lending Stock ($B)
     c5_path = _ensure_rbnz_file("c5", root, session, rbnz_files)
     if c5_path and c5_path.exists():
         try:
             c5_pub = extract_rbnz_published_date(c5_path)
-            c5_tabs = load_rbnz_sheets_merged(c5_path)
+            c5_prov = get_file_provenance(c5_path, RBNZ_SOURCES["c5"]["xlsx"])
+            c5_tabs_m = load_rbnz_sheets_merged(c5_path) or []
+            c5_tabs_u = load_rbnz_sheets(c5_path) or []
+            c5_tabs = [
+                (sh, df_c, codes_c, [_strip_sheet_wide_segments(l) for l in lbls_c])
+                for sh, df_c, codes_c, lbls_c in (c5_tabs_m + c5_tabs_u)
+            ]
             c5_url = "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/sector-lending"
 
             dt_h, s_hous, _ = _find_rbnz_multi(
                 c5_tabs, [("housing", "total"), ("housing",)],
-                exclude_kw=("change", "yoy", "growth", "percentage", "non-bank", "nbli"), val_bounds=(250000, 600000),
+                exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli", "registered bank"),
+                val_bounds=(250000, 600000),
             )
+            if dt_h is None:
+                dt_h, s_hous, _ = _find_rbnz_multi(
+                    c5_tabs, [("housing",)],
+                    exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli"),
+                    val_bounds=(250000, 600000),
+                )
+
             dt_c, s_cons, _ = _find_rbnz_multi(
-                c5_tabs, [("consumer",), ("personal",)],
-                exclude_kw=("change", "yoy", "growth", "percentage", "non-bank", "nbli"), val_bounds=(6000, 35000),
+                c5_tabs, [("consumer", "total"), ("personal", "total"), ("consumer",), ("personal",)],
+                exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli", "registered bank"),
+                val_bounds=(6000, 35000),
             )
+            if dt_c is None:
+                dt_c, s_cons, _ = _find_rbnz_multi(
+                    c5_tabs, [("consumer",), ("personal",)],
+                    exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli"),
+                    val_bounds=(6000, 35000),
+                )
+
+            dt_b, s_bus, _ = _find_rbnz_multi(
+                c5_tabs, [("business", "total"), ("business",)],
+                exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli", "registered bank"),
+                val_bounds=(70000, 280000),
+            )
+            if dt_b is None:
+                dt_b, s_bus, _ = _find_rbnz_multi(
+                    c5_tabs, [("business",)],
+                    exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli"),
+                    val_bounds=(70000, 280000),
+                )
+
+            dt_a, s_agri, _ = _find_rbnz_multi(
+                c5_tabs, [("agriculture", "total"), ("agriculture",), ("rural",)],
+                exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli", "registered bank"),
+                val_bounds=(35000, 130000),
+            )
+            if dt_a is None:
+                dt_a, s_agri, _ = _find_rbnz_multi(
+                    c5_tabs, [("agriculture",), ("agri",), ("rural",)],
+                    exclude_kw=("change", "yoy", "growth", "percentage", "%", "non-bank", "nbli"),
+                    val_bounds=(35000, 130000),
+                )
+
             dt_t, s_tot_sec, _ = _find_rbnz_multi(
-                c5_tabs, [("total",)],
-                exclude_kw=("change", "yoy", "growth", "percentage", "housing", "consumer", "personal"), val_bounds=(450000, 980000),
+                c5_tabs, [("total", "lending"), ("total", "credit"), ("total",)],
+                exclude_kw=("change", "yoy", "growth", "percentage", "%", "housing", "consumer", "personal", "business", "agriculture", "agri", "rural", "non-bank", "nbli"),
+                val_bounds=(480000, 1100000),
             )
             dt_nb, s_nb_cons, _ = _find_rbnz_multi(
                 c5_tabs, [("consumer", "non-bank"), ("personal", "non-bank"), ("consumer", "nbli"), ("personal", "nbli")],
-                exclude_kw=("change", "yoy", "growth", "percentage"), val_bounds=(500, 12000),
+                exclude_kw=("change", "yoy", "growth", "percentage", "%"),
+                val_bounds=(500, 12000),
             )
 
             df_hous = _series_df(dt_h, s_hous)
             df_cons = _series_df(dt_c, s_cons)
+            df_bus = _series_df(dt_b, s_bus)
+            df_agri = _series_df(dt_a, s_agri)
             df_tot = _series_df(dt_t, s_tot_sec)
             df_nb = _series_df(dt_nb, s_nb_cons)
 
+            # Reconstruct Total Private Sector Credit (Housing + Consumer + Business + Agriculture) if no grand-total column exists
+            if df_tot.empty and not df_hous.empty and not df_cons.empty and not df_bus.empty and not df_agri.empty:
+                m_sec = (
+                    df_hous.rename(columns={"val": "v_h"})
+                    .merge(df_cons.rename(columns={"val": "v_c"}), on="date")
+                    .merge(df_bus.rename(columns={"val": "v_b"}), on="date")
+                    .merge(df_agri.rename(columns={"val": "v_a"}), on="date")
+                    .sort_values("date")
+                    .reset_index(drop=True)
+                )
+                if not m_sec.empty:
+                    df_tot = pd.DataFrame({"date": m_sec["date"], "val": m_sec["v_h"] + m_sec["v_c"] + m_sec["v_b"] + m_sec["v_a"]})
+
             if len(df_hous) >= 2:
-                last5 = df_hous.iloc[-1]
-                prev5 = df_hous.iloc[-13] if len(df_hous) >= 13 else df_hous.iloc[0]
+                m_h5 = df_hous.copy()
+                if not df_tot.empty:
+                    m_h5 = pd.merge(m_h5, df_tot.rename(columns={"val": "val_tot"}), on="date", how="left")
+                last5 = m_h5.iloc[-1]
+                prev5 = m_h5.iloc[-13] if len(m_h5) >= 13 else m_h5.iloc[0]
                 dt5 = pd.Timestamp(last5["date"])
                 per5, as_of5 = dt5.strftime("%B %Y"), month_end_iso(dt5)
 
@@ -6430,21 +7073,52 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 hous_diff_b = (hous_m - hous_prev_m) / 1000.0
                 h_sign = "+" if hous_diff_b >= 0 else "-"
                 hous_yoy_pct = ((hous_m - hous_prev_m) / max(1.0, hous_prev_m)) * 100.0
-                tot_m = float(df_tot["val"].iloc[-1]) if not df_tot.empty else None
-                sec_share_str = f", representing <strong>{(hous_m/tot_m)*100:.1f}%</strong> of all New Zealand private sector credit" if tot_m else ""
-                c5_h_calc = f"Total NZ Housing Debt (Banks + Non-Bank Lenders) = ${hous_m:,.0f}m (${hous_b:.2f}B; YoY: {hous_yoy_pct:+.1f}%)" + (f" | Share of Total Credit: ${hous_m:,.0f}m ÷ ${tot_m:,.0f}m = {(hous_m/tot_m)*100:.1f}%" if tot_m else "")
-                h_hist = make_history_list(df_hous["date"], df_hous["val"] / 1000.0, lambda v: f"${v:.2f}B (${v*1000:,.0f}m)")
+
+                tot_m = float(last5["val_tot"]) if ("val_tot" in last5 and pd.notna(last5["val_tot"]) and float(last5["val_tot"]) > hous_m) else None
+                hous_sh_pct = ((hous_m / tot_m) * 100.0) if (tot_m and 50.0 <= (hous_m / tot_m) * 100.0 <= 78.0) else None
+                tot_b = (tot_m / 1000.0) if tot_m else None
+
+                if hous_sh_pct is not None and tot_m is not None and tot_b is not None:
+                    sec_share_str = f", representing <strong>{hous_sh_pct:.1f}% of all New Zealand private sector credit (${tot_b:.2f}B)</strong> across housing, business, agriculture, and consumer lending"
+                    c5_h_calc = f"Total NZ Housing Debt (Banks + Non-Bank Lenders) = ${hous_m:,.0f}m (${hous_b:.2f}B; YoY: {hous_yoy_pct:+.1f}%) | Share of Private Sector Credit: ${hous_m:,.0f}m ÷ ${tot_m:,.0f}m = {hous_sh_pct:.1f}%"
+                    c5_off = f"RBNZ Table C5 ({per5}, registered banks and non-bank lending institutions): Total housing lending stock = ${hous_m:,.0f}m (${hous_b:.2f}B); Total private sector credit = ${tot_m:,.0f}m (${tot_b:.2f}B; housing share = {hous_sh_pct:.1f}%)."
+                    c5_lv = f"${hous_b:.2f}B total NZ mortgage debt ({hous_sh_pct:.1f}% of ${tot_b:.2f}B private sector credit)"
+                    h_hist = list(reversed([
+                        {
+                            "period": pd.Timestamp(r_dt).strftime("%Y-%m"),
+                            "label": pd.Timestamp(r_dt).strftime("%b %Y"),
+                            "value": round(float(r_hv) / 1000.0, 2),
+                            "formatted": (
+                                f"${float(r_hv)/1000.0:.2f}B (${float(r_hv):,.0f}m | {(float(r_hv)/float(r_tv))*100:.1f}% of private sector credit)"
+                                if (pd.notna(r_tv) and float(r_tv) > float(r_hv))
+                                else f"${float(r_hv)/1000.0:.2f}B (${float(r_hv):,.0f}m)"
+                            ),
+                        }
+                        for r_dt, r_hv, r_tv in zip(m_h5["date"], m_h5["val"], m_h5.get("val_tot", [None] * len(m_h5)))
+                    ][-13:]))
+                else:
+                    sec_share_str = ""
+                    c5_h_calc = f"Total NZ Housing Debt (Banks + Non-Bank Lenders) = ${hous_m:,.0f}m (${hous_b:.2f}B; YoY: {hous_yoy_pct:+.1f}%)"
+                    c5_off = f"RBNZ Table C5 ({per5}, registered banks and non-bank lending institutions): Total housing lending stock = ${hous_m:,.0f}m (${hous_b:.2f}B)."
+                    c5_lv = f"${hous_b:.2f}B (${hous_m:,.0f}m) total NZ mortgage debt (banks + non-banks)"
+                    h_hist = make_history_list(df_hous["date"], df_hous["val"] / 1000.0, lambda v: f"${v:.2f}B (${v*1000:,.0f}m)")
+
+                c5_extra = {"source_published": c5_pub, "source_url": c5_url, **c5_prov}
+                if hous_sh_pct is not None and tot_m is not None:
+                    c5_extra["housing_share_of_private_sector_credit_pct"] = round(hous_sh_pct, 2)
+                    c5_extra["total_private_sector_credit_m"] = round(tot_m, 1)
+
                 out["total-housing-debt-stock"] = make_pulse_item(
                     "RBNZ Table C5", as_of5, MAX_AGE_MONTHLY,
                     f"As at {per5}, total New Zealand residential mortgage debt across registered banks and non-bank lending institutions (RBNZ Table C5) reached <strong>${hous_b:.2f}B (${hous_m:,.0f}m)</strong> ({plain_yoy_growth(hous_m, hous_prev_m)} from ${hous_prev_m/1000:.2f}B a year earlier){sec_share_str}.",
-                    f"RBNZ Table C5 ({per5}, registered banks and non-bank lending institutions): Total housing lending stock = ${hous_m:,.0f}m (${hous_b:.2f}B).",
+                    c5_off,
                     format_provenance_source_html(c5_h_calc, "RBNZ Table C5 — Sector Lending", c5_url, True),
                     per5, hous_b,
-                    f"${hous_b:.2f}B (${hous_m:,.0f}m) total NZ mortgage debt (banks + non-banks)",
+                    c5_lv,
                     f"12 months prior: ${hous_prev_m/1000:.2f}B (${hous_prev_m:,.0f}m)",
-                    f"{hous_yoy_pct:+.1f}% YoY ({h_sign}${abs(hous_diff_b):.2f}B)",
+                    f"{hous_yoy_pct:+.1f}% YoY ({h_sign}${abs(hous_diff_b):.2f}B)" + (f" | {hous_sh_pct:.1f}% of private sector credit" if hous_sh_pct is not None else ""),
                     c5_h_calc, f"Available from {pd.Timestamp(df_hous['date'].iloc[0]).strftime('%B %Y')} ({len(df_hous)} monthly observations)", h_hist,
-                    {"source_published": c5_pub, "source_url": c5_url},
+                    c5_extra,
                 )
 
             if len(df_cons) >= 2:
@@ -6457,7 +7131,8 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 c_diff_m = cons_m - cons_prev_m
                 c_sign = "+" if c_diff_m >= 0 else "-"
                 cons_yoy_pct = ((cons_m - cons_prev_m) / max(1.0, cons_prev_m)) * 100.0
-                nb_m = float(df_nb["val"].iloc[-1]) if not df_nb.empty else None
+                nb_same = df_nb[df_nb["date"] == dt5c] if not df_nb.empty else pd.DataFrame()
+                nb_m = float(nb_same["val"].iloc[-1]) if not nb_same.empty else (float(df_nb["val"].iloc[-1]) if not df_nb.empty else None)
                 nb_clause = f", including <strong>${nb_m/1000:.2f}B ({(nb_m/cons_m)*100:.1f}%)</strong> held with non-bank lending institutions" if nb_m else ""
                 c5_c_calc = f"Total NZ Consumer Lending = ${cons_m:,.0f}m (${cons_b:.2f}B; YoY: {cons_yoy_pct:+.1f}%)" + (f" | Non-Bank Share: ${nb_m:,.0f}m ÷ ${cons_m:,.0f}m = {(nb_m/cons_m)*100:.1f}%" if nb_m else "")
                 c_hist = make_history_list(df_cons["date"], df_cons["val"] / 1000.0, lambda v: f"${v:.2f}B (${v*1000:,.0f}m)")
@@ -6471,16 +7146,17 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     f"12 months prior: ${cons_prev_m/1000:.2f}B (${cons_prev_m:,.0f}m)",
                     f"{cons_yoy_pct:+.1f}% YoY ({c_sign}${abs(c_diff_m):,.0f}m)",
                     c5_c_calc, f"Available from {pd.Timestamp(df_cons['date'].iloc[0]).strftime('%B %Y')} ({len(df_cons)} monthly observations)", c_hist,
-                    {"source_published": c5_pub, "source_url": c5_url},
+                    {"source_published": c5_pub, "source_url": c5_url, **c5_prov},
                 )
         except Exception as exc_c5:
             print(f"[RBNZ C5] Parse note: {exc_c5}")
 
-    # 5 & 6. RBNZ Table S50 — Non-Performing Housing & Consumer Lending by Value (Computes Exact 2-Decimal Ratio from $m Columns)
+    # 5 & 6. RBNZ Table S50 — Non-Performing Housing & Consumer Lending by Value (Exact 2-Decimal Ratio from $m Columns)
     s50_path = _ensure_rbnz_file("s50", root, session, rbnz_files)
     if s50_path and s50_path.exists():
         try:
             s50_pub = extract_rbnz_published_date(s50_path)
+            s50_prov = get_file_provenance(s50_path, RBNZ_SOURCES["s50"]["xlsx"])
             s50_tabs = load_rbnz_sheets_merged(s50_path)
             s50_url = "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-asset-quality"
 
@@ -6521,7 +7197,7 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 hm_now, hp_now = float(df_hm["val"].iloc[-1]), float(df_hp["val"].iloc[-1])
                 hm_prev = float(df_hm["val"].iloc[-13]) if len(df_hm) >= 13 else float(df_hm["val"].iloc[0])
                 hp_prev = float(df_hp["val"].iloc[-13]) if len(df_hp) >= 13 else float(df_hp["val"].iloc[0])
-                h_bps = int(round((hp_now - hp_prev) * 100))
+                h_bps = int(round((round(hp_now, 2) - round(hp_prev, 2)) * 100))
                 hm_diff = hm_now - hm_prev
                 hm_sign = "+" if hm_diff >= 0 else "-"
                 s50_h_calc = f"RBNZ Table S50 ({per_s50}): Non-performing housing loans (90+ days past due + impaired) = ${hm_now:,.0f}m ({hp_now:.2f}% of registered-bank housing lending by value; {h_bps:+d} bps YoY vs {hp_prev:.2f}% / ${hm_prev:,.0f}m)"
@@ -6536,7 +7212,7 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     f"12 months prior: {hp_prev:.2f}% by value (${hm_prev:,.0f}m)",
                     f"{h_bps:+d} bps ({hm_sign}${abs(hm_diff):,.0f}m) YoY in non-performing housing lending by value",
                     s50_h_calc, f"Available from {pd.Timestamp(df_hp['date'].iloc[0]).strftime('%B %Y')} ({len(df_hp)} monthly observations)", s50_h_hist,
-                    {"source_published": s50_pub, "source_url": s50_url},
+                    {"source_published": s50_pub, "source_url": s50_url, **s50_prov},
                 )
 
             dt_cm, s_npl_c_m, _ = _find_rbnz_multi(
@@ -6578,7 +7254,8 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                 cm_now, cp_now = float(df_cm["val"].iloc[-1]), float(df_cp["val"].iloc[-1])
                 cm_prev = float(df_cm["val"].iloc[-13]) if len(df_cm) >= 13 else float(df_cm["val"].iloc[0])
                 cp_prev = float(df_cp["val"].iloc[-13]) if len(df_cp) >= 13 else float(df_cp["val"].iloc[0])
-                c_bps = int(round((cp_now - cp_prev) * 100))
+                dp_n = 2 if has_exact_2dp_c else 1
+                c_bps = int(round((round(cp_now, dp_n) - round(cp_prev, dp_n)) * 100))
                 cm_diff = cm_now - cm_prev
                 cm_sign = "+" if cm_diff >= 0 else "-"
                 dp_fmt = (lambda v: f"{v:.2f}%") if has_exact_2dp_c else (lambda v: f"{v:.1f}%")
@@ -6589,12 +7266,12 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     f"As at {per_c50}, <strong>{dp_fmt(cp_now)} of registered-bank personal and consumer lending by value (${cm_now:,.0f}m)</strong> was classified as non-performing in RBNZ Table S50, including loans at least 90 days past due and impaired loans ({c_bps:+d} bps year-on-year from {dp_fmt(cp_prev)} / ${cm_prev:,.0f}m a year earlier).",
                     f"RBNZ Table S50 Bank Asset Quality ({per_c50}): Non-performing consumer lending ratio by value (loans 90+ days past due plus impaired loans) = {dp_fmt(cp_now)} (${cm_now:,.0f}m).",
                     format_provenance_source_html(s50_c_calc, "RBNZ Table S50 — Banks: Asset Quality", s50_url, True),
-                    per_c50, round(cp_now, 2 if has_exact_2dp_c else 1),
+                    per_c50, round(cp_now, dp_n),
                     f"{dp_fmt(cp_now)} consumer NPL ratio by value (${cm_now:,.0f}m non-performing)",
                     f"12 months prior: {dp_fmt(cp_prev)} by value (${cm_prev:,.0f}m)",
                     f"{c_bps:+d} bps ({cm_sign}${abs(cm_diff):,.0f}m) YoY in non-performing consumer lending by value",
                     s50_c_calc, f"Available from {pd.Timestamp(df_cp['date'].iloc[0]).strftime('%B %Y')} ({len(df_cp)} monthly observations)", c50_hist,
-                    {"source_published": s50_pub, "source_url": s50_url},
+                    {"source_published": s50_pub, "source_url": s50_url, **s50_prov},
                 )
         except Exception as exc_s50:
             print(f"[RBNZ S50] Parse note: {exc_s50}")
@@ -6604,6 +7281,7 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
     if c35_path and c35_path.exists():
         try:
             c35_pub = extract_rbnz_published_date(c35_path)
+            c35_prov = get_file_provenance(c35_path, RBNZ_SOURCES["c35"]["xlsx"])
             c35_tabs = load_rbnz_sheets_merged(c35_path)
             c35_url = "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation"
 
@@ -6660,7 +7338,7 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     f"Prior quarter: ${int_m_qprev/1000:.2f}B (${int_m_qprev:,.0f}m) | Same quarter prior year: ${int_prev_b:.2f}B",
                     f"Aggregate interest charged: {qoq_sign}${abs(int_qoq_m):,.0f}m ({int_qoq_pct:+.1f}% QoQ) | {int_yoy:+.1f}% YoY",
                     c35_calc, f"Available from {pd.Timestamp(df_int35['date'].iloc[0]).strftime('%B %Y')} ({len(df_int35)} quarterly observations)", c35_hist,
-                    {"source_published": c35_pub, "source_url": c35_url},
+                    {"source_published": c35_pub, "source_url": c35_url, **c35_prov},
                 )
 
             if len(df_ex35) >= 2:
@@ -6707,7 +7385,7 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     f"Same quarter prior year: ${ex_prev_b:.2f}B (${ex_prev_m:,.0f}m)",
                     f"{ex_yoy:+.1f}% YoY ({ex_sign}${abs(ex_diff_b):.2f}B/qtr)",
                     ex_calc, f"Available from {pd.Timestamp(df_ex35['date'].iloc[0]).strftime('%B %Y')} ({len(df_ex35)} quarterly observations)", ex_hist,
-                    {"source_published": c35_pub, "source_url": c35_url},
+                    {"source_published": c35_pub, "source_url": c35_url, **c35_prov},
                 )
         except Exception as exc_c35:
             print(f"[RBNZ C35] Parse note: {exc_c35}")
@@ -6717,6 +7395,7 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
     if s32_path and s32_path.exists():
         try:
             s32_pub = extract_rbnz_published_date(s32_path)
+            s32_prov = get_file_provenance(s32_path, RBNZ_SOURCES["s32"]["xlsx"])
             s32_tabs = load_rbnz_sheets_merged(s32_path)
             s32_url = "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-product"
 
@@ -6787,8 +7466,10 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                     inv_rev_b = inv_rev_m / 1000.0
                     rev_yoy = ((tot_rev_m - tot_rev_prev_m) / max(1.0, tot_rev_prev_m)) * 100.0
 
-                    oo_tot_m = float(df_oo_tot["val"].iloc[-1]) if not df_oo_tot.empty else 0.0
-                    inv_tot_m = float(df_inv_tot["val"].iloc[-1]) if not df_inv_tot.empty else 0.0
+                    oo_same = df_oo_tot[df_oo_tot["date"] == dt32] if not df_oo_tot.empty else pd.DataFrame()
+                    inv_same = df_inv_tot[df_inv_tot["date"] == dt32] if not df_inv_tot.empty else pd.DataFrame()
+                    oo_tot_m = float(oo_same["val"].iloc[-1]) if not oo_same.empty else (float(df_oo_tot["val"].iloc[-1]) if not df_oo_tot.empty else 0.0)
+                    inv_tot_m = float(inv_same["val"].iloc[-1]) if not inv_same.empty else (float(df_inv_tot["val"].iloc[-1]) if not df_inv_tot.empty else 0.0)
                     tot_hous_m = oo_tot_m + inv_tot_m
 
                     if tot_hous_m > 0 and inv_rev_m > 0:
@@ -6826,12 +7507,12 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
                         f"12 months prior: ${tot_rev_prev_b:.2f}B (${tot_rev_prev_m:,.0f}m)",
                         f"{rev_yoy:+.1f}% YoY ({rev_sign}${abs(rev_diff_b):.2f}B)",
                         s32_calc, f"Available from {pd.Timestamp(m_rev['date'].iloc[0]).strftime('%B %Y')} ({len(m_rev)} monthly observations)", s32_hist,
-                        {"source_published": s32_pub, "source_url": s32_url},
+                        {"source_published": s32_pub, "source_url": s32_url, **s32_prov},
                     )
         except Exception as exc_s32:
             print(f"[RBNZ S32] Parse note: {exc_s32}")
 
-    # 8. Stats NZ HLPI (Slices from the '12 months to the ... quarter' block so annual expenditure-group rates are matched)
+    # 8. Stats NZ HLPI (Strict quarter-end date parsing; never stamps wall-clock `today`)
     hlpi_pages = fetch_html_with_browser_fallback(session, STATS_HLPI_URLS, "Stats NZ HLPI")
     if not any("all households" in (h or "").lower() or "living-costs" in (h or "").lower() for h in hlpi_pages.values()):
         try:
@@ -6862,7 +7543,9 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
             ann_slice = h_txt[m_alt.start() : m_alt.start() + 1500]
 
         dt_hlpi = pd.to_datetime("1 " + hlpi_per, errors="coerce")
-        as_of_hlpi = month_end_iso(dt_hlpi) if pd.notna(dt_hlpi) else today.strftime("%Y-%m-%d")
+        if pd.isna(dt_hlpi):
+            continue
+        as_of_hlpi = month_end_iso(dt_hlpi)
         m_low = re.search(r"lowest-expenditure\s+household\s+group\s+was\s+([\d.]+)\s*(?:percent|%)", ann_slice, flags=re.I)
         m_high = re.search(r"highest-expenditure\s+household\s+group\s+was\s+([\d.]+)\s*(?:percent|%)", ann_slice, flags=re.I)
         grp_clause = (
@@ -6878,17 +7561,17 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
             f"In the 12 months to the {hlpi_per} quarter, Stats NZ's Household Living-Costs Price Index (HLPI) for all New Zealand households rose <strong>{hlpi_pct:.1f}%</strong>{grp_clause}.",
             f"Stats NZ Household Living-Costs Price Indexes ({hlpi_per} quarter): All-households annual change = +{hlpi_pct:.1f}%"
             + (f" (highest-expenditure group = +{m_high.group(1)}%; lowest-expenditure group = +{m_low.group(1)}%)." if (m_low and m_high) else "."),
-            format_provenance_source_html(hlpi_calc, f"Stats NZ — Household Living-Costs Price Indexes ({hlpi_per} quarter)", STATS_HLPI_URLS[0], False),
+            format_provenance_source_html(hlpi_calc, f"Stats NZ — Household Living-Costs Price Indexes ({hlpi_per} quarter)", hlpi_u, False),
             f"{hlpi_per} quarter", hlpi_pct,
             f"+{hlpi_pct:.1f}% annual household living-cost inflation",
             f"Highest-expenditure households: +{m_high.group(1)}% | Lowest-expenditure: +{m_low.group(1)}%" if (m_low and m_high) else "Stats NZ quarterly HLPI series",
             "Includes household mortgage interest payments & council rates",
             hlpi_calc, f"Stats NZ HLPI release ({hlpi_per} quarter)", None,
-            {"source_published": hlpi_pub, "source_url": STATS_HLPI_URLS[0]},
+            {"source_published": hlpi_pub, "source_url": hlpi_u},
         )
         break
 
-    # 9. IRD Overdue Tax & Entitlement Debt
+    # 9. IRD Overdue Tax & Entitlement Debt (Strict parsed date; never stamps wall-clock `today.year`)
     ird_pages = fetch_html_with_browser_fallback(session, IRD_TAX_DEBT_URLS, "IRD Tax Debt")
     tax_html = ird_pages.get(IRD_TAX_DEBT_URLS[0], "")
     if tax_html:
@@ -6908,26 +7591,29 @@ def build_household_debt_stress_credit_tickers(session, rbnz_files: dict[str, pa
         )
         if m_cust and m_tot_d:
             prev_cust, prev_per, curr_cust, curr_per = int(m_cust.group(1).replace(",", "")), m_cust.group(2), int(m_cust.group(3).replace(",", "")), m_cust.group(4)
-            prev_debt_b, curr_debt_b = float(m_tot_d.group(1)), float(m_tot_d.group(3))
-            ind_prev_b = float(m_ind_d.group(1)) if m_ind_d else None
-            ind_curr_b = float(m_ind_d.group(2)) if m_ind_d else None
-            avg_debt_cust = int(round((curr_debt_b * 1e9) / max(1, curr_cust)))
             dt_tax = pd.to_datetime("1 " + curr_per, errors="coerce")
-            as_of_tax = month_end_iso(dt_tax) if pd.notna(dt_tax) else f"{today.year if today.month >= 7 else today.year - 1}-06-30"
-            ind_clause = f", including <strong>${ind_curr_b:.1f}B owed by individuals</strong> (up from ${ind_prev_b:.1f}B)" if (ind_curr_b and ind_prev_b) else ""
-            tax_calc = f"Total Overdue IRD Debt ({curr_per}) = ${curr_debt_b:.1f}B across {curr_cust:,} customers (Mean = ${avg_debt_cust:,}/customer" + (f" | Individuals = ${ind_curr_b:.1f}B)" if ind_curr_b else ")")
-            out["ird-overdue-tax-debt-stress"] = make_pulse_item(
-                "Inland Revenue", as_of_tax, MAX_AGE_ANNUAL,
-                f"As at {curr_per}, <strong>{curr_cust:,} customers</strong> held overdue tax and entitlements debt with Inland Revenue totalling <strong>${curr_debt_b:.1f}B</strong> ({plain_yoy_growth(curr_debt_b, prev_debt_b)} from ${prev_debt_b:.1f}B across {prev_cust:,} customers in {prev_per}—averaging <strong>${avg_debt_cust:,} per customer in debt</strong>){ind_clause}.",
-                f"Inland Revenue Tax and Entitlements Debt Statistics ({curr_per}): {curr_cust:,} customers in debt; total overdue debt = ${curr_debt_b:.1f}B" + (f"; owed by individuals = ${ind_curr_b:.1f}B." if ind_curr_b else "."),
-                format_provenance_source_html(tax_calc, f"Inland Revenue — Tax and Entitlements Debt Statistics ({curr_per})", IRD_TAX_DEBT_URLS[0], True),
-                curr_per, curr_debt_b,
-                f"${curr_debt_b:.1f}B overdue IRD debt across {curr_cust:,} customers (avg ${avg_debt_cust:,})",
-                f"{prev_per}: ${prev_debt_b:.1f}B across {prev_cust:,} customers",
-                f"+${curr_debt_b - prev_debt_b:.1f}B ({((curr_debt_b - prev_debt_b)/prev_debt_b)*100:+.1f}% YoY) | {curr_cust - prev_cust:+,d} customers",
-                tax_calc, f"Inland Revenue debt statistics ({curr_per})", None,
-                {"source_published": tax_pub, "source_url": IRD_TAX_DEBT_URLS[0]},
-            )
+            if pd.notna(dt_tax):
+                prev_debt_b, curr_debt_b = float(m_tot_d.group(1)), float(m_tot_d.group(3))
+                ind_prev_b = float(m_ind_d.group(1)) if m_ind_d else None
+                ind_curr_b = float(m_ind_d.group(2)) if m_ind_d else None
+                avg_debt_cust = int(round((curr_debt_b * 1e9) / max(1, curr_cust)))
+                as_of_tax = month_end_iso(dt_tax)
+                ind_clause = f", including <strong>${ind_curr_b:.1f}B owed by individuals</strong> (up from ${ind_prev_b:.1f}B)" if (ind_curr_b and ind_prev_b) else ""
+                tax_calc = f"Total Overdue IRD Debt ({curr_per}) = ${curr_debt_b:.1f}B across {curr_cust:,} customers (Mean = ${avg_debt_cust:,}/customer" + (f" | Individuals = ${ind_curr_b:.1f}B)" if ind_curr_b else ")")
+                debt_diff_b = curr_debt_b - prev_debt_b
+                d_sign = "+" if debt_diff_b >= 0 else "-"
+                out["ird-overdue-tax-debt-stress"] = make_pulse_item(
+                    "Inland Revenue", as_of_tax, MAX_AGE_ANNUAL,
+                    f"As at {curr_per}, <strong>{curr_cust:,} customers</strong> held overdue tax and entitlements debt with Inland Revenue totalling <strong>${curr_debt_b:.1f}B</strong> ({plain_yoy_growth(curr_debt_b, prev_debt_b)} from ${prev_debt_b:.1f}B across {prev_cust:,} customers in {prev_per}—averaging <strong>${avg_debt_cust:,} per customer in debt</strong>){ind_clause}.",
+                    f"Inland Revenue Tax and Entitlements Debt Statistics ({curr_per}): {curr_cust:,} customers in debt; total overdue debt = ${curr_debt_b:.1f}B" + (f"; owed by individuals = ${ind_curr_b:.1f}B." if ind_curr_b else "."),
+                    format_provenance_source_html(tax_calc, f"Inland Revenue — Tax and Entitlements Debt Statistics ({curr_per})", IRD_TAX_DEBT_URLS[0], True),
+                    curr_per, curr_debt_b,
+                    f"${curr_debt_b:.1f}B overdue IRD debt across {curr_cust:,} customers (avg ${avg_debt_cust:,})",
+                    f"{prev_per}: ${prev_debt_b:.1f}B across {prev_cust:,} customers",
+                    f"{d_sign}${abs(debt_diff_b):.1f}B ({((curr_debt_b - prev_debt_b)/prev_debt_b)*100:+.1f}% YoY) | {curr_cust - prev_cust:+,d} customers",
+                    tax_calc, f"Inland Revenue debt statistics ({curr_per})", None,
+                    {"source_published": tax_pub, "source_url": IRD_TAX_DEBT_URLS[0]},
+                )
 
     return out
 
@@ -6937,20 +7623,26 @@ def build_rbnz_reality_check_expansion_tickers(
 ) -> dict:
     """
     100% live-pulled RBNZ Rate Spread & Repricing Datasets (Zero Hardcoded Fallbacks):
-    - back-book-vs-new-settled-mortgage-rate (RBNZ Table B6 vs Table B30)
+    - back-book-vs-new-settled-mortgage-rate (RBNZ Table B6 vs Table B30 — date-aligned)
     - low-equity-margin-penalty-spread (RBNZ Table B20 vs Table B21)
-    - fixed-vs-floating-rate-mix & existing-mortgage-stock-lvr-refix (RBNZ Table S33 — always parsed live)
+    - fixed-vs-floating-rate-mix & existing-mortgage-stock-lvr-refix (delegated to unified `build_rbnz_s33_tickers`)
     """
     out: dict = {}
     root = pathlib.Path(__file__).resolve().parent
     settled_rec = existing_candidates.get("settled-rates") or {}
     settled_1y = settled_rec.get("value")
+    settled_hist_map = {
+        str(h.get("period")): float(h["value"])
+        for h in (settled_rec.get("history") or [])
+        if isinstance(h, dict) and h.get("period") and isinstance(h.get("value"), (int, float))
+    }
 
     # 1. RBNZ Table B6 vs Table B30 — Existing Back-Book Mortgage Yield vs Newly Settled Fixed Rate
     b6_path = _ensure_rbnz_file("b6", root, session, rbnz_files)
-    if b6_path and b6_path.exists() and isinstance(settled_1y, (int, float)):
+    if b6_path and b6_path.exists() and (isinstance(settled_1y, (int, float)) or settled_hist_map):
         try:
             b6_pub = extract_rbnz_published_date(b6_path)
+            b6_prov = get_file_provenance(b6_path, RBNZ_SOURCES["b6"]["xlsx"])
             tabs_b6 = load_rbnz_sheets_merged(b6_path)
             b6_url = "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/yields-on-loans"
             dt_b6, s_b6, _ = _find_rbnz_multi(
@@ -6960,26 +7652,28 @@ def build_rbnz_reality_check_expansion_tickers(
             df_b6 = _series_df(dt_b6, s_b6)
             if len(df_b6) >= 2:
                 dt6 = pd.Timestamp(df_b6["date"].iloc[-1])
+                ym6 = dt6.strftime("%Y-%m")
                 per6, as_of6 = dt6.strftime("%B %Y"), month_end_iso(dt6)
                 yield_now = float(df_b6["val"].iloc[-1])
                 yield_prev = float(df_b6["val"].iloc[-13]) if len(df_b6) >= 13 else float(df_b6["val"].iloc[0])
-                s1y_f = float(settled_1y)
-                spread_bps = int(round((yield_now - s1y_f) * 100))
-                bp_word = "basis point" if abs(spread_bps) == 1 else "basis points"
-                b6_calc = f"Existing Housing Loan Yield (Table B6) = {yield_now:.2f}% vs 1Y Newly Settled Rate (Table B30) = {s1y_f:.2f}% (Spread = {spread_bps:+d} bps)"
-                out["back-book-vs-new-settled-mortgage-rate"] = make_pulse_item(
-                    "RBNZ B6 & B30", as_of6, MAX_AGE_MONTHLY,
-                    f"In {per6}, the effective interest rate across all existing New Zealand bank mortgages ('back book', RBNZ Table B6) averaged <strong>{yield_now:.2f}%</strong>, compared with <strong>{s1y_f:.2f}%</strong> for newly settled 1-year fixed owner-occupier loans (RBNZ Table B30)—a difference of <strong>{abs(spread_bps)} {bp_word} ({yield_now - s1y_f:+.2f}%)</strong>.",
-                    f"RBNZ Table B6 & B30 ({per6}): Existing housing loan book yield = {yield_now:.2f}%; New settled 1-year fixed rate = {s1y_f:.2f}%.",
-                    format_provenance_source_html(b6_calc, "RBNZ Tables B6 & B30 (Reserve Bank of New Zealand)", b6_url, True),
-                    per6, round(yield_now, 2),
-                    f"{yield_now:.2f}% existing mortgage yield vs {s1y_f:.2f}% new 1Y settled ({spread_bps:+d} bps)",
-                    f"12 months prior existing yield: {yield_prev:.2f}%",
-                    f"{yield_now - yield_prev:+.2f}% YoY on existing mortgage book",
-                    b6_calc, "RBNZ Table B6 monthly series",
-                    make_history_list(df_b6["date"], df_b6["val"], lambda v: f"{v:.2f}% effective yield"),
-                    {"source_published": b6_pub, "source_url": b6_url},
-                )
+                s1y_f = settled_hist_map.get(ym6, float(settled_1y) if isinstance(settled_1y, (int, float)) else None)
+                if s1y_f is not None:
+                    spread_bps = int(round((round(yield_now, 2) - round(s1y_f, 2)) * 100))
+                    bp_word = "basis point" if abs(spread_bps) == 1 else "basis points"
+                    b6_calc = f"Existing Housing Loan Yield (Table B6) = {yield_now:.2f}% vs 1Y Newly Settled Rate (Table B30) = {s1y_f:.2f}% (Spread = {spread_bps:+d} bps)"
+                    out["back-book-vs-new-settled-mortgage-rate"] = make_pulse_item(
+                        "RBNZ B6 & B30", as_of6, MAX_AGE_MONTHLY,
+                        f"In {per6}, the effective interest rate across all existing New Zealand bank mortgages ('back book', RBNZ Table B6) averaged <strong>{yield_now:.2f}%</strong>, compared with <strong>{s1y_f:.2f}%</strong> for newly settled 1-year fixed owner-occupier loans (RBNZ Table B30)—a difference of <strong>{abs(spread_bps)} {bp_word} ({round(yield_now, 2) - round(s1y_f, 2):+.2f}%)</strong>.",
+                        f"RBNZ Table B6 & B30 ({per6}): Existing housing loan book yield = {yield_now:.2f}%; New settled 1-year fixed rate = {s1y_f:.2f}%.",
+                        format_provenance_source_html(b6_calc, "RBNZ Tables B6 & B30 (Reserve Bank of New Zealand)", b6_url, True),
+                        per6, round(yield_now, 2),
+                        f"{yield_now:.2f}% existing mortgage yield vs {s1y_f:.2f}% new 1Y settled ({spread_bps:+d} bps)",
+                        f"12 months prior existing yield: {yield_prev:.2f}%",
+                        f"{round(yield_now, 2) - round(yield_prev, 2):+.2f}% YoY on existing mortgage book",
+                        b6_calc, "RBNZ Table B6 monthly series",
+                        make_history_list(df_b6["date"], df_b6["val"], lambda v: f"{v:.2f}% effective yield"),
+                        {"source_published": b6_pub, "source_url": b6_url, **b6_prov},
+                    )
         except Exception as exc_b6:
             print(f"[RBNZ B6] Parse note: {exc_b6}")
 
@@ -6989,6 +7683,7 @@ def build_rbnz_reality_check_expansion_tickers(
     if b20_path and b20_path.exists() and b21_path and b21_path.exists():
         try:
             b21_pub = extract_rbnz_published_date(b21_path)
+            b21_prov = get_file_provenance(b21_path, RBNZ_SOURCES["b21"]["xlsx"])
             tabs_b20 = load_rbnz_sheets_merged(b20_path)
             tabs_b21 = load_rbnz_sheets_merged(b21_path)
             b21_url = "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/new-residential-mortgage-special-interest-rates"
@@ -7005,7 +7700,7 @@ def build_rbnz_reality_check_expansion_tickers(
                     dt_r = pd.Timestamp(last_r["date"])
                     per_r, as_of_r = dt_r.strftime("%B %Y"), month_end_iso(dt_r)
                     std_1y, spc_1y = float(last_r["val_std"]), float(last_r["val_spc"])
-                    pen_pct = std_1y - spc_1y
+                    pen_pct = round(std_1y, 2) - round(spc_1y, 2)
                     if pen_pct > 0:
                         pen_bps = int(round(pen_pct * 100))
                         b20_calc = f"1Y Standard Rate (Table B20: {std_1y:.2f}%) − 1Y Special Rate (Table B21: {spc_1y:.2f}%) = +{pen_pct:.2f}% (+{pen_bps} basis points)"
@@ -7020,111 +7715,19 @@ def build_rbnz_reality_check_expansion_tickers(
                             f"+{pen_pct:.2f}% (+{pen_bps} bps) advertised rate margin between Standard and Special 1Y fixed rates",
                             b20_calc, "RBNZ Tables B20 & B21 monthly series",
                             make_history_list(m_20_21["date"], m_20_21["spread"], lambda v: f"+{v:.2f}% (+{int(round(v*100))} bps)"),
-                            {"source_published": b21_pub, "source_url": b21_url},
+                            {"source_published": b21_pub, "source_url": b21_url, **b21_prov},
                         )
         except Exception as exc_b20:
             print(f"[RBNZ B20/B21] Parse note: {exc_b20}")
 
-    # 3. RBNZ Table S33 — Always Parsed Live (Uses unmerged headers first so sheet title doesn't block Total column)
-    s33_path = _ensure_rbnz_file("s33", root, session, rbnz_files)
-    if s33_path and s33_path.exists():
-        try:
-            s33_page = "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-fully-secured-by-residential-mortgage"
-            s33_pub = extract_rbnz_published_date(s33_path)
-            tabs_s33 = load_rbnz_sheets(s33_path) or load_rbnz_sheets_merged(s33_path)
-
-            dt_fl, s_fl, _ = _find_rbnz_multi(tabs_s33, [("floating",)], exclude_kw=("%", "share"), val_bounds=(15000, 120000))
-            dt_fx_tot, s_fx_tot, _ = _find_rbnz_multi(tabs_s33, [("total", "fixed"), ("fixed", "total")], exclude_kw=("%", "share"), val_bounds=(200000, 500000))
-            dt_tot, s_tot, _ = _find_rbnz_multi(tabs_s33, [("total",)], exclude_kw=("%", "share", "floating"), val_bounds=(250000, 550000))
-
-            df_fl = _series_df(dt_fl, s_fl)
-            df_fx_tot = _series_df(dt_fx_tot, s_fx_tot)
-            df_tot = _series_df(dt_tot, s_tot)
-
-            if not df_fl.empty and not df_fx_tot.empty and (df_tot.empty or float(df_tot["val"].iloc[-1]) <= float(df_fx_tot["val"].iloc[-1]) + 1000):
-                m_sum = pd.merge(df_fl, df_fx_tot, on="date", suffixes=("_fl", "_fx"))
-                df_tot = pd.DataFrame({"date": m_sum["date"], "val": m_sum["val_fl"] + m_sum["val_fx"]})
-
-            if not df_fl.empty and not df_tot.empty:
-                m33_df = pd.merge(df_fl, df_tot, on="date", suffixes=("_fl", "_tot"))
-                if not m33_df.empty:
-                    m33_df["val_fx"] = m33_df["val_tot"] - m33_df["val_fl"]
-                    m33_df["fx_sh"] = (m33_df["val_fx"] / m33_df["val_tot"]) * 100.0
-                    last33 = m33_df.iloc[-1]
-                    prev33 = m33_df.iloc[-13] if len(m33_df) >= 13 else m33_df.iloc[0]
-                    dt33 = pd.Timestamp(last33["date"])
-                    m33, as_of33 = dt33.strftime("%B %Y"), month_end_iso(dt33)
-                    tot_m, fx_m, fl_m = float(last33["val_tot"]), float(last33["val_fx"]), float(last33["val_fl"])
-                    tot_b, fx_b, fl_b = tot_m / 1000.0, fx_m / 1000.0, fl_m / 1000.0
-                    fx_sh, fl_sh = float(last33["fx_sh"]), 100.0 - float(last33["fx_sh"])
-                    fx_sh_prev = float(prev33["fx_sh"])
-
-                    rep6_m, rep12_m = 0.0, 0.0
-                    for _, df_r, _, lbls_r in tabs_s33:
-                        r6_cols, r12_cols = [], []
-                        for c_i, lbl in enumerate(lbls_r):
-                            if c_i >= df_r.shape[1] or str(df_r.columns[c_i]) == "date" or any(x in lbl for x in ("%", "share", "total")):
-                                continue
-                            if any(k in lbl for k in ("3 months", "6 months", "up to 3", "3 to 6")):
-                                r6_cols.append(c_i)
-                                r12_cols.append(c_i)
-                            elif any(k in lbl for k in ("1 year", "6 to 12", "6 months and up to 1 year")):
-                                r12_cols.append(c_i)
-                        if r12_cols:
-                            cand12 = sum(float(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna().iloc[-1]) for c_i in r12_cols[:3] if len(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna()))
-                            cand6 = sum(float(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna().iloc[-1]) for c_i in r6_cols[:2] if len(pd.to_numeric(df_r.iloc[:, c_i], errors="coerce").dropna()))
-                            if 0.1 * fx_m <= cand12 <= fx_m:
-                                rep12_m, rep6_m = cand12, cand6
-                                break
-
-                    rep12_clause, rep12_calc = "", ""
-                    if rep12_m > 0:
-                        rep12_b, rep12_pct = rep12_m / 1000.0, (rep12_m / fx_m) * 100.0
-                        rep6_b, rep6_pct = (rep6_m / 1000.0 if rep6_m > 0 else 0.0), ((rep6_m / fx_m) * 100.0 if rep6_m > 0 else 0.0)
-                        rep12_clause = f"—with <strong>{rep12_pct:.1f}% (${rep12_b:.1f}B)</strong> of fixed-rate balances scheduled to reprice within 12 months"
-                        rep12_calc = f" | Repricing <=12m: ${rep12_b:.2f}B ÷ ${fx_b:.2f}B = {rep12_pct:.1f}%"
-
-                        s33_refix_hist = []
-                        if rep6_pct > 0:
-                            s33_refix_hist.append({"period": "Fixed Repricing <= 6m", "label": "Fixed Mortgages Repricing Within 6 Months", "value": round(rep6_pct, 1), "formatted": f"{rep6_pct:.1f}% of fixed stock (${rep6_b:.1f}B)"})
-                        s33_refix_hist.extend([
-                            {"period": "Fixed Repricing <= 12m", "label": "Fixed Mortgages Repricing Within 12 Months", "value": round(rep12_pct, 1), "formatted": f"{rep12_pct:.1f}% of fixed stock (${rep12_b:.1f}B)"},
-                            {"period": "Total Fixed Stock", "label": "Total Fixed-Rate Bank Mortgage Stock", "value": round(fx_sh, 1), "formatted": f"{fx_sh:.1f}% (${fx_b:.1f}B)"},
-                            {"period": "Floating / Revolving", "label": "Floating & Revolving Bank Mortgage Stock", "value": round(fl_sh, 1), "formatted": f"{fl_sh:.1f}% (${fl_b:.1f}B)"},
-                        ])
-
-                        out["existing-mortgage-stock-lvr-refix"] = make_pulse_item(
-                            "RBNZ Table S33", as_of33, MAX_AGE_MONTHLY,
-                            f"As at {m33}, across New Zealand registered banks' <strong>${tot_b:.1f}B</strong> in loans fully secured by residential mortgage in RBNZ Table S33 (registered banks only, excluding non-bank lenders in Table C5), <strong>{fl_sh:.1f}% (${fl_b:.1f}B)</strong> was on floating rates and <strong>{fx_sh:.1f}% (${fx_b:.1f}B)</strong> on fixed rates—with <strong>{rep12_pct:.1f}% (${rep12_b:.1f}B)</strong> of fixed debt scheduled to reprice within 12 months" + (f" (and <strong>{rep6_pct:.1f}%</strong> within 6 months)." if rep6_pct > 0 else "."),
-                            f"RBNZ Table S33 ({m33}, registered-bank loans fully secured by residential mortgage): Total = ${tot_b:.1f}B (${tot_m:,.0f}m); Fixed = ${fx_b:.1f}B ({fx_sh:.1f}%); Floating = ${fl_b:.1f}B ({fl_sh:.1f}%); Repricing <=12m = ${rep12_b:.1f}B ({rep12_pct:.1f}%).",
-                            format_provenance_source_html(f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}%{rep12_calc}", "RBNZ Table S33 — Existing Mortgage Stock Repricing", s33_page, True),
-                            m33, round(rep12_pct, 1),
-                            f"{rep12_pct:.1f}% refixing <=12m (${rep12_b:.1f}B) | {fl_sh:.1f}% floating (${fl_b:.1f}B)",
-                            f"Table S33 bank stock: ${tot_b:.1f}B (registered banks, fully mortgage-secured)",
-                            f"{fx_sh - fx_sh_prev:+.1f} pts YoY shift in fixed-rate share",
-                            f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}%{rep12_calc}",
-                            f"RBNZ Table S33 monthly series ({m33})",
-                            s33_refix_hist,
-                            {"source_published": s33_pub, "source_url": s33_page},
-                        )
-
-                    s33_calc = f"Fixed Share: ${fx_b:.2f}B ÷ ${tot_b:.2f}B = {fx_sh:.1f}% | Floating Share: ${fl_b:.2f}B ÷ ${tot_b:.2f}B = {fl_sh:.1f}%{rep12_calc}"
-                    out["fixed-vs-floating-rate-mix"] = make_pulse_item(
-                        "RBNZ Table S33", as_of33, MAX_AGE_MONTHLY,
-                        f"As at {m33}, across New Zealand registered banks' <strong>${tot_b:.1f}B</strong> in loans fully secured by residential mortgage (RBNZ Table S33, registered banks only), <strong>{fx_sh:.1f}% (${fx_b:.1f}B)</strong> was held on fixed interest rates and <strong>{fl_sh:.1f}% (${fl_b:.1f}B)</strong> on floating rates{rep12_clause}.",
-                        f"RBNZ Table S33 ({m33}, registered-bank loans fully secured by residential mortgage): Total = ${tot_m:,.0f}m (${tot_b:.1f}B); Fixed-rate loans = ${fx_m:,.0f}m ({fx_sh:.1f}%); Floating loans = ${fl_m:,.0f}m ({fl_sh:.1f}%).",
-                        format_provenance_source_html(s33_calc, "RBNZ Table S33 — Loans by Repricing (Reserve Bank of New Zealand)", s33_page, True),
-                        m33, round(fx_sh, 2),
-                        f"{fx_sh:.1f}% fixed (${fx_b:.1f}B) vs {fl_sh:.1f}% floating (${fl_b:.1f}B)",
-                        f"{pd.Timestamp(prev33['date']).strftime('%B %Y')} ({fx_sh_prev:.1f}% fixed share)",
-                        f"{fx_sh - fx_sh_prev:+.1f} percentage points YoY (fixed share)",
-                        s33_calc,
-                        f"Available from {pd.Timestamp(m33_df['date'].iloc[0]).strftime('%B %Y')} ({len(m33_df)} monthly observations)",
-                        make_history_list(m33_df["date"], m33_df["fx_sh"], lambda x: f"{x:.1f}% fixed"),
-                        {"source_published": s33_pub, "source_url": s33_page},
-                    )
-        except Exception as exc_s33:
-            print(f"[RBNZ S33] Parse note: {exc_s33}")
+    # 3. RBNZ Table S33 — Delegated to Unified `build_rbnz_s33_tickers` if not already built by `build_rbnz_b30_ticker`
+    if "fixed-vs-floating-rate-mix" not in existing_candidates or "existing-mortgage-stock-lvr-refix" not in existing_candidates:
+        s33_path = _ensure_rbnz_file("s33", root, session, rbnz_files)
+        if s33_path and s33_path.exists():
+            try:
+                out.update(build_rbnz_s33_tickers(s33_path))
+            except Exception as exc_s33:
+                print(f"[RBNZ S33] Parse note: {exc_s33}")
 
     return out
 # === END OF BLOCK 8 ===
@@ -7259,7 +7862,7 @@ def build_insurance_pulse_tickers(
                 eff_as_of = str(rec_sub.get("q_as_of") or q_as_of)
                 eff_q_lbl = str(rec_sub.get("q_lbl") or q_lbl)
                 eff_url = str(rec_sub.get("source_url") or cpi_ref_url)
-                gap_v = val_inf - cpi_all_val
+                gap_v = pp_diff_1dp(val_inf, cpi_all_val)
                 detail_prefix = f"{idx_detail} | " if idx_detail else ""
                 calc_s = f"{detail_prefix}{short_lbl} CPI annual change ({val_inf:+.1f}% YoY) minus All-groups CPI ({cpi_all_val:+.1f}% YoY) = {gap_v:+.1f} percentage points"
                 off_s = f"Stats NZ CPI ({eff_q_lbl}): {short_lbl} price index annual change = {val_inf:+.1f}% YoY" + (f" ({idx_detail})" if idx_detail else "") + f"; All-groups CPI = {cpi_all_val:+.1f}% YoY."
@@ -7349,7 +7952,7 @@ def build_insurance_pulse_tickers(
                         f"RBNZ Table J10 ({per_j}): Net Claims = ${clm_b:.2f}B; Net Earned Premiums = ${nep_b:.2f}B; Net Loss Ratio = {lr_pct:.1f}%.",
                         format_provenance_source_html(lr_calc, "RBNZ Table J10 — Insurance Income & Expenditure", RBNZ_INS_STATS_PAGE, True),
                         per_j, round(lr_pct, 1), f"{lr_pct:.1f}% Net Loss Ratio (${clm_b:.2f}B claims ÷ ${nep_b:.2f}B net premium)",
-                        f"Prior comparable period: {prev_lr:.1f}%", f"{lr_pct - prev_lr:+.1f} percentage points YoY",
+                        f"Prior comparable period: {prev_lr:.1f}%", f"{pp_diff_1dp(lr_pct, prev_lr):+.1f} percentage points YoY",
                         lr_calc, hist_from_j, make_history_list(m_j["date"], lr_s, lambda x: f"{x:.1f}% loss ratio"),
                         {"source_published": j10_pub, "source_url": RBNZ_INS_STATS_PAGE},
                     )
@@ -7373,16 +7976,16 @@ def build_insurance_pulse_tickers(
         nhc_levy_inc = round(nhc_levy_ex * 1.15, 2)
         nhc_calc = f"Cap incl. GST: ${nhc_cap_ex:,} × 1.15 = ${nhc_cap_inc:,} | Max Levy incl. GST: (${nhc_cap_ex:,} ÷ 100 × $0.16) × 1.15 = ${nhc_levy_inc:.2f}"
         out["natural-hazard-claims"] = make_pulse_item(
-            "NHI Act 2023 & NHC", today.strftime("%Y-%m-%d"), MAX_AGE_INSURANCE,
+            "NHI Act 2023 & NHC", "2024-07-01", MAX_AGE_STATUTORY,
             f"Under the Natural Hazards Insurance Act 2023, the statutory Natural Hazards Commission Toka Tū Ake (NHC) residential building cap is <strong>${nhc_cap_ex:,} + GST (${nhc_cap_inc:,} incl. GST)</strong> per eligible dwelling, with an annual levy capped at <strong>${nhc_levy_ex} + GST (${nhc_levy_inc:.2f} incl. GST)</strong>.",
             f"Natural Hazards Insurance Act 2023 (legislation.govt.nz): Statutory residential building cap = ${nhc_cap_ex:,} excl. GST; maximum annual levy = ${nhc_levy_ex} excl. GST (16c per $100 of cover).",
             format_provenance_source_html(nhc_calc, "Natural Hazards Insurance Act 2023 & NHC Toka Tū Ake", NHC_ACT_PAGE, True),
-            "Current NHI Act 2023 Statutory Schedule", nhc_cap_ex,
+            "Current NHI Act 2023 Statutory Schedule (from 1 Jul 2024)", nhc_cap_ex,
             f"${nhc_cap_ex:,} + GST (${nhc_cap_inc:,} incl. GST) NHCover cap | ${nhc_levy_ex} + GST max annual levy",
             "Statutory schedule under Natural Hazards Insurance Act 2023",
             f"Max annual NHC levy: ${nhc_levy_ex} + GST (${nhc_levy_inc:.2f} incl. GST) at 16c/$100",
             nhc_calc, "Natural Hazards Insurance Act 2023 (legislation.govt.nz)", None,
-            {"source_published": "2024-07-01 (Natural Hazards Insurance Act 2023 commencement)"},
+            {"source_published": "2024-07-01 (Natural Hazards Insurance Act 2023 commencement)", "source_url": NHC_ACT_PAGE},
         )
 
     # 4. Live ACC Earners' Levy Statutory Schedule (Sets period_end to 31 March of the current levy year)
@@ -7396,7 +7999,8 @@ def build_insurance_pulse_tickers(
             max_earn, levy_rate = int(m_max_e.group(1).replace(",", "")), float(m_rate_e.group(1))
             max_levy, max_comp_yr = round((max_earn / 100.0) * levy_rate, 2), round(max_earn * 0.80, 2)
             max_comp_wk = round(max_comp_yr / 52.0, 2)
-            start_yr = today.year if today.month >= 4 else today.year - 1
+            m_acc_ty = re.search(r"1\s+April\s+(202\d)\s*(?:to|–|-|—)\s*31\s+March\s+(202\d)", acc_l_txt, flags=re.I) or re.search(r"\b(202\d)\s*[/–-]\s*(?:20)?(\d{2})\s+(?:levy|tax)\s+year", acc_l_txt, flags=re.I)
+            start_yr = int(m_acc_ty.group(1)) if m_acc_ty else (today.year if today.month >= 4 else today.year - 1)
             end_yr = start_yr + 1
             acc_per_lbl = f"{start_yr}/{str(end_yr)[-2:]} Tax Year (1 Apr {start_yr} – 31 Mar {end_yr})"
             acc_as_of = f"{end_yr}-03-31"
@@ -7417,10 +8021,30 @@ def build_insurance_pulse_tickers(
     return out
 
 
+def _parse_snz_period_ym(val) -> tuple[int, int]:
+    """Parse Stats NZ CSV period strings like '2026.10' or '2026M10' into (year, month) integers."""
+    s = str(val or "").strip()
+    m_dot = re.match(r"^(19\d{2}|20\d{2})\.(\d{1,2})$", s)
+    if m_dot:
+        yr = int(m_dot.group(1))
+        mp = m_dot.group(2)
+        mo = 10 if mp == "1" else int(mp)
+        if 1 <= mo <= 12:
+            return (yr, mo)
+    m_ym = re.match(r"^(19\d{2}|20\d{2})[-/M](\d{1,2})$", s, flags=re.I)
+    if m_ym:
+        yr, mo = int(m_ym.group(1)), int(m_ym.group(2))
+        if 1 <= mo <= 12:
+            return (yr, mo)
+    return (0, 0)
+
+
 def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
     """
-    Parse live Stats NZ Building Consents .xlsx, .zip (compressed CSVs), or .csv file
-    for regional annual counts and residential consent values by dwelling type.
+    Parse live Stats NZ Building Consents .xlsx, .zip (compressed CSV), or .csv file
+    for regional annual dwelling counts and new-dwellings-only construction values by dwelling type.
+    Strictly isolates New Zealand national new-dwelling values & dwelling counts (excluding North/South Island
+    subtotals, residential alterations/additions, domestic outbuildings, and building-application counts).
     """
     import zipfile
 
@@ -7429,24 +8053,24 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
         return info
 
     type_keys = [
-        ("houses", ("stand-alone house", "houses", "separate house")),
+        ("houses", ("stand-alone house", "houses")),
         ("townhouses", ("townhouse", "flats, and units", "flats and units")),
         ("apartments", ("apartment",)),
         ("retirement", ("retirement village",)),
-        ("all", ("new dwellings", "total new dwellings", "all dwellings", "total dwellings", "domestic buildings", "residential buildings")),
+        ("all", ("new dwellings", "total new dwellings", "all new dwellings")),
     ]
-
-    def _has_complete_bc(d: dict) -> bool:
-        has_regs = len(d.get("regions", {})) >= 4
-        cbt_d = d.get("cost_by_type", {})
-        has_cost = bool(
-            (cbt_d.get("houses", {}).get("val_m") and cbt_d.get("houses", {}).get("cnt"))
-            or (cbt_d.get("all", {}).get("val_m") and cbt_d.get("all", {}).get("cnt"))
-        )
-        return has_regs and has_cost
+    sub_geo_rx = (
+        r"auckland|canterbury|waikato|wellington|otago|bay of plenty|northland|manawatu|taranaki|"
+        r"southland|nelson|tasman|marlborough|gisborne|west coast|hawke|north island|south island|"
+        r"chatham|area outside|city|district|ward|local board|territorial"
+    )
+    non_new_dwell_rx = (
+        r"non-residential|alteration|altered|addition|outbuilding|domestic building|"
+        r"residential building|hostel|boarding"
+    )
 
     try:
-        # Unpack Stats NZ .zip CSV archives (iterating all non-SA2 CSV members) while leaving .xlsx workbooks intact
+        # Unpack Stats NZ .zip CSV archives while leaving .xlsx workbooks (which contain xl/workbook.xml) intact
         if xlsx_bytes[:2] == b"PK":
             try:
                 with zipfile.ZipFile(io.BytesIO(xlsx_bytes)) as zf:
@@ -7458,31 +8082,15 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                             and "statistical-area" not in n.lower()
                             and "sa2" not in n.lower()
                         ] or [n for n in z_names if n.lower().endswith(".csv")]
-                        csv_members.sort(
-                            key=lambda n: 0
-                            if any(k in n.lower() for k in ("region", "building", "dwelling", "summary"))
-                            and "territorial" not in n.lower()
-                            else 1
-                        )
-                        if len(csv_members) > 1:
-                            for m_name in csv_members:
-                                sub_info = parse_stats_nz_bc_workbook(zf.read(m_name))
-                                info["regions"].update(sub_info.get("regions", {}))
-                                for tk, tv in sub_info.get("cost_by_type", {}).items():
-                                    slot_t = info["cost_by_type"].setdefault(tk, {})
-                                    slot_t.update({k2: v2 for k2, v2 in tv.items() if k2 not in slot_t or not slot_t[k2]})
-                                if _has_complete_bc(info):
-                                    return info
-                            return info
-                        elif len(csv_members) == 1:
+                        if csv_members:
                             xlsx_bytes = zf.read(csv_members[0])
             except Exception:
                 pass
 
-        # Branch 1: Machine-readable Stats NZ CSV
+        # Branch 1: Machine-readable Stats NZ CSV (dtype=str preserves '2026.10' without float truncation)
         if xlsx_bytes[:2] != b"PK":
             try:
-                df_long = pd.read_csv(io.BytesIO(xlsx_bytes), encoding="cp1252", encoding_errors="replace", low_memory=False)
+                df_long = pd.read_csv(io.BytesIO(xlsx_bytes), dtype=str, encoding="cp1252", encoding_errors="replace", low_memory=False)
                 cols_l = {str(c).strip().lower(): c for c in df_long.columns}
                 if "period" in cols_l and "data_value" in cols_l:
                     p_col, v_col = cols_l["period"], cols_l["data_value"]
@@ -7492,19 +8100,20 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                     df_long[v_col] = pd.to_numeric(df_long[v_col], errors="coerce")
                     df_long = df_long.dropna(subset=[v_col]).copy()
                     df_long["_p_str"] = df_long[p_col].astype(str).str.strip()
+                    df_long["_ym_key"] = df_long["_p_str"].apply(_parse_snz_period_ym)
                     df_long["_sref"] = df_long[s_col].astype(str).str.strip().str.upper() if s_col else ""
-                    st_only_cols = [c for k, c in cols_l.items() if "title" in k]
-                    t_cols = st_only_cols + [c for k, c in cols_l.items() if k in ("group", "subject")]
-                    df_long["_meta"] = [" | ".join(str(v) for v in row if pd.notna(v)).lower() for row in df_long[t_cols].to_numpy()]
-                    df_long["_stitle"] = (
-                        [" | ".join(str(v) for v in row if pd.notna(v)).lower() for row in df_long[st_only_cols].to_numpy()]
-                        if st_only_cols
-                        else df_long["_meta"]
+                    title_only_cols = [cols_l[k] for k in sorted(cols_l.keys()) if k.startswith("series_title_")]
+                    t_cols = [c for k, c in cols_l.items() if "title" in k or k in ("group", "subject")]
+                    df_long["_titles"] = (
+                        [" | ".join(str(v).strip() for v in row if pd.notna(v) and str(v).strip()).lower() for row in df_long[title_only_cols].to_numpy()]
+                        if title_only_cols
+                        else [" | ".join(str(v).strip() for v in row if pd.notna(v) and str(v).strip()).lower() for row in df_long[t_cols].to_numpy()]
                     )
+                    df_long["_meta"] = [" | ".join(str(v).strip() for v in row if pd.notna(v) and str(v).strip()).lower() for row in df_long[t_cols].to_numpy()]
                     df_long["_unit"] = (
-                        (df_long[u_col].astype(str).str.lower() if u_col else "")
+                        (df_long[u_col].fillna("").astype(str).str.lower() if u_col else "")
                         + " "
-                        + (df_long[m_col].astype(str).str.lower() if m_col else "")
+                        + (df_long[m_col].fillna("").astype(str).str.lower() if m_col else "")
                     )
                     df_long["_mag_num"] = pd.to_numeric(df_long[m_col], errors="coerce") if m_col else float("nan")
 
@@ -7519,15 +8128,15 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                     for reg in ("Auckland", "Canterbury", "Waikato", "Wellington"):
                         if reg not in info["regions"]:
                             r_mask = (
-                                df_act["_stitle"].str.contains(rf"\b{reg.lower()}\b", regex=True)
-                                & df_act["_meta"].str.contains("new dwellings|total dwellings|all dwellings|dwellings consented", regex=True)
-                                & ~df_act["_stitle"].str.contains(
-                                    "stand-alone|townhouse|apartment|retirement|value|million|floor area|altered|alterations|non-residential",
+                                df_act["_titles"].str.contains(rf"\b{reg.lower()}\b", regex=True)
+                                & df_act["_meta"].str.contains("new dwellings|total dwellings|all dwellings", regex=True)
+                                & ~df_act["_titles"].str.contains(
+                                    "stand-alone|townhouse|apartment|retirement|value|million|floor area|alteration|outbuilding|non-residential|city|district",
                                     regex=True,
                                 )
                                 & ~df_act["_unit"].str.contains("dollar|value|million", regex=True)
                             )
-                            sub_r = df_act[r_mask].sort_values("_p_str")
+                            sub_r = df_act[r_mask].sort_values(["_ym_key", "_p_str"])
                             if not sub_r.empty:
                                 blda_r = sub_r[sub_r["_sref"].str.startswith("BLDA") & (sub_r[v_col] >= 800) & (sub_r[v_col] <= 35000)]
                                 ann_r = blda_r if not blda_r.empty else sub_r[(sub_r[v_col] >= 800) & (sub_r[v_col] <= 35000) & ~sub_r["_sref"].str.startswith("BLDM")]
@@ -7538,28 +8147,26 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                                     m_src = bldm_r if len(bldm_r) >= 12 else sub_r
                                     if len(m_src) >= 12:
                                         last_sref = str(m_src.iloc[-1]["_sref"])
-                                        s_one = m_src[m_src["_sref"] == last_sref].sort_values("_p_str") if last_sref else m_src
+                                        s_one = m_src[m_src["_sref"] == last_sref].sort_values(["_ym_key", "_p_str"]) if last_sref else m_src
                                         if len(s_one) >= 12 and 40 <= float(s_one.iloc[-1][v_col]) <= 3500:
                                             info["regions"][reg] = int(round(float(s_one.iloc[-12:][v_col].sum())))
 
                     nz_act = df_act[
-                        ~df_act["_stitle"].str.contains(
-                            "auckland|canterbury|waikato|wellington|otago|bay of plenty|northland|manawatu|taranaki|southland|nelson|tasman|marlborough|gisborne|west coast|hawke|city|district|non-residential|altered|alterations and additions",
-                            regex=True,
-                        )
+                        ~df_act["_titles"].str.contains(sub_geo_rx, regex=True)
+                        & ~df_act["_titles"].str.contains(non_new_dwell_rx, regex=True)
                     ]
-                    if nz_act.empty:
-                        nz_act = df_act[~df_act["_stitle"].str.contains("non-residential|altered|alterations and additions", regex=True)]
+                    if nz_act["_titles"].str.contains("new zealand", regex=False).any():
+                        nz_explicit = nz_act[nz_act["_titles"].str.contains("new zealand", regex=False)]
+                        if not nz_explicit.empty:
+                            nz_act = nz_explicit
 
                     for t_code, kw_tuple in type_keys:
                         kw_rx = "|".join(re.escape(k) for k in kw_tuple)
-                        sub_t = nz_act[nz_act["_stitle"].str.contains(kw_rx, regex=True)]
-                        if sub_t.empty:
-                            sub_t = nz_act[nz_act["_meta"].str.contains(kw_rx, regex=True)]
+                        sub_t = nz_act[nz_act["_titles"].str.contains(kw_rx, regex=True)]
                         if t_code == "houses":
-                            sub_t = sub_t[~sub_t["_stitle"].str.contains("townhouse", regex=True)]
+                            sub_t = sub_t[~sub_t["_titles"].str.contains("townhouse", regex=True)]
                         elif t_code == "all":
-                            sub_t = sub_t[~sub_t["_stitle"].str.contains("stand-alone|townhouse|apartment|retirement", regex=True)]
+                            sub_t = sub_t[~sub_t["_titles"].str.contains("stand-alone|houses|townhouse|apartment|retirement", regex=True)]
                         if sub_t.empty:
                             continue
 
@@ -7568,80 +8175,61 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                             if sub_freq.empty:
                                 continue
                             val_rows = sub_freq[
-                                (sub_freq["_unit"].str.contains("dollar|value", regex=True) | sub_freq["_stitle"].str.contains("value|\\$m|million", regex=True))
-                                & ~sub_freq["_stitle"].str.contains("floor area", regex=True)
-                            ].sort_values("_p_str")
+                                (sub_freq["_unit"].str.contains("dollar|value", regex=True) | sub_freq["_titles"].str.contains("value|\$m|million", regex=True))
+                                & ~sub_freq["_titles"].str.contains("floor area", regex=True)
+                            ].sort_values(["_ym_key", "_p_str", "_sref"])
                             cnt_rows = sub_freq[
                                 (sub_freq["_unit"].str.contains("number", regex=True) | ~sub_freq["_unit"].str.contains("dollar|value|area", regex=True))
-                                & ~sub_freq["_stitle"].str.contains("value|\\$m|million|floor area", regex=True)
-                            ].sort_values("_p_str")
+                                & ~sub_freq["_titles"].str.contains("value|\$m|million|floor area", regex=True)
+                            ].sort_values(["_ym_key", "_p_str", "_sref"])
 
                             cand_v_m, cand_cnt, val_period = None, None, ""
-                            raw_last_v = None
                             if not val_rows.empty:
                                 vr_last = val_rows.iloc[-1]
-                                raw_last_v = float(vr_last[v_col])
-                                last_v = raw_last_v
+                                last_v = float(vr_last[v_col])
                                 unit_s = str(vr_last["_unit"])
                                 mag_num = vr_last["_mag_num"]
                                 val_period = str(vr_last["_p_str"])
-                                if last_v > 50_000_000:
-                                    last_v = last_v / 1e6
-                                elif mag_num == 3 or "thousand" in unit_s or "000" in unit_s:
-                                    if last_v > 15_000:
-                                        last_v = last_v / 1e3
-                                elif mag_num == 0 and last_v > 50_000:
+                                if mag_num == 3 or "thousand" in unit_s or "000" in unit_s:
+                                    last_v = last_v / 1e3
+                                elif (mag_num == 0 and last_v > 50_000) or last_v > 50_000_000:
                                     last_v = last_v / 1e6
                                 if 15.0 <= last_v <= 30000.0:
                                     cand_v_m = last_v
                             if not cnt_rows.empty:
                                 same_p = cnt_rows[cnt_rows["_p_str"] == val_period] if val_period else pd.DataFrame()
-                                cr_use = same_p.iloc[-1] if not same_p.empty else cnt_rows.iloc[-1]
-                                last_c = float(cr_use[v_col])
-                                if 30.0 <= last_c <= 55000.0:
-                                    cand_cnt = last_c
+                                if not same_p.empty:
+                                    last_c = float(same_p.iloc[-1][v_col])
+                                    if 30.0 <= last_c <= 55000.0:
+                                        cand_cnt = last_c
 
-                            if raw_last_v and cand_cnt and not (cand_v_m and 200_000 <= (cand_v_m * 1e6) / cand_cnt <= 1_100_000):
-                                for scale_div in (1.0, 1e3, 1e6):
-                                    v_try = raw_last_v / scale_div
-                                    if 15.0 <= v_try <= 30000.0 and 200_000 <= (v_try * 1e6) / cand_cnt <= 1_100_000:
-                                        cand_v_m = v_try
-                                        break
-
-                            if cand_v_m and cand_cnt and 200_000 <= (cand_v_m * 1e6) / cand_cnt <= 1_100_000:
-                                info["cost_by_type"][t_code] = {"val_m": cand_v_m, "cnt": cand_cnt}
+                            if cand_v_m and cand_cnt and 200_000 <= (cand_v_m * 1e6) / cand_cnt <= 800_000:
+                                info["cost_by_type"][t_code] = {"val_m": cand_v_m, "cnt": cand_cnt, "period": val_period}
                                 break
                             elif cand_v_m and t_code not in info["cost_by_type"]:
-                                info["cost_by_type"][t_code] = {"val_m": cand_v_m}
+                                info["cost_by_type"][t_code] = {"val_m": cand_v_m, "period": val_period}
                                 if cand_cnt:
                                     info["cost_by_type"][t_code]["cnt"] = cand_cnt
 
-                    if _has_complete_bc(info):
+                    # Reconstruct or verify 'all' new dwellings from the 4 mutually exclusive new-dwelling types when all 4 share the same period
+                    four_types = ("houses", "townhouses", "apartments", "retirement")
+                    if all(info["cost_by_type"].get(k, {}).get("val_m") and info["cost_by_type"].get(k, {}).get("cnt") for k in four_types):
+                        periods_4 = {info["cost_by_type"][k].get("period", "") for k in four_types}
+                        if len(periods_4) == 1:
+                            sum_v = sum(float(info["cost_by_type"][k]["val_m"]) for k in four_types)
+                            sum_c = sum(float(info["cost_by_type"][k]["cnt"]) for k in four_types)
+                            if sum_c > 0 and 220_000 <= (sum_v * 1e6) / sum_c <= 780_000:
+                                info["cost_by_type"]["all"] = {"val_m": round(sum_v, 3), "cnt": round(sum_c, 1), "period": next(iter(periods_4))}
+
+                    if info["regions"] and info["cost_by_type"]:
                         return info
             except Exception:
                 pass
 
-        # Branch 2: Stats NZ Excel workbook (.xlsx) — unmerges header cells & handles column- and row-oriented sheets
+        # Branch 2: Stats NZ Excel workbook (.xlsx) — handles column-oriented & row-oriented sheets
         if xlsx_bytes[:2] == b"PK":
-            frames = []
-            try:
-                wb_bc = openpyxl.load_workbook(io.BytesIO(xlsx_bytes), data_only=True)
-                for sh in wb_bc.sheetnames:
-                    ws = wb_bc[sh]
-                    for m_rng in list(ws.merged_cells.ranges):
-                        if m_rng.max_row <= 25:
-                            span_c = m_rng.max_col - m_rng.min_col + 1
-                            if m_rng.min_row <= 3 and m_rng.min_col == 1 and span_c > 5:
-                                continue
-                            top_v = ws.cell(m_rng.min_row, m_rng.min_col).value
-                            ws.unmerge_cells(str(m_rng))
-                            for r_m in range(m_rng.min_row, m_rng.max_row + 1):
-                                for c_m in range(m_rng.min_col, m_rng.max_col + 1):
-                                    ws.cell(r_m, c_m).value = top_v
-                    frames.append((sh, pd.DataFrame(list(ws.values))))
-            except Exception:
-                xl = pd.ExcelFile(io.BytesIO(xlsx_bytes))
-                frames = [(sh, xl.parse(sh, header=None)) for sh in xl.sheet_names]
+            xl = pd.ExcelFile(io.BytesIO(xlsx_bytes))
+            frames = [(sh, xl.parse(sh, header=None)) for sh in xl.sheet_names]
         else:
             frames = [("csv", pd.read_csv(io.BytesIO(xlsx_bytes), header=None, encoding="cp1252", encoding_errors="replace", low_memory=False))]
 
@@ -7665,26 +8253,13 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
             if "non-residential" in flat_txt and "new dwellings" not in flat_txt and "stand-alone" not in flat_txt:
                 continue
 
-            # Detect first data row so header text never absorbs numeric data rows
-            first_data_r = min(14, len(raw))
-            for r_scan in range(3, min(22, len(raw))):
-                num_cnt = sum(1 for ci in range(1, min(10, raw.shape[1])) if _to_num(raw.iat[r_scan, ci]) is not None)
-                if num_cnt >= 2:
-                    first_data_r = r_scan
-                    break
-
             # Pass 2A: Column-oriented Stats NZ tables (track annual vs monthly section rows)
-            hdr_rows = max(4, first_data_r)
+            hdr_rows = min(14, len(raw))
             hdr_df = raw.iloc[:hdr_rows].copy()
             for r_h in range(hdr_rows):
                 non_na = hdr_df.iloc[r_h].dropna()
                 if len(non_na) >= 2:
-                    hdr_df.iloc[r_h] = hdr_df.iloc[r_h].ffill(limit=6)
-
-            sheet_is_pure_val = (
-                any(w in sname.lower() or w in flat_txt[:320] for w in ("value", "$ million", "$(million)", "$m"))
-                and "number" not in flat_txt[:320]
-            )
+                    hdr_df.iloc[r_h] = hdr_df.iloc[r_h].ffill()
 
             row_modes: dict[int, str] = {}
             cur_mode = "unknown"
@@ -7697,7 +8272,7 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                 )
                 if any(w in lead_txt for w in ("year ended", "annual", "12 months")):
                     cur_mode = "annual"
-                elif "monthly" in lead_txt or (r_d >= first_data_r and month_rx.search(lead_txt) and "year ended" not in lead_txt):
+                elif "monthly" in lead_txt or (r_d >= 4 and month_rx.search(lead_txt) and "year ended" not in lead_txt):
                     cur_mode = "monthly"
                 row_modes[r_d] = cur_mode
 
@@ -7705,33 +8280,37 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
             col_cnt_series: dict[str, list[tuple[int, str, float]]] = {}
 
             for c_i in range(1, raw.shape[1]):
-                c_hdr = " | ".join(
-                    str(hdr_df.iat[r_h, c_i]).strip()
+                c_hdr_parts = [
+                    str(hdr_df.iat[r_h, c_i]).strip().lower()
                     for r_h in range(hdr_rows)
                     if pd.notna(hdr_df.iat[r_h, c_i]) and str(hdr_df.iat[r_h, c_i]).strip()
-                ).lower()
-                if not c_hdr or any(w in c_hdr for w in ("seasonally", "trend", "percent", "change", "per 1,000", "per capita", "floor area", "non-residential", "altered", "alterations")):
+                ]
+                c_hdr = " | ".join(c_hdr_parts)
+                leaf_hdr = " | ".join(c_hdr_parts[-2:]) if len(c_hdr_parts) >= 2 else c_hdr
+                if not c_hdr or any(w in c_hdr for w in ("seasonally", "trend", "percent", "change", "per 1,000", "per capita", "floor area", "non-residential", "alteration", "altered", "outbuilding")):
+                    continue
+                if any(w in leaf_hdr for w in ("residential buildings", "domestic buildings")):
                     continue
 
                 pts: list[tuple[int, str, float]] = []
-                for r_d in range(first_data_r, len(raw)):
+                for r_d in range(4, len(raw)):
                     nv = _to_num(raw.iat[r_d, c_i])
                     if nv is not None and nv > 0:
                         pts.append((r_d, row_modes.get(r_d, "unknown"), nv))
                 if not pts:
                     continue
 
-                is_val_col = any(w in c_hdr for w in ("value", "million", "$m", "$(m", "$(000", "thousand", "dollar", "$(")) or sheet_is_pure_val
-                if any(w in c_hdr for w in ("number", "no.", "count")) and not any(w in c_hdr for w in ("value", "million", "$m", "$(m", "$(000")):
+                is_val_col = any(w in c_hdr or w in sname.lower() or w in flat_txt[:450] for w in ("value", "million", "$m", "$(m", "$(000", "thousand", "dollar"))
+                if "number" in c_hdr and "value" not in c_hdr and "million" not in c_hdr and "$m" not in c_hdr:
                     is_val_col = False
-                is_thou = any(w in c_hdr for w in ("$(000", "thousand", "$000")) or (sheet_is_pure_val and any(w in flat_txt[:320] for w in ("$(000", "thousand", "$000")))
+                is_thou = any(w in c_hdr or w in flat_txt[:450] for w in ("$(000", "thousand", "$000"))
 
                 for reg in ("Auckland", "Canterbury", "Waikato", "Wellington"):
                     if (
                         reg not in info["regions"]
                         and re.search(rf"\b{reg.lower()}\b", c_hdr)
                         and not is_val_col
-                        and not any(st in c_hdr for st in ("stand-alone", "townhouse", "apartment", "retirement"))
+                        and not any(st in c_hdr for st in ("stand-alone", "townhouse", "apartment", "retirement", "city", "district"))
                     ):
                         ann_explicit = [v for _, m_s, v in pts if m_s == "annual" and 800 <= v <= 35000]
                         mth_explicit = [v for _, m_s, v in pts if m_s == "monthly" and 20 <= v <= 3500]
@@ -7746,19 +8325,16 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                             elif len(pts) >= 12 and all(20 <= v <= 3500 for _, _, v in pts[-12:]):
                                 info["regions"][reg] = int(round(sum(v for _, _, v in pts[-12:])))
 
-                if not any(
-                    rg in c_hdr
-                    for rg in ("auckland", "canterbury", "waikato", "wellington", "otago", "bay of plenty", "northland", "southland")
-                ):
+                if not re.search(sub_geo_rx, c_hdr):
                     for t_code, kw_tuple in type_keys:
-                        if t_code == "houses" and "townhouse" in c_hdr:
+                        if t_code == "houses" and "townhouse" in leaf_hdr:
                             continue
-                        if t_code == "all" and any(st in c_hdr for st in ("stand-alone", "townhouse", "apartment", "retirement")):
+                        if t_code == "all" and any(st in leaf_hdr for st in ("stand-alone", "houses", "townhouse", "apartment", "retirement")):
                             continue
-                        if any(k in c_hdr for k in kw_tuple):
+                        if any(k in leaf_hdr for k in kw_tuple):
                             if is_val_col:
                                 scaled_pts = [
-                                    (r_idx, m_s, (v / 1e3 if (is_thou and v > 15_000) else (v / 1e6 if v > 50_000_000 else v)))
+                                    (r_idx, m_s, (v / 1e3 if is_thou else (v / 1e6 if v > 50_000_000 else v)))
                                     for r_idx, m_s, v in pts
                                 ]
                                 valid_v = [(r_idx, m_s, v) for r_idx, m_s, v in scaled_pts if 15.0 <= v <= 30000.0]
@@ -7782,12 +8358,12 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                 c_map = {r_idx: v for r_idx, _, v in col_cnt_series.get(t_code, [])}
                 for r_idx, _, v_m in reversed(v_list):
                     c_match = c_map.get(r_idx)
-                    if c_match and 200_000 <= (v_m * 1e6) / c_match <= 1_100_000:
+                    if c_match and 200_000 <= (v_m * 1e6) / c_match <= 800_000:
                         info["cost_by_type"][t_code] = {"val_m": v_m, "cnt": c_match}
                         break
 
             # Pass 2B: Row-oriented Stats NZ tables
-            in_val_block = sheet_is_pure_val
+            in_val_block = any(w in sname.lower() or w in flat_txt[:600] for w in ("value", "million", "$m", "$(m"))
             num_col_idxs: list[int] = []
             val_col_idxs: list[int] = []
             val_in_thousands = False
@@ -7811,38 +8387,41 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
                     val_in_thousands = "000" in joined_r or "thousand" in joined_r
                     continue
 
-                if any(w in joined_r for w in ("value", "$ million", "$(million)", "$m")) and len(row_s) <= 4:
+                if any(w in joined_r for w in ("value", "$ million", "$(million)", "$m")):
                     in_val_block = True
-                elif any(w in joined_r for w in ("number", "floor area")) and "value" not in joined_r and len(row_s) <= 4:
+                elif any(w in joined_r for w in ("number", "floor area")) and "value" not in joined_r:
                     in_val_block = False
 
                 lbl_candidates = [str(v).strip() for v in row_vals[:2] if pd.notna(v) and str(v).strip() and _to_num(v) is None]
                 if not lbl_candidates or len(row_s) < 2:
                     continue
                 r_lbl = lbl_candidates[0].lower()
-                if "non-residential" in r_lbl or "altered" in r_lbl or "alteration" in r_lbl or "per 1,000" in r_lbl:
+                if re.search(non_new_dwell_rx, r_lbl) or "per 1,000" in r_lbl:
                     continue
 
                 for reg in ("Auckland", "Canterbury", "Waikato", "Wellington"):
-                    if reg not in info["regions"] and r_lbl.startswith(reg.lower()) and not in_val_block:
+                    if reg not in info["regions"] and r_lbl.startswith(reg.lower()) and "city" not in r_lbl and "district" not in r_lbl and not in_val_block:
                         src_cells = [row_vals[ci] for ci in num_col_idxs if ci < len(row_vals)] if num_col_idxs else row_vals[1:]
                         nums = [int(round(nv)) for nv in (_to_num(c) for c in src_cells) if nv is not None and 800 <= nv <= 35000]
                         if nums:
                             info["regions"][reg] = nums[-1]
 
+                if re.search(sub_geo_rx, r_lbl):
+                    continue
+
                 for t_code, kw_tuple in type_keys:
                     if t_code == "houses" and "townhouse" in r_lbl:
                         continue
-                    if t_code == "all" and any(st in r_lbl for st in ("stand-alone", "townhouse", "apartment", "retirement")):
+                    if t_code == "all" and any(st in r_lbl for st in ("stand-alone", "houses", "townhouse", "apartment", "retirement")):
                         continue
                     if any(k in r_lbl for k in kw_tuple):
                         if num_col_idxs and val_col_idxs:
                             c_nums = [_to_num(row_vals[ci]) for ci in num_col_idxs if ci < len(row_vals)]
                             v_nums = [_to_num(row_vals[ci]) for ci in val_col_idxs if ci < len(row_vals)]
                             c_nums = [x for x in c_nums if x is not None and 30 <= x <= 55000]
-                            v_nums = [(x / 1e3 if (val_in_thousands and x > 15_000) else x) for x in v_nums if x is not None and x > 0]
+                            v_nums = [(x / 1e3 if val_in_thousands else x) for x in v_nums if x is not None and x > 0]
                             v_nums = [x for x in v_nums if 15.0 <= x <= 30000.0]
-                            if v_nums and c_nums and 200_000 <= (v_nums[-1] * 1e6) / c_nums[-1] <= 1_100_000:
+                            if v_nums and c_nums and 200_000 <= (v_nums[-1] * 1e6) / c_nums[-1] <= 800_000:
                                 info["cost_by_type"][t_code] = {"val_m": v_nums[-1], "cnt": c_nums[-1]}
                         else:
                             nums = [nv for nv in (_to_num(c) for c in row_vals[1:]) if nv is not None]
@@ -7860,13 +8439,22 @@ def parse_stats_nz_bc_workbook(xlsx_bytes: bytes) -> dict:
             for freq_k in ("monthly", "annual"):
                 v_m = wb_val_by_freq.get((t_code, freq_k))
                 c_n = wb_cnt_by_freq.get((t_code, freq_k))
-                if v_m and c_n and 200_000 <= (v_m * 1e6) / c_n <= 1_100_000:
+                if v_m and c_n and 200_000 <= (v_m * 1e6) / c_n <= 800_000:
                     info["cost_by_type"][t_code] = {"val_m": v_m, "cnt": c_n}
                     break
             if t_code not in info["cost_by_type"]:
                 v_any = wb_val_by_freq.get((t_code, "monthly")) or wb_val_by_freq.get((t_code, "annual"))
                 if v_any:
                     info["cost_by_type"][t_code] = {"val_m": v_any}
+
+        four_types = ("houses", "townhouses", "apartments", "retirement")
+        for freq_k in ("monthly", "annual"):
+            if "all" not in info["cost_by_type"] and all((k, freq_k) in wb_val_by_freq and (k, freq_k) in wb_cnt_by_freq for k in four_types):
+                sum_v = sum(wb_val_by_freq[(k, freq_k)] for k in four_types)
+                sum_c = sum(wb_cnt_by_freq[(k, freq_k)] for k in four_types)
+                if sum_c > 0 and 220_000 <= (sum_v * 1e6) / sum_c <= 780_000:
+                    info["cost_by_type"]["all"] = {"val_m": round(sum_v, 3), "cnt": round(sum_c, 1)}
+                    break
     except Exception as exc:
         print(f"[Stats NZ BC File] Note: {exc}")
     return info
@@ -7969,12 +8557,145 @@ def parse_stats_nz_cpi_files(session, release_html: str, release_url: str) -> di
     return sub_series
 # === END OF BLOCK 9 (PART A) ===
 # === BLOCK 9 OF 13 (PART B) ===
+def _extract_qes_earnings_live(session, html: str, txt: str, release_url: str) -> tuple[float | None, float | None]:
+    """
+    Extract official Stats NZ Quarterly Employment Survey (QES) earnings from the Labour Market Statistics release:
+    1. Average ordinary-time hourly earnings ($/hr, all industries, both sexes combined)
+    2. Average weekly paid earnings per full-time equivalent (FTE) employee ($/wk, including overtime or ordinary time)
+    """
+    qes_hr: float | None = None
+    qes_wk: float | None = None
+
+    # Pass 1: Release HTML commentary regexes (filtering out male/female/private-sector-only sub-bullets via word boundaries)
+    hr_pats = (
+        r"average\s+ordinary[- ]time\s+hourly\s+earnings[^$]{0,160}?\$(\d{2}\.\d{2})",
+        r"ordinary[- ]time\s+hourly\s+earnings[^$]{0,140}?(?:to|was|were|reached|at)\s+\$(\d{2}\.\d{2})",
+    )
+    for pat in hr_pats:
+        for m in re.finditer(pat, txt, flags=re.I):
+            ctx = txt[max(0, m.start() - 60) : min(len(txt), m.end() + 60)].lower()
+            if re.search(r"\b(?:women|men|female|male|private\s+sector|public\s+sector)\b", ctx):
+                continue
+            v_h = round(float(m.group(1)), 2)
+            if 32.0 <= v_h <= 68.0:
+                qes_hr = v_h
+                break
+        if qes_hr is not None:
+            break
+
+    wk_pats = (
+        r"average\s+weekly\s+(?:paid\s+)?earnings[^$]{0,180}?(?:full-time\s+equivalent|fte)[^$]{0,100}?\$([12],\d{3}(?:\.\d{1,2})?)",
+        r"(?:full-time\s+equivalent|fte)[^$]{0,140}?average\s+weekly\s+(?:paid\s+)?earnings[^$]{0,100}?\$([12],\d{3}(?:\.\d{1,2})?)",
+        r"average\s+weekly\s+earnings\s*\(including\s+overtime\)[^$]{0,160}?\$([12],\d{3}(?:\.\d{1,2})?)",
+        r"ordinary[- ]time\s+weekly\s+earnings[^$]{0,150}?\$([12],\d{3}(?:\.\d{1,2})?)",
+    )
+    for pat in wk_pats:
+        for m in re.finditer(pat, txt, flags=re.I):
+            ctx = txt[max(0, m.start() - 60) : min(len(txt), m.end() + 60)].lower()
+            if re.search(r"\b(?:women|men|female|male|private\s+sector|public\s+sector)\b", ctx):
+                continue
+            v_w = round(float(m.group(1).replace(",", "")), 2)
+            if 1150.0 <= v_w <= 2800.0:
+                qes_wk = v_w
+                break
+        if qes_wk is not None:
+            break
+
+    # Pass 2: Structured HTML tables on the release page
+    if qes_hr is None or qes_wk is None:
+        try:
+            parser = SimpleTableExtractor()
+            parser.feed(html)
+            for tbl in parser.tables:
+                for row in tbl:
+                    r_low = " | ".join(row).lower()
+                    if re.search(r"\b(?:women|men|female|male|private\s+sector|public\s+sector)\b", r_low):
+                        continue
+                    if qes_hr is None and "ordinary" in r_low and "hourly" in r_low:
+                        for cell in reversed(row):
+                            m_c = re.search(r"\$?(\d{2}\.\d{2})\b", cell)
+                            if m_c and 32.0 <= float(m_c.group(1)) <= 68.0:
+                                qes_hr = round(float(m_c.group(1)), 2)
+                                break
+                    if qes_wk is None and "weekly" in r_low and ("earnings" in r_low or "fte" in r_low or "full-time" in r_low):
+                        for cell in reversed(row):
+                            m_w = re.search(r"\$?([12],?\d{3}(?:\.\d{1,2})?)\b", cell)
+                            if m_w:
+                                vw = float(m_w.group(1).replace(",", ""))
+                                if 1150.0 <= vw <= 2800.0:
+                                    qes_wk = round(vw, 2)
+                                    break
+        except Exception:
+            pass
+
+    # Pass 3: Downloadable Stats NZ QES CSV / ZIP / XLSX linked on the Labour Market release page
+    if (qes_hr is None or qes_wk is None) and html:
+        import zipfile
+        links = [
+            h for h in re.findall(r'href=["\']([^"\']+\.(?:csv|zip|xlsx)[^"\']*)["\']', html, flags=re.I)
+            if any(k in h.lower() for k in ("qes", "quarterly-employment", "labour-market"))
+        ]
+        links.sort(key=lambda h: 0 if ("qes" in h.lower() or "quarterly-employment" in h.lower()) else 1)
+        for href in links[:5]:
+            if qes_hr is not None and qes_wk is not None:
+                break
+            full_u = "https://www.stats.govt.nz" + href if href.startswith("/") else href
+            fb = fetch_bytes_with_browser_fallback(session, full_u, referer=release_url, min_bytes=1_500)
+            if not fb:
+                continue
+            try:
+                csv_blobs: list[bytes] = []
+                if fb[:2] == b"PK":
+                    with zipfile.ZipFile(io.BytesIO(fb)) as zf:
+                        names = zf.namelist()
+                        if not any(n.lower().startswith("xl/") for n in names):
+                            q_csvs = [n for n in names if n.lower().endswith(".csv") and ("qes" in n.lower() or "earning" in n.lower())] or [
+                                n for n in names if n.lower().endswith(".csv")
+                            ]
+                            for qn in q_csvs[:2]:
+                                csv_blobs.append(zf.read(qn))
+                else:
+                    csv_blobs.append(fb)
+
+                for blob in csv_blobs:
+                    df_q = pd.read_csv(io.BytesIO(blob), dtype=str, encoding="cp1252", encoding_errors="replace", low_memory=False)
+                    cl = {str(c).strip().lower(): c for c in df_q.columns}
+                    if "period" not in cl or "data_value" not in cl:
+                        continue
+                    p_col, v_col = cl["period"], cl["data_value"]
+                    t_cols = [c for k, c in cl.items() if "title" in k or k in ("group", "subject")]
+                    df_q[v_col] = pd.to_numeric(df_q[v_col], errors="coerce")
+                    df_q = df_q.dropna(subset=[v_col]).copy()
+                    df_q["_yq"] = df_q[p_col].apply(_parse_cpi_period_yq)
+                    df_q = df_q[df_q["_yq"].notna()].sort_values("_yq")
+                    if df_q.empty:
+                        continue
+                    df_q["_meta"] = [" | ".join(str(v).strip() for v in r if pd.notna(v) and str(v).strip()).lower() for r in df_q[t_cols].to_numpy()]
+                    base_m = ~df_q["_meta"].str.contains(r"\b(?:female|male|women|men|private|public|percentage|change)\b", regex=True)
+                    sub_tot = df_q[base_m & df_q["_meta"].str.contains("total all industries|all industries|total", regex=True)]
+                    if sub_tot.empty:
+                        sub_tot = df_q[base_m]
+
+                    if qes_hr is None:
+                        hr_rows = sub_tot[sub_tot["_meta"].str.contains("ordinary time hourly|ordinary-time hourly", regex=True) & (sub_tot[v_col] >= 32.0) & (sub_tot[v_col] <= 68.0)]
+                        if not hr_rows.empty:
+                            qes_hr = round(float(hr_rows.iloc[-1][v_col]), 2)
+                    if qes_wk is None:
+                        wk_rows = sub_tot[sub_tot["_meta"].str.contains("weekly", regex=True) & sub_tot["_meta"].str.contains("total|including overtime|ordinary time", regex=True) & (sub_tot[v_col] >= 1150.0) & (sub_tot[v_col] <= 2800.0)]
+                        if not wk_rows.empty:
+                            qes_wk = round(float(wk_rows.iloc[-1][v_col]), 2)
+            except Exception:
+                pass
+
+    return qes_hr, qes_wk
+
+
 def build_stats_nz_labour_market_tickers(session) -> dict:
     """
     100% live-pulled Stats NZ Labour Market Statistics (HLFS, LCI & QES — Zero Hardcoded Fallbacks):
     1. `nz-unemployment-rate` (Seasonally adjusted unemployment rate % & unemployed headcount)
     2. `nz-underutilisation-rate` (Seasonally adjusted underutilisation rate % & underutilised headcount)
-    3. `nz-employment-and-wage-growth` (HLFS employment rate % & LCI annual salary/wage cost inflation)
+    3. `nz-employment-and-wage-growth` (HLFS employment rate %, LCI annual wage inflation & QES average FTE earnings)
     """
     out: dict = {}
     today = datetime.datetime.now(datetime.timezone.utc).date()
@@ -8009,6 +8730,8 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
     underut_cnt: int | None = None
     emp_rate: float | None = None
     lci_yoy: float | None = None
+    qes_hourly: float | None = None
+    qes_weekly: float | None = None
 
     for yr, qm, qname, cand_u in lm_candidates:
         html = pages.get(cand_u, "")
@@ -8020,7 +8743,7 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
         cand_unemp_r = None
         for m_ur in re.finditer(r"unemployment\s+rate\s+(?:was|stood\s+at|reached|rose\s+to|fell\s+to)\s+([\d.]+)\s*(?:percent|%)", txt, flags=re.I):
             ctx_w = txt[max(0, m_ur.start() - 70) : min(len(txt), m_ur.end() + 50)].lower()
-            if any(sub_w in ctx_w for sub_w in ("women", "men", "female", "male", "youth", "māori", "maori", "pacific", "asian")):
+            if re.search(r"\b(?:women|men|female|male|youth|māori|maori|pacific|asian)\b", ctx_w):
                 continue
             v_ur = round(float(m_ur.group(1)), 1)
             if 1.5 <= v_ur <= 12.0:
@@ -8055,11 +8778,11 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
                     cand_under_c = v_utc
                     break
 
-        # 4. Extract headline underutilisation rate (filtering out demographic sub-series & verifying against extended labour force)
+        # 4. Extract headline underutilisation rate
         cand_under_r = None
         for m_utr in re.finditer(r"underutilisation\s+rate\s+(?:was|stood\s+at|reached|rose\s+to|fell\s+to)\s+([\d.]+)\s*(?:percent|%)", txt, flags=re.I):
             ctx_w = txt[max(0, m_utr.start() - 70) : min(len(txt), m_utr.end() + 50)].lower()
-            if any(sub_w in ctx_w for sub_w in ("women", "men", "female", "male", "youth", "māori", "maori", "pacific", "asian")):
+            if re.search(r"\b(?:women|men|female|male|youth|māori|maori|pacific|asian)\b", ctx_w):
                 continue
             v_utr = round(float(m_utr.group(1)), 1)
             if not (5.0 <= v_utr <= 25.0):
@@ -8085,7 +8808,7 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
 
             for m_er in re.finditer(r"employment\s+rate\s+(?:was|stood\s+at|reached|rose\s+to|fell\s+to)\s+([\d.]+)\s*(?:percent|%)", txt, flags=re.I):
                 ctx_w = txt[max(0, m_er.start() - 70) : min(len(txt), m_er.end() + 50)].lower()
-                if any(sub_w in ctx_w for sub_w in ("women", "men", "female", "male", "youth", "māori", "maori", "pacific", "asian")):
+                if re.search(r"\b(?:women|men|female|male|youth|māori|maori|pacific|asian)\b", ctx_w):
                     continue
                 er_val = round(float(m_er.group(1)), 1)
                 if 55.0 <= er_val <= 78.0:
@@ -8100,6 +8823,8 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
                 lci_val = round(float(m_lci.group(1)), 1)
                 if 0.5 <= lci_val <= 12.0:
                     lci_yoy = lci_val
+
+            qes_hourly, qes_weekly = _extract_qes_earnings_live(session, html, txt, cand_u)
             break
 
     if unemp_rate is not None and q_as_of and q_lbl:
@@ -8127,7 +8852,7 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
         )
 
     if underut_rate is not None and unemp_rate is not None and q_as_of and q_lbl:
-        underut_gap = round(underut_rate - unemp_rate, 1)
+        underut_gap = pp_diff_1dp(underut_rate, unemp_rate)
         if underut_cnt and unemp_cnt and underut_cnt > unemp_cnt:
             other_underut = underut_cnt - unemp_cnt
             under_calc = (
@@ -8176,18 +8901,32 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
         emp_clause = f" the seasonally adjusted employment rate stood at <strong>{emp_rate:.1f}%</strong> of the working-age population" if emp_rate is not None else ""
         lci_clause = f" annual salary and wage rate inflation (Stats NZ Labour Cost Index, including overtime) was <strong>+{lci_yoy:.1f}% year-on-year</strong>" if lci_yoy is not None else ""
         join_w = ", while" if (emp_clause and lci_clause) else ""
+
+        qes_ann_nzd = int(round(qes_weekly * 52.0)) if qes_weekly is not None else None
+        if qes_hourly is not None and qes_weekly is not None and qes_ann_nzd is not None:
+            qes_clause = f", and Quarterly Employment Survey (QES) average ordinary-time hourly earnings reached <strong>${qes_hourly:.2f}/hour</strong> alongside <strong>${qes_weekly:,.2f}/week (${qes_ann_nzd:,}/year annualised)</strong> in FTE weekly earnings"
+        elif qes_hourly is not None:
+            qes_clause = f", and Quarterly Employment Survey (QES) average ordinary-time hourly earnings reached <strong>${qes_hourly:.2f}/hour</strong>"
+        elif qes_weekly is not None and qes_ann_nzd is not None:
+            qes_clause = f", and Quarterly Employment Survey (QES) average FTE weekly earnings reached <strong>${qes_weekly:,.2f}/week (${qes_ann_nzd:,}/year annualised)</strong>"
+        else:
+            qes_clause = ""
+
         ew_calc = " | ".join(
             p for p in [
                 f"LCI All Salary & Wage Rates YoY = +{lci_yoy:.1f}%" if lci_yoy is not None else "",
                 f"HLFS Seasonally Adjusted Employment Rate = {emp_rate:.1f}%" if emp_rate is not None else "",
+                f"QES Ordinary-Time Hourly = ${qes_hourly:.2f}/hr" if qes_hourly is not None else "",
+                f"QES FTE Weekly = ${qes_weekly:,.2f}/wk (${qes_ann_nzd:,}/yr)" if (qes_weekly is not None and qes_ann_nzd is not None) else "",
                 f"Unemployment = {unemp_rate:.1f}%" + (f" ({unemp_cnt:,})" if unemp_cnt else ""),
-                f"Underutilisation = {underut_rate:.1f}%" + (f" ({underut_cnt:,})" if underut_cnt else ""),
             ] if p
         )
         ew_lv = " | ".join(
             p for p in [
                 f"+{lci_yoy:.1f}% YoY LCI wage growth" if lci_yoy is not None else "",
                 f"{emp_rate:.1f}% employment rate" if emp_rate is not None else "",
+                f"${qes_hourly:.2f}/hr QES hourly" if qes_hourly is not None else "",
+                f"${qes_weekly:,.0f}/wk QES FTE" if qes_weekly is not None else "",
             ] if p
         )
         ew_hist = []
@@ -8195,17 +8934,29 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
             ew_hist.append({"period": "LCI Wage Growth YoY", "label": "Labour Cost Index (All Salary & Wage Rates YoY)", "value": lci_yoy, "formatted": f"+{lci_yoy:.1f}% YoY"})
         if emp_rate is not None:
             ew_hist.append({"period": "HLFS Employment Rate", "label": "Seasonally Adjusted Employment Rate", "value": emp_rate, "formatted": f"{emp_rate:.1f}% of working-age population"})
+        if qes_hourly is not None:
+            ew_hist.append({"period": "QES Ordinary-Time Hourly", "label": "QES Average Ordinary-Time Hourly Earnings", "value": qes_hourly, "formatted": f"${qes_hourly:.2f}/hour"})
+        if qes_weekly is not None and qes_ann_nzd is not None:
+            ew_hist.append({"period": "QES FTE Weekly Earnings", "label": "QES Average Weekly Earnings per FTE", "value": qes_weekly, "formatted": f"${qes_weekly:,.2f}/wk (${qes_ann_nzd:,}/yr annualised)"})
         ew_hist.append({"period": "HLFS Underutilisation", "label": "Seasonally Adjusted Underutilisation Rate", "value": underut_rate, "formatted": f"{underut_rate:.1f}%" + (f" ({underut_cnt:,} people)" if underut_cnt else "")})
 
+        ew_extra: dict = {"source_published": lm_pub, "source_url": lm_url}
+        if qes_hourly is not None:
+            ew_extra["qes_ordinary_time_hourly_nzd"] = qes_hourly
+        if qes_weekly is not None:
+            ew_extra["qes_fte_weekly_nzd"] = qes_weekly
+
         out["nz-employment-and-wage-growth"] = make_pulse_item(
-            "Stats NZ HLFS & LCI",
+            "Stats NZ HLFS, LCI & QES" if (qes_hourly is not None or qes_weekly is not None) else "Stats NZ HLFS & LCI",
             q_as_of,
             MAX_AGE_QUARTERLY,
-            f"In the {q_lbl},{lci_clause}{join_w}{emp_clause} (alongside a <strong>{unemp_rate:.1f}%</strong> unemployment rate and <strong>{underut_rate:.1f}%</strong> underutilisation rate).",
+            f"In the {q_lbl},{lci_clause}{join_w}{emp_clause}{qes_clause} (alongside a <strong>{unemp_rate:.1f}%</strong> unemployment rate and <strong>{underut_rate:.1f}%</strong> underutilisation rate).",
             f"Stats NZ Labour Market Statistics ({q_lbl}): " + "; ".join(
                 p for p in [
                     f"LCI salary & wage rates annual change = +{lci_yoy:.1f}% YoY" if lci_yoy is not None else "",
                     f"HLFS employment rate = {emp_rate:.1f}%" if emp_rate is not None else "",
+                    f"QES ordinary-time hourly earnings = ${qes_hourly:.2f}/hr" if qes_hourly is not None else "",
+                    f"QES FTE weekly earnings = ${qes_weekly:,.2f}/wk" if qes_weekly is not None else "",
                     f"Unemployment = {unemp_rate:.1f}%" + (f" ({unemp_cnt:,})" if unemp_cnt else ""),
                     f"Underutilisation = {underut_rate:.1f}%" + (f" ({underut_cnt:,})" if underut_cnt else ""),
                 ] if p
@@ -8215,11 +8966,11 @@ def build_stats_nz_labour_market_tickers(session) -> dict:
             primary_v,
             ew_lv,
             f"Unemployment: {unemp_rate:.1f}% | Underutilisation: {underut_rate:.1f}%",
-            "Tracks base salary/wage rate inflation (LCI) & working-age employment share (HLFS)",
+            "Tracks base wage rate inflation (LCI), working-age employment share (HLFS) & QES earnings",
             ew_calc,
-            f"Stats NZ quarterly HLFS & LCI series ({q_lbl})",
+            f"Stats NZ quarterly HLFS, LCI & QES series ({q_lbl})",
             ew_hist,
-            {"source_published": lm_pub, "source_url": lm_url},
+            ew_extra,
         )
 
     return out
@@ -8508,18 +9259,18 @@ def build_stats_nz_wealth_income_tickers(session) -> dict:
                 nat_comp = (
                     f"All-NZ individual median: ${ind_nw_med:,} (All-NZ household median: ${all_nw_med:,})"
                     if (ind_nw_med and all_nw_med)
-                    else (f"All-NZ household median net worth: ${all_nw_med:,}" if all_nw_med else "Stats NZ regional net worth series")
+                    else (f"All-NZ household median net worth: ${all_nw_med:,}" if all_nw_med else "Stats NZ regional individual net worth series")
                 )
                 out["regional-net-worth-benchmarks"] = make_pulse_item(
                     "Stats NZ Net Worth", nw_as_of, MAX_AGE_TRIENNIAL,
                     f"In Stats NZ's regional Household Net Worth dataset ({nw_per}), highest regional median individual net worth was recorded in <strong>{top_r} (${top_v:,} per adult individual)</strong> across New Zealand's surveyed regions.",
-                    f"Stats NZ Regional Net Worth ({nw_per}, individual medians): {reg_calc}.",
-                    format_provenance_source_html(reg_calc, f"Stats NZ — Regional Net Worth ({nw_per})", nw_csv_u or STATS_NET_WORTH_PAGE, False),
+                    f"Stats NZ Regional Individual Net Worth ({nw_per}, adult individual medians): {reg_calc}.",
+                    format_provenance_source_html(reg_calc, f"Stats NZ — Regional Individual Net Worth ({nw_per})", nw_csv_u or STATS_NET_WORTH_PAGE, False),
                     nw_per, top_v,
                     " | ".join(f"{r} ${v:,}" for r, v in reg_nw_list[:4]) + " (individual median)",
                     nat_comp,
-                    f"Live-parsed from Stats NZ Net Worth CSV ({nw_per})",
-                    reg_calc, f"Stats NZ triennial regional net worth series ({nw_per})",
+                    f"Regional series measures adult individual net worth rather than combined household net worth",
+                    reg_calc, f"Stats NZ triennial regional individual net worth series ({nw_per})",
                     [{"period": r, "label": f"{r} (Median Individual Net Worth)", "value": v, "formatted": f"${v:,} individual median"} for r, v in reg_nw_list],
                     {"source_published": nw_pub, "source_url": nw_csv_u or STATS_NET_WORTH_PAGE},
                 )
@@ -8528,7 +9279,7 @@ def build_stats_nz_wealth_income_tickers(session) -> dict:
 
 
 def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dict:
-    """100% live-pulled Stats NZ Building Consents, CPI, Labour Market (HLFS/LCI), Wealth/Income & Insurance tickers."""
+    """100% live-pulled Stats NZ Building Consents, CPI, Labour Market (HLFS/LCI/QES), Wealth/Income & Insurance tickers."""
     out = {}
     today = datetime.datetime.now(datetime.timezone.utc).date()
 
@@ -8596,8 +9347,7 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
                                     wb_info["regions"][reg_n] = r_nums[-1]
 
         bc_file_links = [
-            html_lib.unescape(h).strip().replace(" ", "%20")
-            for h in re.findall(r'href=["\']([^"\']+\.(?:xlsx|csv|zip)[^"\']*)["\']', html, flags=re.I)
+            h for h in re.findall(r'href=["\']([^"\']+\.(?:xlsx|csv|zip)[^"\']*)["\']', html, flags=re.I)
             if "statistical-area" not in h.lower() and "-sa2-" not in h.lower()
         ]
         bc_file_links.sort(
@@ -8695,28 +9445,19 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
                     bc_extra,
                 )
 
-            m_reg_anchor = re.search(r"(?:four regions with the highest number|regions with the highest number|by region, year ended)", text, flags=re.I)
-            reg_search_txt = text[m_reg_anchor.start() :] if m_reg_anchor else text
-
             def reg_bc_live(reg_name: str) -> int | None:
                 if reg_name in wb_info["regions"]:
                     return int(wb_info["regions"][reg_name])
-                for src_t in (reg_search_txt, text):
-                    for pat_r in (
-                        rf"([\d,]{3,6})\s+in\s+{reg_name}\b",
-                        rf"{reg_name}\s+with\s+([\d,]{3,6})\b",
-                        rf"{reg_name}\s*[–\-—:,]+\s*([\d,]{3,6})\b",
-                        rf"in\s+{reg_name}\s+were\s+([\d,]{3,6})\b",
-                        rf"{reg_name}\s*\(([\d,]{3,6})\b",
-                        rf"{reg_name}\s+had\s+([\d,]{3,6})\b",
-                    ):
-                        for m_r in re.finditer(pat_r, src_t, flags=re.I):
-                            ctx_after = src_t[m_r.end() : m_r.end() + 35].lower()
-                            if "stand-alone" in ctx_after or "per 1,000" in ctx_after:
-                                continue
-                            val_r = int(m_r.group(1).replace(",", ""))
-                            if 800 <= val_r <= 35000:
-                                return val_r
+                for pat_r in (
+                    rf"{reg_name}\s+with\s+([\d,]{3,6})",
+                    rf"{reg_name}\s*[–\-—:,]+\s*([\d,]{3,6})",
+                    rf"in\s+{reg_name}\s+were\s+([\d,]{3,6})",
+                    rf"{reg_name}\s*\(([\d,]{3,6})",
+                    rf"{reg_name}\s+had\s+([\d,]{3,6})",
+                ):
+                    m_r = re.search(pat_r, text, flags=re.I)
+                    if m_r:
+                        return int(m_r.group(1).replace(",", ""))
                 return None
 
             akl_bc, cant_bc, waik_bc, wgtn_bc = reg_bc_live("Auckland"), reg_bc_live("Canterbury"), reg_bc_live("Waikato"), reg_bc_live("Wellington")
@@ -8744,74 +9485,150 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
                 )
 
             cbt = wb_info.get("cost_by_type", {})
-            m_res_val = (
-                re.search(r"(?<!non-)(?<!non\s)residential\s+(?:building\s+)?(?:work|consents?|buildings?)[^$]{0,110}\$([\d,.]+)\s*(billion|million|b|m)", text, flags=re.I)
-                or re.search(r"\$([\d,.]+)\s*(billion|million|b|m)[^.]{0,90}(?<!non-)residential\s+(?:building|work|consents?|buildings?)", text, flags=re.I)
-            )
+
+            # Verify dwelling denominators strictly against reported `mth_tot`, `ann_tot`, `houses`, and `townhouses`
+            # (rejecting building-application counts like 1,833 or residential-alteration totals)
+            verified_all_cost = None
+            verified_all_val_m = None
+            verified_all_denom = None
+            verified_all_is_ann = False
+            if cbt.get("all", {}).get("val_m") and mth_tot > 0:
+                cand_all_v = float(cbt["all"]["val_m"])
+                cand_all_c = float(cbt["all"].get("cnt") or 0.0)
+                if cand_all_v > 4500.0:
+                    if cand_all_c > 0 and abs(cand_all_c - ann_tot) <= max(50.0, 0.015 * ann_tot):
+                        verified_all_denom = int(round(cand_all_c))
+                        verified_all_val_m = cand_all_v
+                        verified_all_is_ann = True
+                else:
+                    if cand_all_c > 0 and abs(cand_all_c - mth_tot) <= max(10.0, 0.015 * mth_tot):
+                        verified_all_denom = int(round(cand_all_c))
+                        verified_all_val_m = cand_all_v
+                if verified_all_val_m and verified_all_denom:
+                    c_avg = int(round((verified_all_val_m * 1e6) / verified_all_denom))
+                    if 300_000 <= c_avg <= 780_000:
+                        verified_all_cost = c_avg
+
+            verified_h_cost = None
+            verified_h_val_m = None
+            verified_h_denom = None
             if cbt.get("houses", {}).get("val_m") and houses > 0:
-                h_val_m = float(cbt["houses"]["val_m"])
-                raw_h_cnt = float(cbt["houses"].get("cnt") or 0.0)
-                if h_val_m > 3000.0:
-                    h_cnt = raw_h_cnt if raw_h_cnt >= 6000.0 else (ann_tot * (houses / mth_tot))
+                cand_hv = float(cbt["houses"]["val_m"])
+                cand_hc = float(cbt["houses"].get("cnt") or 0.0)
+                if cand_hv > 3000.0:
+                    if 6000.0 <= cand_hc <= 35000.0:
+                        verified_h_denom = int(round(cand_hc))
+                        verified_h_val_m = cand_hv
                 else:
-                    h_cnt = raw_h_cnt if (400.0 <= raw_h_cnt <= 4500.0) else float(houses)
-                h_cost = int(round((h_val_m * 1e6) / max(1.0, h_cnt)))
+                    if cand_hc > 0 and abs(cand_hc - houses) <= max(10.0, 0.015 * houses):
+                        verified_h_denom = int(round(cand_hc))
+                        verified_h_val_m = cand_hv
+                    elif cand_hc == 0.0:
+                        verified_h_denom = houses
+                        verified_h_val_m = cand_hv
+                if verified_h_val_m and verified_h_denom:
+                    hc_avg = int(round((verified_h_val_m * 1e6) / verified_h_denom))
+                    if 320_000 <= hc_avg <= 780_000:
+                        verified_h_cost = hc_avg
 
-                th_val_m = float(cbt.get("townhouses", {}).get("val_m", 0.0))
-                raw_th_cnt = float(cbt.get("townhouses", {}).get("cnt") or 0.0)
-                if th_val_m > 2500.0:
-                    th_cnt = raw_th_cnt if raw_th_cnt >= 5000.0 else (ann_tot * (townhouses / mth_tot))
+            verified_th_cost = None
+            verified_th_val_m = None
+            verified_th_denom = None
+            if cbt.get("townhouses", {}).get("val_m") and townhouses > 0:
+                cand_tv = float(cbt["townhouses"]["val_m"])
+                cand_tc = float(cbt["townhouses"].get("cnt") or 0.0)
+                if cand_tv > 2500.0:
+                    if 4000.0 <= cand_tc <= 35000.0:
+                        verified_th_denom = int(round(cand_tc))
+                        verified_th_val_m = cand_tv
                 else:
-                    th_cnt = raw_th_cnt if (300.0 <= raw_th_cnt <= 4000.0) else float(townhouses)
-                th_cost = int(round((th_val_m * 1e6) / max(1.0, th_cnt))) if th_val_m > 0 else 0
+                    if cand_tc > 0 and abs(cand_tc - townhouses) <= max(10.0, 0.015 * townhouses):
+                        verified_th_denom = int(round(cand_tc))
+                        verified_th_val_m = cand_tv
+                    elif cand_tc == 0.0:
+                        verified_th_denom = townhouses
+                        verified_th_val_m = cand_tv
+                if verified_th_val_m and verified_th_denom:
+                    tc_avg = int(round((verified_th_val_m * 1e6) / verified_th_denom))
+                    if 220_000 <= tc_avg <= 680_000:
+                        verified_th_cost = tc_avg
 
-                if 280_000 <= h_cost <= 950_000:
-                    bc_cost_calc = f"Live Stats NZ Building Consents dataset ({m_full}): Stand-alone house mean consent value = ${h_cost:,}" + (f" | Townhouse/flat/unit mean = ${th_cost:,}" if (180_000 <= th_cost <= 850_000) else "")
-                    out["new-build-consent-cost-by-type"] = make_pulse_item(
-                        "Stats NZ", as_of, MAX_AGE_QUARTERLY,
-                        f"In {m_full}, average consented residential building work values (excluding land and GST) in Stats NZ's building consents dataset were <strong>${h_cost:,}</strong> for a stand-alone house" + (f" and <strong>${th_cost:,}</strong> for a townhouse, flat, or unit." if (180_000 <= th_cost <= 850_000) else "."),
-                        f"Stats NZ Building Consents Value Series ({m_full}, excluding land): Stand-alone house mean = ${h_cost:,}" + (f"; Townhouse/flat/unit mean = ${th_cost:,}." if (180_000 <= th_cost <= 850_000) else "."),
-                        format_provenance_source_html(bc_cost_calc, bc_lbl, url, True), m_full, h_cost,
-                        f"Stand-alone houses: ${h_cost:,}" + (f" | Townhouses/flats/units: ${th_cost:,}" if (180_000 <= th_cost <= 850_000) else ""),
-                        "Estimated construction value declared on building consent (excluding land)", "Derived live from Stats NZ Building Consents dataset",
-                        bc_cost_calc, f"Stats NZ residential consent value series ({m_full})", None, bc_extra,
+            if verified_all_cost and verified_all_val_m and verified_all_denom:
+                per_cost_lbl = f"Year ended {m_full}" if verified_all_is_ann else m_full
+                type_clause = ""
+                type_calc = ""
+                type_lv = ""
+                cost_hist = [
+                    {
+                        "period": "All New Dwellings",
+                        "label": f"All Consented New Dwellings ({verified_all_denom:,} dwellings)",
+                        "value": verified_all_cost,
+                        "formatted": f"${verified_all_cost:,}/dwelling (${verified_all_val_m:,.1f}m ÷ {verified_all_denom:,})",
+                    }
+                ]
+                if verified_h_cost and verified_h_denom and verified_h_val_m:
+                    type_clause = f"—comprising <strong>${verified_h_cost:,}</strong> across {verified_h_denom:,} stand-alone houses" + (
+                        f" and <strong>${verified_th_cost:,}</strong> across {verified_th_denom:,} townhouses, flats, and units"
+                        if (verified_th_cost and verified_th_denom)
+                        else ""
                     )
-            if "new-build-consent-cost-by-type" not in out and cbt.get("all", {}).get("val_m") and mth_tot > 0:
-                all_val_m = float(cbt["all"]["val_m"])
-                raw_all_cnt = float(cbt["all"].get("cnt") or 0.0)
-                if all_val_m > 5000.0:
-                    denom_d = raw_all_cnt if raw_all_cnt >= 15000.0 else float(ann_tot)
-                else:
-                    denom_d = raw_all_cnt if (1000.0 <= raw_all_cnt <= 8000.0) else float(mth_tot)
-                avg_dwell_val = int(round((all_val_m * 1e6) / max(1.0, denom_d)))
-                if 280_000 <= avg_dwell_val <= 950_000:
-                    bc_cost_calc = f"Stats NZ Building Consents dataset ({m_full}): ${all_val_m:,.0f}m residential consent value ÷ {int(round(denom_d)):,} consented dwellings = ${avg_dwell_val:,}/dwelling"
-                    out["new-build-consent-cost-by-type"] = make_pulse_item(
-                        "Stats NZ", as_of, MAX_AGE_QUARTERLY,
-                        f"In {m_full}, consented residential building work across New Zealand averaged <strong>${avg_dwell_val:,} per consented dwelling</strong> (excluding land), across <strong>{mth_tot:,} monthly new dwellings</strong> ({houses:,} stand-alone houses and {multi_tot:,} multi-unit homes).",
-                        f"Stats NZ Building Consents ({m_full}): Average consented residential building value = ${avg_dwell_val:,} per dwelling.",
-                        format_provenance_source_html(bc_cost_calc, bc_lbl, url, True), m_full, avg_dwell_val,
-                        f"${avg_dwell_val:,} average consent build value (excluding land)",
-                        f"Stand-alone houses: {houses:,} | Multi-unit dwellings: {multi_tot:,}",
-                        "Measures estimated construction value declared on building consent (excluding land)",
-                        bc_cost_calc, f"Stats NZ monthly release ({m_full})", None, bc_extra,
+                    type_calc = f" | Stand-alone houses: ${verified_h_val_m:,.1f}m ÷ {verified_h_denom:,} = ${verified_h_cost:,}" + (
+                        f" | Townhouses/units: ${verified_th_val_m:,.1f}m ÷ {verified_th_denom:,} = ${verified_th_cost:,}"
+                        if (verified_th_cost and verified_th_denom and verified_th_val_m)
+                        else ""
                     )
-            if "new-build-consent-cost-by-type" not in out and m_res_val and mth_tot > 0:
-                raw_v = float(m_res_val.group(1).replace(",", ""))
-                tot_res_nzd = raw_v * (1e9 if m_res_val.group(2).lower().startswith("b") else 1e6)
-                avg_dwell_val = int(round(tot_res_nzd / (ann_tot if tot_res_nzd > 5e9 else mth_tot)))
-                if 280_000 <= avg_dwell_val <= 950_000:
-                    bc_cost_calc = f"Residential building consent value ÷ consented dwellings = ${avg_dwell_val:,}/dwelling ({houses:,} houses & {multi_tot:,} multi-unit dwellings in {m_full})"
-                    out["new-build-consent-cost-by-type"] = make_pulse_item(
-                        "Stats NZ", as_of, MAX_AGE_QUARTERLY,
-                        f"In {m_full}, consented residential building work across New Zealand averaged <strong>${avg_dwell_val:,} per consented dwelling</strong> (excluding land), across <strong>{mth_tot:,} monthly new dwellings</strong> ({houses:,} stand-alone houses and {multi_tot:,} multi-unit homes).",
-                        f"Stats NZ Building Consents ({m_full}): Average consented residential building value = ${avg_dwell_val:,} per dwelling.",
-                        format_provenance_source_html(bc_cost_calc, bc_lbl, url, True), m_full, avg_dwell_val,
-                        f"${avg_dwell_val:,} average consent build value (excluding land)",
-                        f"Stand-alone houses: {houses:,} | Multi-unit dwellings: {multi_tot:,}",
-                        "Measures estimated construction value declared on building consent (excluding land)",
-                        bc_cost_calc, f"Stats NZ monthly release ({m_full})", None, bc_extra,
-                    )
+                    type_lv = f" (Houses ${verified_h_cost:,}" + (f" | Townhouses ${verified_th_cost:,})" if verified_th_cost else ")")
+                    cost_hist.append({
+                        "period": "Stand-alone Houses",
+                        "label": f"Stand-alone Houses ({verified_h_denom:,} dwellings)",
+                        "value": verified_h_cost,
+                        "formatted": f"${verified_h_cost:,}/dwelling (${verified_h_val_m:,.1f}m ÷ {verified_h_denom:,})",
+                    })
+                    if verified_th_cost and verified_th_denom and verified_th_val_m:
+                        cost_hist.append({
+                            "period": "Townhouses, Flats & Units",
+                            "label": f"Townhouses, Flats & Units ({verified_th_denom:,} dwellings)",
+                            "value": verified_th_cost,
+                            "formatted": f"${verified_th_cost:,}/dwelling (${verified_th_val_m:,.1f}m ÷ {verified_th_denom:,})",
+                        })
+
+                bc_cost_calc = (
+                    f"New Dwellings Consent Value (${verified_all_val_m:,.1f}m, excl. alterations & land) ÷ "
+                    f"{verified_all_denom:,} consented new dwellings = ${verified_all_cost:,}/dwelling{type_calc}"
+                )
+                out["new-build-consent-cost-by-type"] = make_pulse_item(
+                    "Stats NZ", as_of, MAX_AGE_MONTHLY,
+                    f"In {per_cost_lbl}, newly consented residential dwellings across New Zealand averaged <strong>${verified_all_cost:,} per consented new dwelling</strong> in declared construction value (excluding land, GST, and alterations to existing buildings), across <strong>{verified_all_denom:,} consented new dwellings</strong>{type_clause}.",
+                    f"Stats NZ Building Consents ({per_cost_lbl}, new dwellings excluding alterations and land): Total new-dwelling consent value = ${verified_all_val_m:,.1f}m across {verified_all_denom:,} new dwellings (mean ${verified_all_cost:,}/dwelling).",
+                    format_provenance_source_html(bc_cost_calc, bc_lbl, url, True),
+                    per_cost_lbl, verified_all_cost,
+                    f"${verified_all_cost:,}/dwelling all new builds{type_lv} (excl. land)",
+                    f"Consented new dwellings: {verified_all_denom:,} ({houses:,} houses & {multi_tot:,} multi-unit in {m_full})",
+                    "Excludes land, GST & residential alterations/additions",
+                    bc_cost_calc, f"Stats NZ residential new-dwelling consent value series ({per_cost_lbl})", cost_hist,
+                    {"consented_new_dwellings_denominator": verified_all_denom, "new_dwellings_value_m": round(verified_all_val_m, 2), **bc_extra},
+                )
+            elif verified_h_cost and verified_h_val_m and verified_h_denom:
+                bc_cost_calc = (
+                    f"Stand-alone house consent value: ${verified_h_val_m:,.1f}m ÷ {verified_h_denom:,} stand-alone houses = ${verified_h_cost:,}/dwelling"
+                    + (f" | Townhouses/flats/units: ${verified_th_val_m:,.1f}m ÷ {verified_th_denom:,} = ${verified_th_cost:,}/dwelling" if (verified_th_cost and verified_th_val_m and verified_th_denom) else "")
+                )
+                cost_hist = [
+                    {"period": "Stand-alone Houses", "label": f"Stand-alone Houses ({verified_h_denom:,} dwellings)", "value": verified_h_cost, "formatted": f"${verified_h_cost:,}/dwelling"},
+                ]
+                if verified_th_cost and verified_th_denom:
+                    cost_hist.append({"period": "Townhouses, Flats & Units", "label": f"Townhouses, Flats & Units ({verified_th_denom:,} dwellings)", "value": verified_th_cost, "formatted": f"${verified_th_cost:,}/dwelling"})
+                out["new-build-consent-cost-by-type"] = make_pulse_item(
+                    "Stats NZ", as_of, MAX_AGE_MONTHLY,
+                    f"In {m_full}, average consented new-dwelling construction values (excluding land, GST, and alterations) in Stats NZ's building consents dataset were <strong>${verified_h_cost:,}</strong> per stand-alone house ({verified_h_denom:,} dwellings)" + (f" and <strong>${verified_th_cost:,}</strong> per townhouse, flat, or unit ({verified_th_denom:,} dwellings)." if (verified_th_cost and verified_th_denom) else "."),
+                    f"Stats NZ Building Consents Value Series ({m_full}, new dwellings excluding land): Stand-alone house mean = ${verified_h_cost:,}" + (f"; Townhouse/flat/unit mean = ${verified_th_cost:,}." if verified_th_cost else "."),
+                    format_provenance_source_html(bc_cost_calc, bc_lbl, url, True), m_full, verified_h_cost,
+                    f"Stand-alone houses: ${verified_h_cost:,}" + (f" | Townhouses/flats/units: ${verified_th_cost:,}" if verified_th_cost else "") + " (excl. land)",
+                    "Estimated construction value declared on new-dwelling building consent (excluding land)",
+                    "Derived live from Stats NZ Building Consents new-dwelling series",
+                    bc_cost_calc, f"Stats NZ residential consent value series ({m_full})", cost_hist,
+                    {"consented_new_dwellings_denominator": verified_h_denom, **bc_extra},
+                )
             print(f"[Stats NZ Consents] Parsed {m_full}: {ann_tot:,} annual, {multi_pct:.1f}% multi-unit")
             break
 
@@ -8829,25 +9646,27 @@ def build_stats_nz_tickers(session, j10_path: pathlib.Path | None = None) -> dic
             if sk_c not in cpi_sub_series:
                 cpi_sub_series[sk_c] = sv_c
 
-        m_cpi_all = re.search(r"CPI all groups\s+[-+]?[\d.]+\s+([-+]?[\d.]+)", text, flags=re.I) or re.search(
+        m_cpi_all = re.search(
             r"annual\s+inflation\s+(?:rate\s+)?was\s+([\d.]+)\s*(?:percent|%)", text, flags=re.I
-        ) or re.search(r"([2345]\.\d)\s*percent\s+rise\s+for\s+all\s+groups", text, flags=re.I)
+        ) or re.search(
+            r"Consumers\s+Price\s+Index\s+increased\s+([\d.]+)\s*(?:percent|%)\s+in\s+the\s+12\s+months", text, flags=re.I
+        ) or re.search(r"CPI all groups\s+[-+]?[\d.]+\s+([-+]?[\d.]+)", text, flags=re.I)
         cpi_all_val = (
-            float(m_cpi_all.group(1))
-            if m_cpi_all
-            else (float(cand_subs["all_groups"]["latest"]) if "all_groups" in cand_subs else None)
+            float(cand_subs["all_groups"]["latest"])
+            if "all_groups" in cand_subs
+            else (float(m_cpi_all.group(1)) if m_cpi_all else None)
         )
         m_build = re.search(
             r"(?:purchase of housing|purchase of new housing|cost of building a new home|new dwellings)[,:\s]+(up|down|fell|rose|increased|decreased)?\s*([\d.]+)\s*(?:percent|%)",
             text, flags=re.I,
         )
         signed_val = None
-        if m_build:
+        if "new_housing" in cand_subs:
+            signed_val = float(cand_subs["new_housing"]["latest"])
+        elif m_build:
             direction = (m_build.group(1) or "up").lower()
             val = float(m_build.group(2))
             signed_val = -val if direction in ("down", "fell", "decreased") else val
-        elif "new_housing" in cand_subs:
-            signed_val = float(cand_subs["new_housing"]["latest"])
 
         if (signed_val is not None or cpi_all_val is not None) and not latest_cpi_as_of:
             q_dt = datetime.date(yr, qm, 1)
@@ -8967,7 +9786,7 @@ def build_tenancy_tickers(session) -> dict:
 
     yoy_row = find_nearest_row(dt - pd.DateOffset(years=1))
     prev_r = int(round(float(yoy_row["Median Rent"]))) if yoy_row is not None else nat_r
-    yoy_pct = ((float(last["Median Rent"]) - prev_r) / prev_r * 100.0) if yoy_row is not None and prev_r else 0.0
+    yoy_pct = ((nat_r - prev_r) / prev_r * 100.0) if yoy_row is not None and prev_r else 0.0
     yoy_phrase = f" ({plain_yoy_growth(float(last['Median Rent']), float(yoy_row['Median Rent']))})" if yoy_row is not None else ""
     rent_diff_wk = nat_r - prev_r
     rent_diff_sign = "+" if rent_diff_wk >= 0 else "-"
@@ -9201,7 +10020,9 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
         if local_x.stat().st_size > 40_000:
             b_loc = local_x.read_bytes()
             if b_loc[:2] == b"PK":
-                xlsx_blobs.append((xlsx_urls[0] if xlsx_urls else HUD_ABOUT_PAGE, b_loc))
+                u_eff = xlsx_urls[0] if xlsx_urls else HUD_ABOUT_PAGE
+                _record_binary_provenance(u_eff, b_loc, alias_key="hud:xlsx")
+                xlsx_blobs.append((u_eff, b_loc))
 
     if not xlsx_blobs:
         for u_x in xlsx_urls[:3]:
@@ -9516,14 +10337,21 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                     else:
                         sub_hpi["_3m"] = float("nan")
 
-                    if hpi_idx_col is not None and hpi_idx_col in sub_hpi.columns and sub_hpi["_yoy"].dropna().empty:
+                    if hpi_idx_col is not None and hpi_idx_col in sub_hpi.columns:
                         sub_hpi["_idx"] = pd.to_numeric(sub_hpi[hpi_idx_col].astype(str).str.replace(",", "").str.strip(), errors="coerce")
+                    else:
+                        sub_hpi["_idx"] = float("nan")
+
+                    if sub_hpi["_idx"].notna().any() and (sub_hpi["_yoy"].dropna().empty or sub_hpi["_3m"].dropna().empty):
+                        need_yoy = sub_hpi["_yoy"].dropna().empty
+                        need_3m = sub_hpi["_3m"].dropna().empty
                         calc_frames = []
                         for _, grp in sub_hpi.groupby("_q_tier", dropna=False):
                             grp_u = grp.dropna(subset=["_idx"]).groupby("_dt", as_index=False).last().sort_values("_dt").reset_index(drop=True)
                             if len(grp_u) < 4:
                                 continue
                             idx_yoy_vals = []
+                            idx_3m_vals = []
                             for _, row_u in grp_u.iterrows():
                                 dt_cur = row_u["_dt"]
                                 v_cur = float(row_u["_idx"])
@@ -9534,7 +10362,18 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                                     idx_yoy_vals.append(((v_cur - v_1y) / v_1y) * 100.0)
                                 else:
                                     idx_yoy_vals.append(float("nan"))
-                            grp_u["_yoy"] = idx_yoy_vals
+
+                                diffs_3m = (grp_u["_dt"] - (dt_cur - pd.DateOffset(months=3))).abs()
+                                min_3m = diffs_3m.idxmin()
+                                if diffs_3m.loc[min_3m].days <= 45 and float(grp_u.loc[min_3m, "_idx"]) > 0:
+                                    v_3m = float(grp_u.loc[min_3m, "_idx"])
+                                    idx_3m_vals.append(((v_cur - v_3m) / v_3m) * 100.0)
+                                else:
+                                    idx_3m_vals.append(float("nan"))
+                            if need_yoy:
+                                grp_u["_yoy"] = idx_yoy_vals
+                            if need_3m:
+                                grp_u["_3m"] = idx_3m_vals
                             calc_frames.append(grp_u)
                         if calc_frames:
                             sub_hpi = pd.concat(calc_frames, ignore_index=True).sort_values("_dt").reset_index(drop=True)
@@ -9877,36 +10716,106 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
         hpi_dash_txt,
         flags=re.I,
     )
+    m_dash_3m = re.search(
+        r"(?:3[- ]month|three[- ]month|quarterly)\s+change\s+in\s+(?:monthly\s+)?House\s+Price\s+Index[^%]{0,120}?([-+]?\d+\.\d+)\s*%",
+        hpi_dash_txt,
+        flags=re.I,
+    )
 
     ref_as_of_np = str(out.get("nz-median-house-price-quartiles", {}).get("as_of") or existing_candidates.get("nz-median-house-price-quartiles", {}).get("as_of") or "")
 
-    # Build Ticker 5 & 6: `mcert-house-price-index-yoy` & `hpi-low-vs-high-value-tiers`
+    # Build Ticker 5 & 6: `mcert-house-price-index-yoy` (Annual & 3-Month % Change + Index Level) & `hpi-low-vs-high-value-tiers`
     if not hpi_df.empty and (not ref_as_of_np or month_end_iso(pd.Timestamp(hpi_df["_dt"].max())) >= ref_as_of_np):
         latest_h_dt = hpi_df["_dt"].max()
         per_h, as_of_h = pd.Timestamp(latest_h_dt).strftime("%B %Y"), month_end_iso(pd.Timestamp(latest_h_dt))
-        all_h_df = hpi_df[hpi_df["_q_tier"].astype(str).str.lower().isin(["all", "total", "all dwellings", "nan", ""])].copy()
+        all_h_df = hpi_df[hpi_df["_q_tier"].astype(str).str.lower().isin(["all", "total", "all dwellings", "all properties", "new zealand", "nan", ""])].copy()
         if all_h_df.empty:
             all_h_df = hpi_df.copy()
+        all_h_df = all_h_df.sort_values("_dt").reset_index(drop=True)
         if float(all_h_df["_yoy"].tail(12).abs().max()) <= 0.50:
             all_h_df["_yoy"] = all_h_df["_yoy"] * 100.0
             hpi_df["_yoy"] = hpi_df["_yoy"] * 100.0
+        if "_3m" in all_h_df.columns and all_h_df["_3m"].notna().any() and float(all_h_df["_3m"].dropna().tail(12).abs().max()) <= 0.35:
+            all_h_df["_3m"] = all_h_df["_3m"] * 100.0
+            hpi_df["_3m"] = hpi_df["_3m"] * 100.0
+
         last_h = all_h_df.iloc[-1]
         yoy_h = float(last_h["_yoy"])
         if abs(yoy_h) < 0.05 and m_dash_hpi:
             yoy_h = float(m_dash_hpi.group(2))
-        hpi_calc = f"Official MCERT SPAR House Price Index ({per_h}): Annual change = {yoy_h:+.1f}% YoY"
+
+        chg_3m_h: float | None = None
+        if "_3m" in last_h and pd.notna(last_h["_3m"]):
+            chg_3m_h = float(last_h["_3m"])
+        elif m_dash_3m:
+            chg_3m_h = float(m_dash_3m.group(1))
+
+        idx_lvl_h: float | None = (
+            float(last_h["_idx"])
+            if ("_idx" in last_h and pd.notna(last_h["_idx"]) and float(last_h["_idx"]) > 50.0)
+            else None
+        )
+
+        m3_clause = (
+            f" and by <strong>{chg_3m_h:+.1f}% over the latest 3-month period</strong>"
+            if chg_3m_h is not None
+            else " (3-month percentage change not separately reported in the current summary extract)"
+        )
+        idx_clause = f" (SPAR index level <strong>{idx_lvl_h:,.1f}</strong>)" if idx_lvl_h is not None else ""
+        hpi_calc = (
+            f"Official MCERT SPAR House Price Index ({per_h}): Annual (12-month) change = {yoy_h:+.1f}% YoY"
+            + (f" | 3-month change = {chg_3m_h:+.1f}%" if chg_3m_h is not None else "")
+            + (f" | SPAR Index = {idx_lvl_h:,.1f}" if idx_lvl_h is not None else "")
+        )
+        hpi_lv = (
+            f"{yoy_h:+.1f}% YoY | {chg_3m_h:+.1f}% 3-month (MCERT SPAR HPI)"
+            if chg_3m_h is not None
+            else f"{yoy_h:+.1f}% YoY (MCERT SPAR HPI; 3-month series pending)"
+        )
+        hpi_off = (
+            f"HUD / MCERT House Price Index ({per_h}): National All-Dwellings HPI annual change = {yoy_h:+.1f}% YoY"
+            + (f"; 3-month change = {chg_3m_h:+.1f}%" if chg_3m_h is not None else "")
+            + (f"; SPAR index = {idx_lvl_h:,.1f}." if idx_lvl_h is not None else ".")
+        )
+        hpi_hist = list(reversed([
+            {
+                "period": pd.Timestamp(r_dt).strftime("%Y-%m"),
+                "label": pd.Timestamp(r_dt).strftime("%b %Y"),
+                "value": round(float(r_y), 2),
+                "formatted": (
+                    f"{float(r_y):+.1f}% YoY | {float(r_3):+.1f}% 3-month"
+                    + (f" (Index {float(r_i):,.1f})" if (pd.notna(r_i) and float(r_i) > 50.0) else "")
+                    if pd.notna(r_3)
+                    else f"{float(r_y):+.1f}% YoY"
+                ),
+            }
+            for r_dt, r_y, r_3, r_i in zip(
+                all_h_df["_dt"],
+                all_h_df["_yoy"],
+                all_h_df["_3m"] if "_3m" in all_h_df.columns else [float("nan")] * len(all_h_df),
+                all_h_df["_idx"] if "_idx" in all_h_df.columns else [float("nan")] * len(all_h_df),
+            )
+            if pd.notna(r_dt) and pd.notna(r_y)
+        ][-13:]))
+
+        hpi_extra: dict = {"source_published": hud_pub, "source_url": src_file_url}
+        if chg_3m_h is not None:
+            hpi_extra["hpi_3m_change_pct"] = round(chg_3m_h, 2)
+        if idx_lvl_h is not None:
+            hpi_extra["hpi_spar_index_level"] = round(idx_lvl_h, 1)
+
         out["mcert-house-price-index-yoy"] = make_pulse_item(
             "HUD / MCERT HPI", as_of_h, MAX_AGE_HUD,
-            f"In {per_h} (by agreement date), the official Crown House Price Index (MCERT HPI, calculated using the Sales Price to Appraisal Ratio methodology) changed by <strong>{yoy_h:+.1f}% year-on-year</strong> across New Zealand.",
-            f"HUD / MCERT House Price Index ({per_h}): National All-Dwellings HPI annual change = {yoy_h:+.1f}% YoY.",
+            f"In {per_h} (by agreement date), the official Crown House Price Index (MCERT HPI, calculated using the Sales Price to Appraisal Ratio methodology) changed by <strong>{yoy_h:+.1f}% year-on-year</strong>{m3_clause}{idx_clause} across New Zealand.",
+            hpi_off,
             format_provenance_source_html(hpi_calc, "HUD / MCERT — House Price Index (CC BY 4.0)", src_file_url, False),
             per_h, round(yoy_h, 2),
-            f"{yoy_h:+.1f}% YoY (MCERT SPAR HPI)",
-            "SPAR valuation-adjusted index (controls for sales composition)",
+            hpi_lv,
+            f"3-month quality-adjusted change: {chg_3m_h:+.1f}%" if chg_3m_h is not None else "SPAR valuation-adjusted index (controls for sales composition)",
             f"Published with 3-month DVR settlement lag ({per_h})",
             hpi_calc, f"MCERT monthly HPI series ({per_h})",
-            make_history_list(all_h_df["_dt"], all_h_df["_yoy"], lambda v: f"{v:+.1f}% YoY"),
-            {"source_published": hud_pub, "source_url": src_file_url},
+            hpi_hist,
+            hpi_extra,
         )
 
         lat_tiers = hpi_df[hpi_df["_dt"] == latest_h_dt]
@@ -9920,7 +10829,7 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                 q4_yoy *= 100.0
             if abs(q1_yoy) < 0.05 and abs(q4_yoy) < 0.05 and m_dash_hpi:
                 q1_yoy, q4_yoy = float(m_dash_hpi.group(3)), float(m_dash_hpi.group(4))
-            tier_diff = round(q1_yoy - q4_yoy, 1)
+            tier_diff = pp_diff_1dp(q1_yoy, q4_yoy)
             tier_calc = f"Low-Value Tier (Q1) HPI YoY = {q1_yoy:+.1f}% | High-Value Tier (Q4) HPI YoY = {q4_yoy:+.1f}% | Spread (Q1 − Q4) = {tier_diff:+.1f} percentage points"
             out["hpi-low-vs-high-value-tiers"] = make_pulse_item(
                 "HUD / MCERT HPI", as_of_h, MAX_AGE_HUD,
@@ -9947,20 +10856,30 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
             yoy_h = float(m_dash_hpi.group(2))
             q1_yoy = float(m_dash_hpi.group(3))
             q4_yoy = float(m_dash_hpi.group(4))
-            tier_diff = round(q1_yoy - q4_yoy, 1)
-            hpi_calc = f"Official MCERT SPAR House Price Index ({per_h}): Annual change = {yoy_h:+.1f}% YoY (Q1 Low-Value = {q1_yoy:+.1f}% YoY; Q4 High-Value = {q4_yoy:+.1f}% YoY)"
+            chg_3m_dash = float(m_dash_3m.group(1)) if m_dash_3m else None
+            tier_diff = pp_diff_1dp(q1_yoy, q4_yoy)
+            m3_dash_clause = (
+                f" and by <strong>{chg_3m_dash:+.1f}% over the latest 3-month period</strong>"
+                if chg_3m_dash is not None
+                else " (3-month percentage change requires the full MCERT HPI workbook series)"
+            )
+            hpi_calc = (
+                f"Official MCERT SPAR House Price Index ({per_h}): Annual change = {yoy_h:+.1f}% YoY"
+                + (f" | 3-month change = {chg_3m_dash:+.1f}%" if chg_3m_dash is not None else "")
+                + f" (Q1 Low-Value = {q1_yoy:+.1f}% YoY; Q4 High-Value = {q4_yoy:+.1f}% YoY)"
+            )
             out["mcert-house-price-index-yoy"] = make_pulse_item(
                 "HUD / MCERT HPI", as_of_h, MAX_AGE_HUD,
-                f"In {per_h} (by agreement date), the official Crown House Price Index (MCERT HPI, calculated using the Sales Price to Appraisal Ratio methodology) changed by <strong>{yoy_h:+.1f}% year-on-year</strong> across New Zealand.",
-                f"HUD / MCERT House Price Index ({per_h}): National All-Dwellings HPI annual change = {yoy_h:+.1f}% YoY.",
+                f"In {per_h} (by agreement date), the official Crown House Price Index (MCERT HPI, calculated using the Sales Price to Appraisal Ratio methodology) changed by <strong>{yoy_h:+.1f}% year-on-year</strong>{m3_dash_clause} across New Zealand.",
+                f"HUD / MCERT House Price Index ({per_h}): National All-Dwellings HPI annual change = {yoy_h:+.1f}% YoY" + (f"; 3-month change = {chg_3m_dash:+.1f}%." if chg_3m_dash is not None else "."),
                 format_provenance_source_html(hpi_calc, "HUD / MCERT — House Price Index (CC BY 4.0)", HUD_HPI_DASH_PAGE, False),
                 per_h, round(yoy_h, 2),
-                f"{yoy_h:+.1f}% YoY (MCERT SPAR HPI)",
-                "SPAR valuation-adjusted index (controls for sales composition)",
+                f"{yoy_h:+.1f}% YoY | {chg_3m_dash:+.1f}% 3-month (MCERT SPAR HPI)" if chg_3m_dash is not None else f"{yoy_h:+.1f}% YoY (MCERT SPAR HPI; 3-month in workbook)",
+                f"3-month quality-adjusted change: {chg_3m_dash:+.1f}%" if chg_3m_dash is not None else "SPAR valuation-adjusted index (controls for sales composition)",
                 f"Published with 3-month DVR settlement lag ({per_h})",
                 hpi_calc, f"MCERT monthly HPI series ({per_h})",
                 [
-                    {"period": "All Dwellings", "label": "All New Zealand Dwellings (Composite HPI)", "value": round(yoy_h, 1), "formatted": f"{yoy_h:+.1f}% YoY"},
+                    {"period": "All Dwellings", "label": "All New Zealand Dwellings (Composite HPI)", "value": round(yoy_h, 1), "formatted": f"{yoy_h:+.1f}% YoY" + (f" | {chg_3m_dash:+.1f}% 3-month" if chg_3m_dash is not None else "")},
                     {"period": "Q1 (Lowest Value 25%)", "label": "Q1 Lowest Valuation Quartile Homes", "value": round(q1_yoy, 1), "formatted": f"{q1_yoy:+.1f}% YoY"},
                     {"period": "Q4 (Highest Value 25%)", "label": "Q4 Highest Valuation Quartile Homes", "value": round(q4_yoy, 1), "formatted": f"{q4_yoy:+.1f}% YoY"},
                 ],
@@ -10015,7 +10934,7 @@ def build_hud_mcert_housing_tickers(session, existing_candidates: dict) -> dict:
                 per_c, q1_sh,
                 f"Q1 Lowest CV {q1_sh:.1f}% | Q2 {q2_sh:.1f}% | Q3 {q3_sh:.1f}% | Q4 Highest CV {q4_sh:.1f}%",
                 "Equal-stock benchmark: 25.0% of housing stock per valuation quartile",
-                f"Q1 minus Q4 sales share difference: {q1_sh - q4_sh:+.1f} percentage points",
+                f"Q1 minus Q4 sales share difference: {pp_diff_1dp(q1_sh, q4_sh):+.1f} percentage points",
                 comp_calc, f"HUD / MCERT sales composition series ({per_c})",
                 [
                     {"period": "Q1 (Lowest 25% CV Stock)", "label": "Quartile 1 (Lowest Valuation 25% of Stock)", "value": q1_sh, "formatted": q_fmt_fn(q1_sh, q_c["Q1"])},
@@ -10071,10 +10990,9 @@ def _canon_quarter_label(q_lbl: str) -> str:
 
 def _extract_ko_pdf_totals(pdf_txt: str) -> tuple[str, str, list[int] | None, list[int] | None]:
     """Extract (quarter_label, period_end_iso, approvals_4col, settlements_4col) from a Kāinga Ora quarterly PDF."""
-    today = datetime.datetime.now(datetime.timezone.utc).date()
     m_pend = re.search(r"Period\s+Ending\s+(\d{1,2}\s+[A-Za-z]+\s+20\d{2})", pdf_txt, flags=re.I)
-    q_end_iso = today.strftime("%Y-%m-%d")
-    q_label = "Latest quarter"
+    q_end_iso = ""
+    q_label = ""
     if m_pend:
         dt_pe = pd.to_datetime(m_pend.group(1), errors="coerce")
         if pd.notna(dt_pe):
@@ -10350,8 +11268,7 @@ def build_kainga_ora_tickers(session) -> dict:
 
     if qtr_html:
         ko_pdf_links = []
-        for raw_h in re.findall(r'href=["\']([^"\']+\.pdf[^"\']*)["\']', qtr_html, flags=re.I):
-            h = html_lib.unescape(raw_h).strip().replace(" ", "%20")
+        for h in re.findall(r'href=["\']([^"\']+\.pdf[^"\']*)["\']', qtr_html, flags=re.I):
             if any(k in h.lower() for k in ("home-ownership", "home_ownership", "quarterly", "products")):
                 full_u = "https://kaingaora.govt.nz" + h if h.startswith("/") else h
                 if full_u not in ko_pdf_links:
@@ -10368,7 +11285,7 @@ def build_kainga_ora_tickers(session) -> dict:
         if len(pdf_txt) < 400 or "First Home Loan" not in pdf_txt:
             continue
         q_lbl, q_iso, app_r, set_r = _extract_ko_pdf_totals(pdf_txt)
-        if app_r and set_r and q_iso not in seen_periods:
+        if q_iso and q_lbl and app_r and set_r and q_iso not in seen_periods:
             seen_periods.add(q_iso)
             parsed_quarters.append({
                 "url": pdf_u, "bytes": pdf_b, "text": pdf_txt,
@@ -10438,7 +11355,7 @@ def build_kainga_ora_tickers(session) -> dict:
             f"12-Month Approvals: {app_expr_4q} = {roll_app_12m:,} approvals ({mth_ap_12m:,}/mth)"
         )
         out["kainga-ora-underwritten-loan-book"] = make_pulse_item(
-            "Kāinga Ora Report", q_end_iso, MAX_AGE_QUARTERLY,
+            "Kāinga Ora Report", q_end_iso, MAX_AGE_ANNUAL,
             f"Over the 12 months ended {q_disp}, Kāinga Ora recorded <strong>{roll_set_12m:,} settled First Home Loan (5% deposit) mortgages</strong> (~{mth_uw_12m:,}/month) and <strong>{roll_app_12m:,} approved applications</strong> (~{mth_ap_12m:,}/month) under the Crown Mortgage Insurance Scheme.",
             f"Kāinga Ora Home Ownership Products Report (4 quarters ended {q_disp}): Rolling 12-month First Home Loan settlements = {roll_set_12m:,}; rolling 12-month approvals = {roll_app_12m:,}.",
             format_provenance_source_html(uw_calc, f"Kāinga Ora — Home Ownership Products Report ({q_disp})", pdf_u, True),
@@ -10703,13 +11620,172 @@ def build_kainga_ora_tickers(session) -> dict:
     return out
 
 
+def _extract_ird_june_fy(*texts: str, fallback_fy: int | None = None) -> int | None:
+    """Extract explicit June financial year (e.g. 2026) from IRD HTML/table/workbook text without guessing from wall-clock date."""
+    pats = (
+        r"(?:year\s+ended|as\s+at|at)\s+30\s+June\s+(202\d)",
+        r"\bJune\s+(202\d)\b",
+        r"\b(202\d)\s+financial\s+year\b",
+        r"\b1\s+July\s+202\d\s*(?:to|–|-|—)\s*30\s+June\s+(202\d)\b",
+        r"\bFY\s*(202\d)\b",
+    )
+    found_yrs: list[int] = []
+    for raw in texts:
+        if not raw:
+            continue
+        clean = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", str(raw)))
+        for pat in pats:
+            for m in re.finditer(pat, clean, flags=re.I):
+                yr = int(m.group(1))
+                if 2020 <= yr <= 2035:
+                    found_yrs.append(yr)
+    return max(found_yrs) if found_yrs else fallback_fy
+
+
+def _parse_ird_ks_withdrawal_tables(num_html: str, amt_html: str) -> dict:
+    """
+    Extract monthly First-Home and Significant Financial Hardship withdrawal counts & dollar amounts ($m)
+    from IRD's `/withdrawals/numbers` and `/withdrawals/amounts` HTML tables, strictly isolating
+    First-Home, Financial Hardship, and Combined rows/columns.
+    """
+    res: dict = {"fh": {}, "hs": {}, "total": {}}
+
+    def _parse_one_page(html_s: str, is_amount: bool) -> dict[str, list[tuple[pd.Timestamp, float]]]:
+        series_out: dict[str, list[tuple[pd.Timestamp, float]]] = {"fh": [], "hs": [], "total": []}
+        if not html_s:
+            return series_out
+        ext = SimpleTableExtractor()
+        ext.feed(html_s)
+        for tbl in ext.tables:
+            if not tbl or len(tbl) < 2:
+                continue
+            hdr = [c.strip().lower() for c in tbl[0]]
+            fh_ci = next((i for i, h in enumerate(hdr) if "first home" in h and "hardship" not in h), None)
+            hs_ci = next((i for i, h in enumerate(hdr) if "hardship" in h and "first home" not in h), None)
+            tot_ci = next((i for i, h in enumerate(hdr) if h in ("total", "combined", "all") or ("first home" in h and "hardship" in h)), None)
+            if fh_ci is not None or hs_ci is not None:
+                for row in tbl[1:]:
+                    if not row:
+                        continue
+                    dt_r = pd.to_datetime("1 " + row[0].strip(), errors="coerce")
+                    if pd.isna(dt_r):
+                        dt_r = pd.to_datetime(row[0].strip(), errors="coerce")
+                    if pd.isna(dt_r) or not (2015 <= dt_r.year <= 2035):
+                        continue
+                    for key_s, ci in (("fh", fh_ci), ("hs", hs_ci), ("total", tot_ci)):
+                        if ci is not None and ci < len(row):
+                            raw_v = re.sub(r"[^\d.]", "", row[ci])
+                            if raw_v:
+                                vf = float(raw_v)
+                                if is_amount and vf > 50_000:
+                                    vf = vf / 1e6
+                                series_out[key_s].append((pd.Timestamp(dt_r), vf))
+                if series_out["fh"] or series_out["hs"]:
+                    break
+
+            col_dts: list[tuple[int, pd.Timestamp]] = []
+            for ci, h in enumerate(tbl[0]):
+                dt_c = pd.to_datetime("1 " + h.strip(), errors="coerce")
+                if pd.isna(dt_c):
+                    dt_c = pd.to_datetime(h.strip(), errors="coerce")
+                if pd.notna(dt_c) and 2015 <= dt_c.year <= 2035:
+                    col_dts.append((ci, pd.Timestamp(dt_c)))
+            if col_dts:
+                for row in tbl[1:]:
+                    if not row:
+                        continue
+                    rl = row[0].strip().lower()
+                    key_s = None
+                    if "first home" in rl and "hardship" not in rl:
+                        key_s = "fh"
+                    elif "hardship" in rl and "first home" not in rl:
+                        key_s = "hs"
+                    elif rl in ("total", "combined") or ("first home" in rl and "hardship" in rl):
+                        key_s = "total"
+                    if key_s:
+                        for ci, dt_c in col_dts:
+                            if ci < len(row):
+                                raw_v = re.sub(r"[^\d.]", "", row[ci])
+                                if raw_v:
+                                    vf = float(raw_v)
+                                    if is_amount and vf > 50_000:
+                                        vf = vf / 1e6
+                                    series_out[key_s].append((dt_c, vf))
+                if series_out["fh"] or series_out["hs"]:
+                    break
+        for k_s in series_out:
+            dedup = {dt_k.strftime("%Y-%m"): (dt_k, v_k) for dt_k, v_k in sorted(series_out[k_s], key=lambda x: x[0])}
+            series_out[k_s] = sorted(dedup.values(), key=lambda x: x[0])
+        return series_out
+
+    cnt_s = _parse_one_page(num_html, is_amount=False)
+    amt_s = _parse_one_page(amt_html, is_amount=True)
+    for k_s in ("fh", "hs", "total"):
+        res[k_s] = {"cnt": cnt_s[k_s], "amt_m": amt_s[k_s]}
+    return res
+
+
+def _extract_paye_income_bands(band_html: str, ws_xlsx_bytes: bytes = b"") -> list[tuple[str, int]]:
+    """Extract PAYE earner counts by income band `(band_label, earner_count)` from IRD's HTML table or `.xlsx`."""
+    bands: list[tuple[str, int]] = []
+    band_rx = re.compile(r"(?:\$[\d,]+|\bunder\s+\$?[\d,]+|\bover\s+\$?[\d,]+|\d[\d,]*\s*(?:to|–|-)\s*\$?\d[\d,]*)", flags=re.I)
+
+    if band_html:
+        ext_b = SimpleTableExtractor()
+        ext_b.feed(band_html)
+        for tbl in ext_b.tables:
+            cand_rows: list[tuple[str, int]] = []
+            for r in tbl:
+                if len(r) < 2:
+                    continue
+                b_lbl = r[0].strip()
+                if not b_lbl or b_lbl.lower() in ("total", "all", "income band", "wage and salary band"):
+                    continue
+                if not band_rx.search(b_lbl):
+                    continue
+                nums = [
+                    int(round(float(re.sub(r"[,$]", "", c.strip()))))
+                    for c in r[1:]
+                    if re.match(r"^[\d,]+(\.0+)?$", c.strip()) and 1_000 <= float(re.sub(r"[,$]", "", c.strip())) <= 1_500_000
+                ]
+                if nums:
+                    cand_rows.append((b_lbl, nums[-1]))
+            if len(cand_rows) >= 5 and sum(v for _, v in cand_rows) >= 1_800_000:
+                return cand_rows
+
+    if ws_xlsx_bytes and ws_xlsx_bytes[:2] == b"PK":
+        try:
+            xl = pd.ExcelFile(io.BytesIO(ws_xlsx_bytes))
+            for sh in xl.sheet_names:
+                df_b = xl.parse(sh, header=None)
+                cand_rows = []
+                for r_i in range(len(df_b)):
+                    vals = [str(v).strip() for v in df_b.iloc[r_i].values if pd.notna(v) and str(v).strip()]
+                    if len(vals) < 2:
+                        continue
+                    b_lbl = vals[0]
+                    if b_lbl.lower() in ("total", "all", "income band") or not band_rx.search(b_lbl):
+                        continue
+                    nums = [
+                        int(round(float(re.sub(r"[,$]", "", c))))
+                        for c in vals[1:]
+                        if re.match(r"^[\d,]+(\.0+)?$", c) and 1_000 <= float(re.sub(r"[,$]", "", c)) <= 1_500_000
+                    ]
+                    if nums:
+                        cand_rows.append((b_lbl, nums[-1]))
+                if len(cand_rows) >= 5 and sum(v for _, v in cand_rows) >= 1_800_000:
+                    return cand_rows
+        except Exception:
+            pass
+    return bands
+
+
 def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
     """
     100% live-pulled Inland Revenue (IRD), FMA, RBNZ Table T43 & Kāinga Ora datasets
     (Zero Hardcoded Fallbacks).
     """
     out = {}
-    today = datetime.datetime.now(datetime.timezone.utc).date()
     ird_urls = [
         IRD_SL_BAL_PAGE, IRD_KS_NUM_PAGE, IRD_KS_AMT_PAGE, IRD_KS_REG_PAGE, IRD_KS_TR_PAGE,
         IRD_KS_ENTRY_PAGE, IRD_KS_PAY_PAGE, IRD_KS_SUSP_PAGE, IRD_KS_DATA_PAGE, FMA_KS_REPORT_PAGE,
@@ -10741,95 +11817,189 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
                     f"Inland Revenue Student Loan Scheme ({sl_m_full}): Median borrower balance = ${curr_sl_bal:,} (compared with ${prev_bal:,} in {prev_lbl}).",
                     format_provenance_source_html(sl_calc, f"Inland Revenue — Student Loan Statistics ({dt_sl.strftime('%b %Y')})", IRD_SL_BAL_PAGE, False),
                     sl_m_full, curr_sl_bal, f"${curr_sl_bal:,} median balance", f"{prev_lbl} (${prev_bal:,})",
-                    f"{sl_sign}${abs(sl_diff):,} ({pct_sl:+.1f}%)", sl_calc, f"Inland Revenue release ({sl_m_full})", None, {"source_published": sl_pub},
+                    f"{sl_sign}${abs(sl_diff):,} ({pct_sl:+.1f}%)", sl_calc, f"Inland Revenue release ({sl_m_full})", None,
+                    {"source_published": sl_pub, "source_url": IRD_SL_BAL_PAGE},
                 )
 
+    # PULSE-001 Fix: Strictly isolate First-Home vs Significant Financial Hardship withdrawals (tables + negative-lookahead regexes)
     num_html, amt_html = pages.get(IRD_KS_NUM_PAGE, ""), pages.get(IRD_KS_AMT_PAGE, "")
     if num_html and amt_html:
         wd_pub = extract_html_release_date(amt_html, "Monthly Inland Revenue KiwiSaver withdrawal statistics release")
-        num_txt, amt_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", num_html)), re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", amt_html))
-        mn = re.search(r"In\s+([A-Za-z]+\s+\d{4}):.*?([\d,]+)\s+members have withdrawn their savings for the purpose of first home purchase", num_txt, flags=re.I)
-        ma = re.search(r"In\s+([A-Za-z]+\s+\d{4}):.*?\$([\d,.]+)\s+million was attributable to first home purchase(?:,\s+(?:up|down)\s+from\s+\$([\d,.]+)\s+million)?", amt_txt, flags=re.I)
+        num_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", num_html))
+        amt_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", amt_html))
+        wd_tables = _parse_ird_ks_withdrawal_tables(num_html, amt_html)
+
+        dt_ks: pd.Timestamp | None = None
+        fh_cnt: int | None = None
+        fh_amt_m: float | None = None
+        fh_prev_m: float | None = None
+        fh_hist: list[dict] | None = None
+
+        fh_cnt_tbl = dict(wd_tables["fh"]["cnt"])
+        fh_amt_tbl = dict(wd_tables["fh"]["amt_m"])
+        common_fh_dts = sorted(set(fh_cnt_tbl.keys()) & set(fh_amt_tbl.keys()))
+        if common_fh_dts:
+            dt_ks = common_fh_dts[-1]
+            fh_cnt = int(round(fh_cnt_tbl[dt_ks]))
+            fh_amt_m = round(float(fh_amt_tbl[dt_ks]), 2)
+            if len(common_fh_dts) >= 2:
+                fh_prev_m = round(float(fh_amt_tbl[common_fh_dts[-2]]), 2)
+            fh_hist = [
+                {
+                    "period": d_k.strftime("%Y-%m"),
+                    "label": d_k.strftime("%b %Y"),
+                    "value": round(float(fh_amt_tbl[d_k]), 1),
+                    "formatted": f"${float(fh_amt_tbl[d_k]):,.1f}m across {int(round(fh_cnt_tbl[d_k])):,} members (avg ${int(round((float(fh_amt_tbl[d_k])*1e6)/max(1.0, float(fh_cnt_tbl[d_k])))):,})",
+                }
+                for d_k in reversed(common_fh_dts[-13:])
+            ]
+
+        mn = re.search(
+            r"In\s+([A-Za-z]+\s+20\d{2}):.*?\b([\d,]+)\s+members\s+(?:have\s+)?withdrawn(?:(?!hardship)[^.;•]){0,95}?\bfirst\s+home\s+purchase\b",
+            num_txt,
+            flags=re.I,
+        )
+        ma = re.search(
+            r"In\s+([A-Za-z]+\s+20\d{2}):.*?\$([\d,.]+)\s+million\s+(?:was\s+)?(?:attributable\s+to|withdrawn\s+for)(?:(?!hardship)[^.;•]){0,85}?\bfirst\s+home\s+purchase\b(?:,\s+(?:up|down|unchanged)\s+from\s+\$([\d,.]+)\s+million)?",
+            amt_txt,
+            flags=re.I,
+        )
         if mn and ma:
-            dt_ks = pd.to_datetime("1 " + ma.group(1), errors="coerce")
-            if pd.notna(dt_ks):
-                ks_m_full, ks_m_as_of = dt_ks.strftime("%B %Y"), month_end_iso(dt_ks)
-                fh_cnt, fh_amt_m = int(mn.group(2).replace(",", "")), float(ma.group(2).replace(",", ""))
-                fh_prev_m = float(ma.group(3).replace(",", "")) if ma.group(3) else None
-                avg_mem = int(round((fh_amt_m * 1e6) / max(1, fh_cnt)))
-                fh_calc = f"Monthly mean: ${fh_amt_m:,.1f}m × $1,000,000 ÷ {fh_cnt:,} members = ${avg_mem:,}/member"
-                fh_chg_s = (
-                    f"{'+' if (fh_amt_m - fh_prev_m) >= 0 else '-'}${abs(fh_amt_m - fh_prev_m):.1f}m vs prior month"
-                    if fh_prev_m is not None
-                    else f"${avg_mem:,} average per withdrawing member"
-                )
-                out["kiwisaver-first-home"] = make_pulse_item(
-                    "Inland Revenue", ks_m_as_of, MAX_AGE_MONTHLY,
-                    f"In {ks_m_full}, <strong>{fh_cnt:,}</strong> KiwiSaver members withdrew a combined <strong>${fh_amt_m:,.1f}m</strong> for a first-home purchase—an average of <strong>${avg_mem:,}</strong> per withdrawing member.",
-                    f"Inland Revenue KiwiSaver Withdrawals ({ks_m_full}): First-home withdrawals = {fh_cnt:,} members and ${fh_amt_m:,.1f}m.",
-                    format_provenance_source_html(fh_calc, "Inland Revenue — KiwiSaver Withdrawal Statistics", IRD_KS_DATA_PAGE, True),
-                    ks_m_full, round(fh_amt_m, 1), f"${fh_amt_m:,.1f}m across {fh_cnt:,} members (avg ${avg_mem:,}/member)",
-                    f"Prior month: ${fh_prev_m:,.1f}m" if fh_prev_m is not None else "Monthly IRD withdrawal series",
-                    fh_chg_s,
-                    fh_calc, f"Inland Revenue monthly series ({ks_m_full})", None, {"source_published": wd_pub},
-                )
-                mn_h = re.search(r"([\d,]+)\s+members[^.]{0,80}financial\s+hardship", num_txt, flags=re.I)
-                ma_h = re.search(r"\$([\d,.]+)\s+million[^.]{0,80}financial\s+hardship(?:,\s+(?:up|down)\s+from\s+\$([\d,.]+)\s+million)?", amt_txt, flags=re.I)
-                if mn_h and ma_h:
-                    hs_cnt, hs_amt_m = int(mn_h.group(1).replace(",", "")), float(ma_h.group(1).replace(",", ""))
+            dt_b = pd.to_datetime("1 " + ma.group(1), errors="coerce")
+            if pd.notna(dt_b) and (dt_ks is None or pd.Timestamp(dt_b) > dt_ks):
+                dt_ks = pd.Timestamp(dt_b)
+                fh_cnt = int(mn.group(2).replace(",", ""))
+                fh_amt_m = float(ma.group(2).replace(",", ""))
+                fh_prev_m = float(ma.group(3).replace(",", "")) if ma.group(3) else fh_prev_m
+            elif fh_prev_m is None and ma.group(3):
+                fh_prev_m = float(ma.group(3).replace(",", ""))
+
+        if dt_ks is not None and fh_cnt and fh_amt_m:
+            ks_m_full, ks_m_as_of = dt_ks.strftime("%B %Y"), month_end_iso(dt_ks)
+            avg_mem = int(round((fh_amt_m * 1e6) / max(1, fh_cnt)))
+            fh_calc = f"Monthly mean: ${fh_amt_m:,.1f}m × $1,000,000 ÷ {fh_cnt:,} members = ${avg_mem:,}/member"
+            fh_chg_s = (
+                f"{'+' if (fh_amt_m - fh_prev_m) >= 0 else '-'}${abs(fh_amt_m - fh_prev_m):.1f}m vs prior month"
+                if fh_prev_m is not None
+                else f"${avg_mem:,} average per withdrawing member"
+            )
+            out["kiwisaver-first-home"] = make_pulse_item(
+                "Inland Revenue", ks_m_as_of, MAX_AGE_MONTHLY,
+                f"In {ks_m_full}, <strong>{fh_cnt:,}</strong> KiwiSaver members withdrew a combined <strong>${fh_amt_m:,.1f}m</strong> for a first-home purchase—an average of <strong>${avg_mem:,}</strong> per withdrawing member.",
+                f"Inland Revenue KiwiSaver Withdrawals ({ks_m_full}): First-home withdrawals = {fh_cnt:,} members and ${fh_amt_m:,.1f}m.",
+                format_provenance_source_html(fh_calc, "Inland Revenue — KiwiSaver Withdrawal Statistics", IRD_KS_DATA_PAGE, True),
+                ks_m_full, round(fh_amt_m, 1), f"${fh_amt_m:,.1f}m across {fh_cnt:,} members (avg ${avg_mem:,}/member)",
+                f"Prior month: ${fh_prev_m:,.1f}m" if fh_prev_m is not None else "Monthly IRD withdrawal series",
+                fh_chg_s,
+                fh_calc, f"Inland Revenue monthly series ({ks_m_full})", fh_hist,
+                {"source_published": wd_pub, "source_url": IRD_KS_DATA_PAGE, "withdrawing_members": fh_cnt, "avg_withdrawal_nzd": avg_mem},
+            )
+
+            # Extract Significant Financial Hardship ONLY (never the combined First-Home + Hardship total)
+            hs_cnt: int | None = None
+            hs_amt_m: float | None = None
+            hs_prev_m: float | None = None
+            hs_hist: list[dict] | None = None
+
+            hs_cnt_tbl = dict(wd_tables["hs"]["cnt"])
+            hs_amt_tbl = dict(wd_tables["hs"]["amt_m"])
+            common_hs_dts = sorted(set(hs_cnt_tbl.keys()) & set(hs_amt_tbl.keys()))
+            if common_hs_dts and dt_ks in hs_cnt_tbl and dt_ks in hs_amt_tbl:
+                hs_cnt = int(round(hs_cnt_tbl[dt_ks]))
+                hs_amt_m = round(float(hs_amt_tbl[dt_ks]), 2)
+                idx_dt = common_hs_dts.index(dt_ks)
+                if idx_dt >= 1:
+                    hs_prev_m = round(float(hs_amt_tbl[common_hs_dts[idx_dt - 1]]), 2)
+                hs_hist = [
+                    {
+                        "period": d_k.strftime("%Y-%m"),
+                        "label": d_k.strftime("%b %Y"),
+                        "value": round(float(hs_amt_tbl[d_k]), 1),
+                        "formatted": f"${float(hs_amt_tbl[d_k]):,.1f}m across {int(round(hs_cnt_tbl[d_k])):,} members (avg ${int(round((float(hs_amt_tbl[d_k])*1e6)/max(1.0, float(hs_cnt_tbl[d_k])))):,})",
+                    }
+                    for d_k in reversed(common_hs_dts[-13:])
+                ]
+
+            mn_h = re.search(
+                r"\b([\d,]+)\s+members\s+(?:have\s+)?withdrawn(?:(?!first\s+home)[^.;•]){0,95}?\bfinancial\s+hardship\b",
+                num_txt,
+                flags=re.I,
+            )
+            ma_h = re.search(
+                r"\$([\d,.]+)\s+million\s+(?:was\s+)?(?:attributable\s+to|withdrawn\s+(?:for|due\s+to))(?:(?!first\s+home)[^.;•]){0,85}?\bfinancial\s+hardship\b(?:,\s+(?:up|down|unchanged)\s+from\s+\$([\d,.]+)\s+million)?",
+                amt_txt,
+                flags=re.I,
+            )
+            if (hs_cnt is None or hs_amt_m is None) and mn_h and ma_h:
+                cand_hc = int(mn_h.group(1).replace(",", ""))
+                cand_ha = float(ma_h.group(1).replace(",", ""))
+                if cand_ha < fh_amt_m:
+                    hs_cnt, hs_amt_m = cand_hc, cand_ha
                     hs_prev_m = float(ma_h.group(2).replace(",", "")) if ma_h.group(2) else None
-                    hs_avg = int(round((hs_amt_m * 1e6) / max(1, hs_cnt)))
-                    hs_calc = f"${hs_amt_m:,.1f}m × $1,000,000 ÷ {hs_cnt:,} members = ${hs_avg:,}/member"
+            elif hs_prev_m is None and ma_h and ma_h.group(2):
+                cand_hp = float(ma_h.group(2).replace(",", ""))
+                if cand_hp < fh_amt_m:
+                    hs_prev_m = cand_hp
+
+            # Anti-contamination assertion: reject if hardship dollar value >= first-home dollar value
+            if hs_cnt and hs_amt_m and hs_amt_m < fh_amt_m:
+                hs_avg = int(round((hs_amt_m * 1e6) / max(1, hs_cnt)))
+                if 2_500 <= hs_avg <= 22_000:
+                    hs_calc = f"Hardship-only mean: ${hs_amt_m:,.1f}m × $1,000,000 ÷ {hs_cnt:,} hardship members = ${hs_avg:,}/member (isolated from ${fh_amt_m:,.1f}m first-home withdrawals)"
                     hs_chg_s = (
-                        f"{'+' if (hs_amt_m - hs_prev_m) >= 0 else '-'}${abs(hs_amt_m - hs_prev_m):.1f}m vs prior period"
+                        f"{'+' if (hs_amt_m - hs_prev_m) >= 0 else '-'}${abs(hs_amt_m - hs_prev_m):.1f}m vs prior month"
                         if hs_prev_m is not None
                         else f"${hs_avg:,} average hardship withdrawal"
                     )
                     out["kiwisaver-hardship-withdrawals"] = make_pulse_item(
                         "Inland Revenue", ks_m_as_of, MAX_AGE_MONTHLY,
-                        f"In {ks_m_full}, <strong>{hs_cnt:,}</strong> KiwiSaver members made a withdrawal under the financial hardship category totalling <strong>${hs_amt_m:,.1f}m</strong>—an average of <strong>${hs_avg:,}</strong> per withdrawing member.",
-                        f"Inland Revenue KiwiSaver Withdrawals ({ks_m_full}): Financial hardship withdrawals = {hs_cnt:,} members and ${hs_amt_m:,.1f}m.",
-                        format_provenance_source_html(hs_calc, "Inland Revenue — KiwiSaver Withdrawal Statistics", IRD_KS_DATA_PAGE, True),
+                        f"In {ks_m_full}, <strong>{hs_cnt:,}</strong> KiwiSaver members made a withdrawal under the significant financial hardship category totalling <strong>${hs_amt_m:,.1f}m</strong>—an average of <strong>${hs_avg:,}</strong> per withdrawing member (separate from {fh_cnt:,} first-home withdrawals totalling ${fh_amt_m:,.1f}m; IRD notes a member withdrawing under both categories in the same month is counted in each category).",
+                        f"Inland Revenue KiwiSaver Withdrawals ({ks_m_full}, Significant Financial Hardship only): {hs_cnt:,} members withdrew ${hs_amt_m:,.1f}m (separate from {fh_cnt:,} first-home members / ${fh_amt_m:,.1f}m).",
+                        format_provenance_source_html(hs_calc, "Inland Revenue — KiwiSaver Withdrawal Statistics (Financial Hardship)", IRD_KS_DATA_PAGE, True),
                         ks_m_full, round(hs_amt_m, 1), f"${hs_amt_m:,.1f}m across {hs_cnt:,} members (avg ${hs_avg:,}/member)",
-                        f"Prior month: ${hs_prev_m:,.1f}m" if hs_prev_m is not None else "Monthly IRD withdrawal series",
+                        f"Prior month: ${hs_prev_m:,.1f}m" if hs_prev_m is not None else "Monthly IRD financial hardship series",
                         hs_chg_s,
-                        hs_calc, f"Inland Revenue monthly series ({ks_m_full})", None, {"source_published": wd_pub},
+                        hs_calc, f"Inland Revenue monthly series ({ks_m_full})", hs_hist,
+                        {"source_published": wd_pub, "source_url": IRD_KS_DATA_PAGE, "withdrawing_members": hs_cnt, "avg_withdrawal_nzd": hs_avg},
                     )
+
+    verified_ks_fy: int | None = None
 
     reg_html = pages.get(IRD_KS_REG_PAGE, "")
     if reg_html:
         try:
             reg_pub = extract_html_release_date(reg_html, "Annual Inland Revenue regional KiwiSaver withdrawal release")
-            m_yr = re.search(r"year ended 30 June (\d{4})", reg_html, flags=re.I)
-            fy_reg = int(m_yr.group(1)) if m_yr else (today.year if today.month >= 7 else today.year - 1)
-            ext = SimpleTableExtractor()
-            ext.feed(reg_html)
-            if len(ext.tables) >= 2:
-                amt_map = {r[0].strip().lower(): (r[0].strip(), float(re.sub(r"[^\d.]", "", r[-1]))) for r in ext.tables[0][1:] if len(r) >= 3 and r[0].strip() and re.sub(r"[^\d.]", "", r[-1]) and r[0].strip().lower() not in ("other", "total", "region")}
-                cnt_map = {r[0].strip().lower(): int(round(float(re.sub(r"[^\d.]", "", r[-1])))) for r in ext.tables[1][1:] if len(r) >= 3 and r[0].strip().lower() in amt_map and re.sub(r"[^\d.]", "", r[-1])}
-                reg_list, tot_nzd, tot_mem = [], 0.0, 0
-                for k_low, (disp, nzd_v) in amt_map.items():
-                    c_v = cnt_map.get(k_low, 0)
-                    if c_v > 0:
-                        tot_nzd += nzd_v
-                        tot_mem += c_v
-                        reg_list.append((disp.replace("Bay Of Plenty", "Bay of Plenty").replace("Hawkes Bay", "Hawke's Bay"), int(round(nzd_v / c_v)), c_v, round(nzd_v / 1e6, 2)))
-                if tot_mem > 0 and len(reg_list) >= 10:
-                    reg_list.sort(key=lambda x: x[1], reverse=True)
-                    nz_avg_p, h_n, h_a, l_n, l_a = int(round(tot_nzd / tot_mem)), reg_list[0][0], reg_list[0][1], reg_list[-1][0], reg_list[-1][1]
-                    akl_a = dict((r[0], r[1]) for r in reg_list).get("Auckland", reg_list[1][1])
-                    ks_reg_calc = f"${tot_nzd:,.0f} ÷ {tot_mem:,} members = ${nz_avg_p:,}/member (Regional range: ${l_a:,}–${h_a:,})"
-                    out["fhb-regional-kiwisaver"] = make_pulse_item(
-                        "Inland Revenue", f"{fy_reg}-06-30", MAX_AGE_ANNUAL,
-                        f"Over the year ended 30 June {fy_reg}, <strong>{tot_mem:,} KiwiSaver members</strong> withdrew <strong>${tot_nzd/1e9:.2f}B</strong> for a first home across New Zealand's 16 regions—averaging <strong>${nz_avg_p:,} per withdrawing member nationwide</strong>, ranging from <strong>${h_a:,} in {h_n}</strong> and <strong>${akl_a:,} in Auckland</strong> to <strong>${l_a:,} in {l_n}</strong>.",
-                        f"Inland Revenue Regional KiwiSaver Withdrawals (Year ended 30 June {fy_reg}): {tot_mem:,} members withdrew ${tot_nzd:,.0f} across 16 NZ regions.",
-                        format_provenance_source_html(ks_reg_calc, f"Inland Revenue — KiwiSaver Fund Withdrawals by Region (Year ended Jun {fy_reg})", IRD_KS_REG_PAGE, True),
-                        f"Year ended June {fy_reg}", nz_avg_p, f"${nz_avg_p:,}/member NZ ({tot_mem:,} members / ${tot_nzd/1e9:.2f}B total)",
-                        f"Regional range: ${l_a:,}–${h_a:,} per member", f"Highest: {h_n} ${h_a:,} | Lowest: {l_n} ${l_a:,}",
-                        ks_reg_calc, f"16 NZ Regions (Year ended 30 June {fy_reg})",
-                        [{"period": r[0], "label": r[0], "value": r[1], "formatted": f"${r[1]:,}/member ({r[2]:,} members, ${r[3]:.2f}m)"} for r in reg_list],
-                        {"source_published": reg_pub},
-                    )
+            fy_reg = _extract_ird_june_fy(reg_html)
+            if fy_reg:
+                verified_ks_fy = fy_reg
+                ext = SimpleTableExtractor()
+                ext.feed(reg_html)
+                if len(ext.tables) >= 2:
+                    amt_map = {r[0].strip().lower(): (r[0].strip(), float(re.sub(r"[^\d.]", "", r[-1]))) for r in ext.tables[0][1:] if len(r) >= 3 and r[0].strip() and re.sub(r"[^\d.]", "", r[-1]) and r[0].strip().lower() not in ("other", "total", "region")}
+                    cnt_map = {r[0].strip().lower(): int(round(float(re.sub(r"[^\d.]", "", r[-1])))) for r in ext.tables[1][1:] if len(r) >= 3 and r[0].strip().lower() in amt_map and re.sub(r"[^\d.]", "", r[-1])}
+                    reg_list, tot_nzd, tot_mem = [], 0.0, 0
+                    for k_low, (disp, nzd_v) in amt_map.items():
+                        c_v = cnt_map.get(k_low, 0)
+                        if c_v > 0:
+                            tot_nzd += nzd_v
+                            tot_mem += c_v
+                            reg_list.append((disp.replace("Bay Of Plenty", "Bay of Plenty").replace("Hawkes Bay", "Hawke's Bay"), int(round(nzd_v / c_v)), c_v, round(nzd_v / 1e6, 2)))
+                    if tot_mem > 0 and len(reg_list) >= 10:
+                        reg_list.sort(key=lambda x: x[1], reverse=True)
+                        nz_avg_p, h_n, h_a, l_n, l_a = int(round(tot_nzd / tot_mem)), reg_list[0][0], reg_list[0][1], reg_list[-1][0], reg_list[-1][1]
+                        akl_a = dict((r[0], r[1]) for r in reg_list).get("Auckland", reg_list[1][1])
+                        ks_reg_calc = f"${tot_nzd:,.0f} ÷ {tot_mem:,} members = ${nz_avg_p:,}/member (Regional range: ${l_a:,}–${h_a:,})"
+                        out["fhb-regional-kiwisaver"] = make_pulse_item(
+                            "Inland Revenue", f"{fy_reg}-06-30", MAX_AGE_ANNUAL,
+                            f"Over the year ended 30 June {fy_reg}, <strong>{tot_mem:,} KiwiSaver members</strong> withdrew <strong>${tot_nzd/1e9:.2f}B</strong> for a first home across New Zealand's 16 regions—averaging <strong>${nz_avg_p:,} per withdrawing member nationwide</strong>, ranging from <strong>${h_a:,} in {h_n}</strong> and <strong>${akl_a:,} in Auckland</strong> to <strong>${l_a:,} in {l_n}</strong>.",
+                            f"Inland Revenue Regional KiwiSaver Withdrawals (Year ended 30 June {fy_reg}): {tot_mem:,} members withdrew ${tot_nzd:,.0f} across 16 NZ regions.",
+                            format_provenance_source_html(ks_reg_calc, f"Inland Revenue — KiwiSaver Fund Withdrawals by Region (Year ended Jun {fy_reg})", IRD_KS_REG_PAGE, True),
+                            f"Year ended June {fy_reg}", nz_avg_p, f"${nz_avg_p:,}/member NZ ({tot_mem:,} members / ${tot_nzd/1e9:.2f}B total)",
+                            f"Regional range: ${l_a:,}–${h_a:,} per member", f"Highest: {h_n} ${h_a:,} | Lowest: {l_n} ${l_a:,}",
+                            ks_reg_calc, f"16 NZ Regions (Year ended 30 June {fy_reg})",
+                            [{"period": r[0], "label": r[0], "value": r[1], "formatted": f"${r[1]:,}/member ({r[2]:,} members, ${r[3]:.2f}m)"} for r in reg_list],
+                            {"source_published": reg_pub, "source_url": IRD_KS_REG_PAGE},
+                        )
         except Exception as exc:
             print(f"[IRD Regional KiwiSaver] Parse note: {exc}")
 
@@ -10840,6 +12010,7 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
         mt = re.search(r"year ended\s+30\s+June\s+(\d{4}).*?scheme transfers\s+(?:increased|decreased),?\s+from\s+([\d,]+)\s+in the\s+(\d{4})\s+financial year to\s+([\d,]+)\s+in the\s+(\d{4})\s+financial year", tr_txt, flags=re.I)
         if mt:
             prev_tr, prev_fy, tr_tot, fy_yr = int(mt.group(2).replace(",", "")), int(mt.group(3)), int(mt.group(4).replace(",", "")), int(mt.group(5))
+            verified_ks_fy = fy_yr
             yr_span = max(1, fy_yr - prev_fy)
             mth_avg, tr_chg_pct = int(round(tr_tot / 12.0)), ((tr_tot - prev_tr) / max(1, prev_tr)) * 100.0
             span_prose = "year-on-year" if yr_span == 1 else f"over {yr_span} years"
@@ -10853,8 +12024,11 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
                 format_provenance_source_html(tr_calc, "Inland Revenue — KiwiSaver Scheme Transfer Statistics", IRD_KS_TR_PAGE, True),
                 f"Year ended June {fy_yr}", tr_tot, f"{tr_tot:,} transfers/yr ({mth_avg:,}/month)",
                 f"FY{prev_fy}: {prev_tr:,} transfers", f"{tr_tot - prev_tr:+,d} ({tr_chg_pct:+.1f}%) {span_short}",
-                tr_calc, f"Inland Revenue June FY series (FY{prev_fy} to FY{fy_yr})", None, {"source_published": tr_pub},
+                tr_calc, f"Inland Revenue June FY series (FY{prev_fy} to FY{fy_yr})", None,
+                {"source_published": tr_pub, "source_url": IRD_KS_TR_PAGE},
             )
+
+    ks_ds_html = pages.get(IRD_KS_DATA_PAGE, "")
 
     entry_html = pages.get(IRD_KS_ENTRY_PAGE, "")
     if entry_html:
@@ -10863,20 +12037,21 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
         m_d = re.search(r"default allocated[^\d]{0,60}(\d[\d,]{4,8})", e_txt, flags=re.I)
         m_e = re.search(r"employer nominated[^\d]{0,60}(\d[\d,]{4,8})", e_txt, flags=re.I)
         m_a = re.search(r"actively chosen[^\d]{0,60}(\d[\d,]{5,9})", e_txt, flags=re.I)
-        if m_d and m_e and m_a:
+        fy_e = _extract_ird_june_fy(entry_html, ks_ds_html, fallback_fy=verified_ks_fy)
+        if m_d and m_e and m_a and fy_e:
             def_a, emp_a, act_a = int(m_d.group(1).replace(",", "")), int(m_e.group(1).replace(",", "")), int(m_a.group(1).replace(",", ""))
             non_act, tot_m = def_a + emp_a, def_a + emp_a + act_a
             non_pct, def_p, emp_p, act_p = (non_act / max(1, tot_m)) * 100.0, (def_a / max(1, tot_m)) * 100.0, (emp_a / max(1, tot_m)) * 100.0, (act_a / max(1, tot_m)) * 100.0
-            fy_e = today.year if today.month >= 7 else today.year - 1
             ent_calc = f"Default/Employer-Nominated: ({def_a:,} + {emp_a:,}) ÷ {tot_m:,} = {non_pct:.1f}% | Active Choice: {act_a:,} ÷ {tot_m:,} = {act_p:.1f}%"
             out["kiwisaver-default-vs-active"] = make_pulse_item(
                 "Inland Revenue", f"{fy_e}-06-30", MAX_AGE_ANNUAL,
-                f"In Inland Revenue's KiwiSaver entry-method release, <strong>{non_pct:.1f}% ({non_act:,} members)</strong> were in schemes entered via <strong>default allocation ({def_a:,}, or {def_p:.1f}%)</strong> or <strong>employer nomination ({emp_a:,}, or {emp_p:.1f}%)</strong>, while <strong>{act_p:.1f}% ({act_a:,} members)</strong> had actively chosen their scheme.",
-                f"Inland Revenue KiwiSaver Entry Method: Default allocated = {def_a:,}; Employer nominated = {emp_a:,}; Actively chosen = {act_a:,} (Total = {tot_m:,}).",
+                f"As at June {fy_e}, <strong>{non_pct:.1f}% ({non_act:,} KiwiSaver members)</strong> were in schemes entered via <strong>default allocation ({def_a:,}, or {def_p:.1f}%)</strong> or <strong>employer nomination ({emp_a:,}, or {emp_p:.1f}%)</strong>, while <strong>{act_p:.1f}% ({act_a:,} members)</strong> had actively chosen their scheme.",
+                f"Inland Revenue KiwiSaver Entry Method (Year ended June {fy_e}): Default allocated = {def_a:,}; Employer nominated = {emp_a:,}; Actively chosen = {act_a:,} (Total = {tot_m:,}).",
                 format_provenance_source_html(ent_calc, "Inland Revenue — KiwiSaver Scheme Entry Method Statistics", IRD_KS_ENTRY_PAGE, True),
                 f"Year ended June {fy_e}", round(non_pct, 1), f"{non_pct:.1f}% default/employer-allocated ({non_act:,}) vs {act_p:.1f}% active choice",
                 f"Default allocated: {def_a:,} ({def_p:.1f}%) | Employer nominated: {emp_a:,} ({emp_p:.1f}%)", f"Total members across entry methods: {tot_m:,}",
-                ent_calc, "Inland Revenue June FY entry method series", None, {"source_published": entry_pub},
+                ent_calc, f"Inland Revenue June {fy_e} entry method series", None,
+                {"source_published": entry_pub, "source_url": IRD_KS_ENTRY_PAGE},
             )
 
     pay_html = pages.get(IRD_KS_PAY_PAGE, "")
@@ -10884,17 +12059,19 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
         pay_pub = extract_html_release_date(pay_html, "Annual Inland Revenue KiwiSaver provider payments release")
         p_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", pay_html))
         m_tot_p = re.search(r"\$([\d,.]+)\s*(billion|b)\s+(?:was\s+)?(?:passed|transferred|paid)\s+to\s+(?:scheme\s+)?providers", p_txt, flags=re.I) or re.search(r"\$(1\d\.\d{1,2})\s*(?:billion|b)", p_txt, flags=re.I)
-        if m_tot_p:
-            tot_pay_b, fy_p = float(m_tot_p.group(1).replace(",", "")), today.year if today.month >= 7 else today.year - 1
-            pay_calc = f"Reported Inland Revenue annual KiwiSaver transfers to scheme providers = ${tot_pay_b:.2f}B"
+        fy_p = _extract_ird_june_fy(pay_html, ks_ds_html, fallback_fy=verified_ks_fy)
+        if m_tot_p and fy_p:
+            tot_pay_b = float(m_tot_p.group(1).replace(",", ""))
+            pay_calc = f"Reported Inland Revenue annual KiwiSaver transfers to scheme providers (Year ended June {fy_p}) = ${tot_pay_b:.2f}B"
             out["kiwisaver-contributions-10yr"] = make_pulse_item(
                 "Inland Revenue", f"{fy_p}-06-30", MAX_AGE_ANNUAL,
-                f"In Inland Revenue's latest KiwiSaver contributions release, total annual employee, employer, and Crown contributions transferred by Inland Revenue to scheme providers reached <strong>${tot_pay_b:.2f}B</strong>.",
-                f"Inland Revenue KiwiSaver Provider Payments: Total annual contributions transferred = ${tot_pay_b:.2f}B.",
+                f"Over the year ended 30 June {fy_p}, total annual employee, employer, and Crown KiwiSaver contributions transferred by Inland Revenue to scheme providers reached <strong>${tot_pay_b:.2f}B</strong>.",
+                f"Inland Revenue KiwiSaver Provider Payments (Year ended June {fy_p}): Total annual contributions transferred = ${tot_pay_b:.2f}B.",
                 format_provenance_source_html(pay_calc, "Inland Revenue — KiwiSaver Scheme Provider Payments", IRD_KS_PAY_PAGE, False),
                 f"Year ended June {fy_p}", tot_pay_b, f"${tot_pay_b:.2f}B annual contributions transferred",
                 "Employee + Employer + Crown contributions via IRD", "Live-parsed from Inland Revenue contributions release",
-                pay_calc, "Inland Revenue June FY contributions series", None, {"source_published": pay_pub},
+                pay_calc, f"Inland Revenue June {fy_p} contributions series", None,
+                {"source_published": pay_pub, "source_url": IRD_KS_PAY_PAGE},
             )
 
     susp_html = pages.get(IRD_KS_SUSP_PAGE, "")
@@ -10969,63 +12146,15 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
             s_per, s_as_of = dt_s.strftime("%B %Y"), month_end_iso(dt_s)
             susp_calc = f"Directly reported Inland Revenue active KiwiSaver savings suspensions ({s_per}) = {susp_tot:,} members"
             out["kiwisaver-savings-suspensions"] = make_pulse_item(
-                "Inland Revenue", s_as_of, MAX_AGE_ANNUAL,
+                "Inland Revenue", s_as_of, MAX_AGE_MONTHLY,
                 f"In {s_per}, Inland Revenue recorded <strong>{susp_tot:,}</strong> KiwiSaver members on an active formal savings suspension.",
                 f"Inland Revenue KiwiSaver Savings Suspensions ({s_per}): Active savings suspensions = {susp_tot:,} members.",
                 format_provenance_source_html(susp_calc, "Inland Revenue — KiwiSaver Savings Suspension Statistics", IRD_KS_SUSP_PAGE, False),
                 s_per, susp_tot, f"{susp_tot:,} members on savings suspension",
                 "Monthly Inland Revenue savings suspension series", "Live-parsed from Inland Revenue",
-                susp_calc, f"Inland Revenue savings suspension series ({s_per})", None, {"source_published": susp_pub},
+                susp_calc, f"Inland Revenue savings suspension series ({s_per})", None,
+                {"source_published": susp_pub, "source_url": IRD_KS_SUSP_PAGE},
             )
-
-    fma_html = pages.get(FMA_KS_REPORT_PAGE, "")
-    fma_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fma_html)) if fma_html else ""
-    if fma_html:
-        for pdf_h in re.findall(r'href=["\']([^"\']+\.pdf[^"\']*)["\']', fma_html, flags=re.I)[:2]:
-            full_fma_pdf = "https://www.fma.govt.nz" + pdf_h if pdf_h.startswith("/") else pdf_h
-            fma_txt += " " + extract_pdf_text(fetch_bytes_with_browser_fallback(session, full_fma_pdf, referer=FMA_KS_REPORT_PAGE, min_bytes=20_000))
-
-    t43_fum_b, t43_dt, t43_pub = None, None, "Quarterly RBNZ Table T43 KiwiSaver Managed Funds release"
-    if t43_path is not None and t43_path.exists():
-        try:
-            t43_pub = extract_rbnz_published_date(t43_path)
-            tabs_t43 = load_rbnz_sheets(t43_path) or load_rbnz_sheets_merged(t43_path)
-            dt_t, s_t, _ = _find_rbnz_multi(
-                tabs_t43, [("total",), ("asset",), ("kiwisaver",), ("funds",)],
-                val_bounds=(60000, 220000),
-            )
-            df_t43 = _series_df(dt_t, s_t)
-            if not df_t43.empty:
-                t43_fum_b, t43_dt = float(df_t43["val"].iloc[-1]) / 1000.0, pd.Timestamp(df_t43["date"].iloc[-1])
-        except Exception as exc_t43:
-            print(f"[RBNZ T43] Parse note: {exc_t43}")
-
-    m_fma_fum = re.search(r"\$(1[123456]\d\.?\d*)\s*(?:billion|b)", fma_txt, flags=re.I)
-    m_fma_mem = re.search(r"(3\.[23456]\d?)\s*million\s*(?:members|people|kiwisaver)", fma_txt, flags=re.I)
-    m_fma_avg = re.search(r"average\s+(?:member\s+|kiwisaver\s+)?balance[^$]{0,35}\$([345]\d,\d{3})", fma_txt, flags=re.I)
-    fum_b_live = float(m_fma_fum.group(1)) if m_fma_fum else t43_fum_b
-    mem_m_live = float(m_fma_mem.group(1)) if m_fma_mem else None
-    avg_bal_live = int(m_fma_avg.group(1).replace(",", "")) if m_fma_avg else (int(round((fum_b_live * 1e9) / (mem_m_live * 1e6))) if (fum_b_live and mem_m_live) else None)
-
-    if fum_b_live is not None:
-        as_of_ks_fum = month_end_iso(t43_dt) if t43_dt is not None else f"{today.year if today.month >= 4 else today.year - 1}-03-31"
-        per_ks_fum = t43_dt.strftime("%B %Y") if t43_dt is not None else f"Year ended 31 March {today.year if today.month >= 4 else today.year - 1}"
-        if avg_bal_live and mem_m_live:
-            fum_calc = f"Official FMA / RBNZ FUM = ${fum_b_live:.1f}B across {mem_m_live:.2f}m members (Mean member balance = ${avg_bal_live:,})"
-            fum_html = f"Total KiwiSaver funds under management reached <strong>${fum_b_live:.1f}B</strong> across <strong>{mem_m_live:.2f} million</strong> enrolled members, with an average member balance of <strong>${avg_bal_live:,}</strong>."
-            fum_val, fum_latest_v = avg_bal_live, f"${avg_bal_live:,} avg balance | ${fum_b_live:.1f}B FUM ({mem_m_live:.2f}m members)"
-        else:
-            fum_calc = f"Directly reported RBNZ Table T43 / FMA total KiwiSaver funds under management = ${fum_b_live:.1f}B"
-            fum_html = f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management reached <strong>${fum_b_live:.1f}B</strong>."
-            fum_val, fum_latest_v = round(fum_b_live, 1), f"${fum_b_live:.1f}B total KiwiSaver FUM"
-        out["kiwisaver-total-fum-balance"] = make_pulse_item(
-            "FMA & RBNZ T43", as_of_ks_fum, MAX_AGE_INSURANCE, fum_html,
-            f"FMA KiwiSaver Annual Report & RBNZ Table T43 ({per_ks_fum}): Total KiwiSaver FUM = ${fum_b_live:.1f}B.",
-            format_provenance_source_html(fum_calc, "FMA KiwiSaver Annual Report & RBNZ Table T43", FMA_KS_REPORT_PAGE, True),
-            per_ks_fum, fum_val, fum_latest_v, "FMA KiwiSaver Annual Report & RBNZ Managed Funds Survey",
-            "Live-parsed from official FMA & RBNZ KiwiSaver releases", fum_calc, "FMA & RBNZ Table T43 KiwiSaver series",
-            None, {"source_published": t43_pub},
-        )
 
     # 1. `ird-individual-taxable-income-percentiles`
     inc_comb_html = " ".join(pages.get(u, "") for u in (IRD_INCOME_TOT_PAGE, IRD_INCOME_DIST_PAGE, IRD_INCOME_DATASETS_PAGE))
@@ -11058,17 +12187,18 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
                     {"source_published": inc_pub, "source_url": IRD_INCOME_DIST_PAGE},
                 )
 
-    # 2. `ird-paye-wage-vs-self-employed-income`
+    # 2. `ird-paye-wage-vs-self-employed-income` (PULSE-011 Fix: extracts PAYE income-band distribution & modal bracket)
     ws_comb_html = " ".join(pages.get(u, "") for u in (IRD_WAGE_NUM_PAGE, IRD_WAGE_BAND_PAGE, IRD_WAGE_SALARY_PAGE, IRD_WAGE_DATASETS_PAGE))
     if ws_comb_html.strip():
         ws_pub = extract_html_release_date(ws_comb_html, "Annual Inland Revenue Wage and Salary Distributions release")
         ws_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", ws_comb_html))
         paye_cnt = None
         ws_ty_yr = None
+        ws_b = b""
 
         m_ws_cnt = (
-            re.search(r"(2,\d{3},\d{3})\s+(?:individuals|people|wage|earners)", ws_txt, flags=re.I)
-            or re.search(r"\b(2,[56789]\d{2},\d{3})\b", ws_txt)
+            re.search(r"(2,\d{3},\d{3}|3,\d{3},\d{3})\s+(?:individuals|people|wage|earners)", ws_txt, flags=re.I)
+            or re.search(r"\b(2,[56789]\d{2},\d{3}|3,[012]\d{2},\d{3})\b", ws_txt)
         )
         if m_ws_cnt:
             paye_cnt = int(m_ws_cnt.group(1).replace(",", ""))
@@ -11114,10 +12244,13 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
             ("https://www.ird.govt.nz" + h if h.startswith("/") else h for h in re.findall(r'href=["\']([^"\']+\.(?:xlsx|csv)[^"\']*)["\']', ws_comb_html, flags=re.I)),
             "",
         )
-        if ws_xlsx_u and (paye_cnt is None or ws_ty_yr is None):
+        paye_bands = _extract_paye_income_bands(pages.get(IRD_WAGE_BAND_PAGE, "") or ws_comb_html)
+        if ws_xlsx_u and (paye_cnt is None or ws_ty_yr is None or not paye_bands):
             try:
                 ws_b = fetch_bytes_with_browser_fallback(session, ws_xlsx_u, referer=IRD_WAGE_DATASETS_PAGE, min_bytes=3_000)
                 if ws_b and ws_b[:2] == b"PK":
+                    if not paye_bands:
+                        paye_bands = _extract_paye_income_bands("", ws_b)
                     xl_ws = pd.ExcelFile(io.BytesIO(ws_b))
                     nums_cnt = []
                     for sh in xl_ws.sheet_names:
@@ -11137,24 +12270,54 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
             ws_ty_yr = parsed_inc_ty_yr
 
         if paye_cnt and ws_ty_yr:
-            mod_clause = f", with the modal PAYE income point at <strong>${mod_wage:,}</strong>" if mod_wage else ""
-            ws_calc = f"Official IRD Wage and Salary Distributions ({ws_ty_yr} tax year): Total PAYE wage & salary earners = {paye_cnt:,}" + (f" | Modal PAYE wage = ${mod_wage:,}" if mod_wage else "")
+            modal_band_lbl = ""
+            modal_band_cnt = 0
+            ws_hist = None
+            if paye_bands:
+                # Identify modal closed income band (excluding open-ended top tail like '$150,000+')
+                closed_bands = [b for b in paye_bands if not any(w in b[0].lower() for w in ("over", "more", "+"))] or paye_bands
+                modal_band_lbl, modal_band_cnt = max(closed_bands, key=lambda x: x[1])
+                ws_hist = [
+                    {
+                        "period": b_l,
+                        "label": f"PAYE Band {b_l}",
+                        "value": b_c,
+                        "formatted": f"{b_c:,} earners ({(b_c / max(1, paye_cnt)) * 100:.1f}%)",
+                    }
+                    for b_l, b_c in paye_bands[:20]
+                ]
+
+            if mod_wage:
+                mod_clause = f", with the modal PAYE income point at <strong>${mod_wage:,}</strong>"
+                mod_short = f" (${mod_wage:,} modal PAYE wage)"
+                mod_calc = f" | Modal PAYE wage = ${mod_wage:,}"
+            elif modal_band_lbl and modal_band_cnt > 0:
+                mb_sh = (modal_band_cnt / max(1, paye_cnt)) * 100.0
+                mod_clause = f", with the largest PAYE earner bracket at <strong>{modal_band_lbl}</strong> ({modal_band_cnt:,} earners, or {mb_sh:.1f}%)"
+                mod_short = f" (largest band: {modal_band_lbl} — {modal_band_cnt:,} earners)"
+                mod_calc = f" | Modal PAYE bracket: {modal_band_lbl} = {modal_band_cnt:,} earners ({mb_sh:.1f}%)"
+            else:
+                mod_clause = ""
+                mod_short = ""
+                mod_calc = ""
+
+            ws_calc = f"Official IRD Wage and Salary Distributions ({ws_ty_yr} tax year): Total PAYE wage & salary earners = {paye_cnt:,}{mod_calc}"
             out["ird-paye-wage-vs-self-employed-income"] = make_pulse_item(
                 "Inland Revenue", f"{ws_ty_yr}-03-31", MAX_AGE_TRIENNIAL,
                 f"In Inland Revenue's Wage and Salary Distributions release ({ws_ty_yr} tax year), <strong>{paye_cnt:,} New Zealand individuals</strong> received PAYE wage and salary earnings during the tax year{mod_clause}.",
-                f"Inland Revenue Wage and Salary Distributions ({ws_ty_yr} tax year): Total PAYE wage and salary earners = {paye_cnt:,}" + (f"; Modal PAYE income point = ${mod_wage:,}." if mod_wage else "."),
-                format_provenance_source_html(ws_calc, f"Inland Revenue — Wage and Salary Distributions ({ws_ty_yr} tax year)", ws_xlsx_u or IRD_WAGE_SALARY_PAGE, False),
+                f"Inland Revenue Wage and Salary Distributions ({ws_ty_yr} tax year): Total PAYE wage and salary earners = {paye_cnt:,}"
+                + (f"; Modal PAYE wage = ${mod_wage:,}." if mod_wage else (f"; Largest PAYE bracket = {modal_band_lbl} ({modal_band_cnt:,} earners)." if modal_band_lbl else ".")),
+                format_provenance_source_html(ws_calc, f"Inland Revenue — Wage and Salary Distributions ({ws_ty_yr} tax year)", ws_xlsx_u or IRD_WAGE_SALARY_PAGE, bool(paye_bands)),
                 f"{ws_ty_yr} tax year", paye_cnt,
-                f"{paye_cnt:,} PAYE wage & salary earners" + (f" (${mod_wage:,} modal PAYE wage)" if mod_wage else ""),
+                f"{paye_cnt:,} PAYE wage & salary earners{mod_short}",
                 f"Inland Revenue administrative PAYE series ({ws_ty_yr} tax year)",
                 "Covers all individuals with PAYE-deducted earnings during the March tax year",
-                ws_calc, f"Inland Revenue Wage & Salary series ({ws_ty_yr} tax year)", None,
+                ws_calc, f"Inland Revenue Wage & Salary series ({ws_ty_yr} tax year)", ws_hist,
                 {"source_published": ws_pub, "source_url": ws_xlsx_u or IRD_WAGE_SALARY_PAGE},
             )
 
     # 3 & 4. `kiwisaver-member-demographics-age-income` (All 7 age brackets 0–17 through 65+) & `kiwisaver-contribution-rate-mix`
     age_html = pages.get(IRD_KS_AGE_PAGE, "")
-    ks_ds_html = pages.get(IRD_KS_DATA_PAGE, "")
     age_pub = extract_html_release_date(age_html or ks_ds_html, "Annual Inland Revenue KiwiSaver Member Demographics release")
 
     age_band_specs = [
@@ -11167,6 +12330,7 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
         ("65+", r"(?:65\s*\+|65\s*(?:years?\s*)?(?:and\s+)?(?:over|older|plus)|over\s+65)"),
     ]
     age_map: dict[str, int] = {}
+    xl_ks_texts: list[str] = []
 
     if age_html:
         ext_a = SimpleTableExtractor()
@@ -11276,6 +12440,8 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
                 df_k = xl_ks.parse(sh, header=None)
                 if df_k.empty:
                     continue
+                top_str = " ".join(str(v) for v in df_k.iloc[:12].values.flatten() if pd.notna(v))
+                xl_ks_texts.append(top_str)
                 cand_xl_age: dict[str, int] = {}
                 xl_tot = None
                 for r_i in range(len(df_k)):
@@ -11326,8 +12492,9 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
 
     age_rows = [(b_lbl, age_map[b_lbl]) for b_lbl, _ in age_band_specs if b_lbl in age_map]
     tot_ks_a = sum(v for _, v in age_rows)
-    if len(age_rows) == 7 and tot_ks_a >= 3_000_000:
-        fy_a = today.year if today.month >= 7 else today.year - 1
+    fy_a = _extract_ird_june_fy(age_html, ks_ds_html, *xl_ks_texts, fallback_fy=verified_ks_fy)
+    if len(age_rows) == 7 and tot_ks_a >= 3_000_000 and fy_a:
+        verified_ks_fy = fy_a
         age_calc = " | ".join(f"{k}: {v:,} ({(v/max(1,tot_ks_a))*100:.1f}%)" for k, v in age_rows)
         out["kiwisaver-member-demographics-age-income"] = make_pulse_item(
             "Inland Revenue", f"{fy_a}-06-30", MAX_AGE_ANNUAL,
@@ -11344,13 +12511,13 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
         )
 
     default_min_cnt = rate_map.get("3%", 0) + rate_map.get("3.5%", 0)
-    if len(rate_map) >= 4 and default_min_cnt >= 400_000:
+    fy_k = _extract_ird_june_fy(pay_html, ks_ds_html, *xl_ks_texts, fallback_fy=verified_ks_fy)
+    if len(rate_map) >= 4 and default_min_cnt >= 400_000 and fy_k:
         tot_c_mem = sum(rate_map.values())
         abv_cnt = tot_c_mem - default_min_cnt
         abv_pct = round((abv_cnt / max(1, tot_c_mem)) * 100.0, 1)
         def_pct = round(100.0 - abv_pct, 1)
         if 20.0 <= abv_pct <= 60.0:
-            fy_k = today.year if today.month >= 7 else today.year - 1
             def_lbl = "3%–3.5%" if ("3.5%" in rate_map and "3%" in rate_map) else ("3.5%" if "3.5%" in rate_map else "3%")
             r_calc = f"Above-Default (4%–10%) Contributors: {abv_cnt:,} ÷ {tot_c_mem:,} = {abv_pct:.1f}% | Default/Min ({def_lbl}) Rate: {default_min_cnt:,} ({def_pct:.1f}%)"
             out["kiwisaver-contribution-rate-mix"] = make_pulse_item(
@@ -11366,6 +12533,101 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
                 [{"period": f"{rk} Rate", "label": f"{rk} Contribution Rate", "value": rv, "formatted": f"{rv:,} members ({(rv/max(1,tot_c_mem))*100:.1f}%)"} for rk, rv in rate_map.items()],
                 {"source_published": "Annual Inland Revenue KiwiSaver datasets release", "source_url": used_ks_xlsx_url},
             )
+
+    # PULSE-009 Fix: `kiwisaver-total-fum-balance` built AFTER IRD demographics so `tot_ks_a` is available,
+    # keeping `value` strictly in `NZD_billions` while ALWAYS populating total FUM + enrolled-member mean balance!
+    fma_html = pages.get(FMA_KS_REPORT_PAGE, "")
+    fma_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fma_html)) if fma_html else ""
+    if fma_html:
+        for pdf_h in re.findall(r'href=["\']([^"\']+\.pdf[^"\']*)["\']', fma_html, flags=re.I)[:2]:
+            full_fma_pdf = "https://www.fma.govt.nz" + pdf_h if pdf_h.startswith("/") else pdf_h
+            fma_txt += " " + extract_pdf_text(fetch_bytes_with_browser_fallback(session, full_fma_pdf, referer=FMA_KS_REPORT_PAGE, min_bytes=20_000))
+
+    t43_fum_b, t43_dt, t43_pub = None, None, "Quarterly RBNZ Table T43 KiwiSaver Managed Funds release"
+    t43_hist: list[dict] | None = None
+    t43_prov: dict = {}
+    if t43_path is not None and t43_path.exists():
+        try:
+            t43_pub = extract_rbnz_published_date(t43_path)
+            t43_prov = get_file_provenance(t43_path, RBNZ_SOURCES["t43"]["xlsx"])
+            tabs_t43 = load_rbnz_sheets(t43_path) or load_rbnz_sheets_merged(t43_path)
+            dt_t, s_t, _ = _find_rbnz_multi(
+                tabs_t43, [("total",), ("asset",), ("kiwisaver",), ("funds",)],
+                val_bounds=(60000, 260000),
+            )
+            df_t43 = _series_df(dt_t, s_t)
+            if not df_t43.empty:
+                t43_fum_b = float(df_t43["val"].iloc[-1]) / 1000.0
+                t43_dt = pd.Timestamp(df_t43["date"].iloc[-1])
+                t43_hist = make_history_list(df_t43["date"], df_t43["val"] / 1000.0, lambda x: f"${x:.2f}B KiwiSaver FUM", limit=12)
+        except Exception as exc_t43:
+            print(f"[RBNZ T43] Parse note: {exc_t43}")
+
+    m_fma_fum = re.search(r"\$(1[12345678]\d\.?\d*)\s*(?:billion|b)", fma_txt, flags=re.I)
+    m_fma_mem = re.search(r"(3\.[23456]\d?)\s*million\s*(?:members|people|kiwisaver)", fma_txt, flags=re.I)
+    m_fma_avg = re.search(r"average\s+(?:member\s+|kiwisaver\s+)?balance[^$]{0,35}\$([3456]\d,\d{3})", fma_txt, flags=re.I)
+    m_fma_yr = re.search(r"31\s+March\s+(202\d)", fma_txt, flags=re.I)
+
+    # Prefer RBNZ Table T43 quarterly FUM when available (more current than annual March FMA report)
+    fum_b_live = t43_fum_b if t43_fum_b is not None else (float(m_fma_fum.group(1)) if m_fma_fum else None)
+    enrolled_members_int: int | None = (
+        tot_ks_a
+        if tot_ks_a >= 2_800_000
+        else (int(round(float(m_fma_mem.group(1)) * 1_000_000)) if m_fma_mem else None)
+    )
+    if fum_b_live is not None and enrolled_members_int:
+        mean_bal_nzd = int(round((fum_b_live * 1e9) / enrolled_members_int))
+    elif m_fma_avg:
+        mean_bal_nzd = int(m_fma_avg.group(1).replace(",", ""))
+    else:
+        mean_bal_nzd = None
+
+    if fum_b_live is not None and (t43_dt is not None or m_fma_yr is not None):
+        if t43_dt is not None:
+            as_of_ks_fum = month_end_iso(t43_dt)
+            per_ks_fum = t43_dt.strftime("%B %Y")
+            t43_url = "https://www.rbnz.govt.nz/statistics/series/managed-funds/kiwisaver"
+        else:
+            fma_yr_i = int(m_fma_yr.group(1))
+            as_of_ks_fum = f"{fma_yr_i}-03-31"
+            per_ks_fum = f"Year ended 31 March {fma_yr_i}"
+            t43_url = FMA_KS_REPORT_PAGE
+
+        fum_val_b = round(fum_b_live, 2)  # Always strictly NZD_billions!
+        if mean_bal_nzd and enrolled_members_int:
+            mem_src_lbl = f"June {fy_a} IRD Enrolled Members" if (tot_ks_a >= 2_800_000 and fy_a) else "Enrolled KiwiSaver Members"
+            fum_calc = f"RBNZ Table T43 Total FUM (${fum_b_live:.2f}B) ÷ {enrolled_members_int:,} {mem_src_lbl} = ${mean_bal_nzd:,} implied mean balance"
+            fum_html = (
+                f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management in RBNZ Table T43 reached <strong>${fum_b_live:.1f}B (${fum_b_live:.2f}B)</strong>—"
+                f"an implied mean balance of <strong>${mean_bal_nzd:,}</strong> across <strong>{enrolled_members_int:,} enrolled KiwiSaver members</strong>."
+            )
+            fum_off = (
+                f"RBNZ Table T43 ({per_ks_fum}): Total KiwiSaver FUM = ${fum_b_live:.2f}B; "
+                f"IRD Enrolled KiwiSaver Members = {enrolled_members_int:,} (implied mean balance = ${mean_bal_nzd:,})."
+            )
+            fum_latest_v = f"${fum_b_live:.1f}B FUM | ${mean_bal_nzd:,} mean balance ({enrolled_members_int:,} enrolled members)"
+        else:
+            fum_calc = f"Directly reported RBNZ Table T43 / FMA total KiwiSaver funds under management = ${fum_b_live:.2f}B"
+            fum_html = f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management reached <strong>${fum_b_live:.1f}B (${fum_b_live:.2f}B)</strong>."
+            fum_off = f"RBNZ Table T43 & FMA ({per_ks_fum}): Total KiwiSaver FUM = ${fum_b_live:.2f}B."
+            fum_latest_v = f"${fum_b_live:.1f}B total KiwiSaver FUM"
+
+        fum_extra: dict = {"source_published": t43_pub, "source_url": t43_url, **t43_prov}
+        if mean_bal_nzd:
+            fum_extra["mean_member_balance_nzd"] = mean_bal_nzd
+        if enrolled_members_int:
+            fum_extra["enrolled_members"] = enrolled_members_int
+
+        out["kiwisaver-total-fum-balance"] = make_pulse_item(
+            "RBNZ T43 & IRD", as_of_ks_fum, MAX_AGE_QUARTERLY, fum_html,
+            fum_off,
+            format_provenance_source_html(fum_calc, "RBNZ Table T43 Managed Funds Survey & IRD KiwiSaver Membership", t43_url, bool(mean_bal_nzd)),
+            per_ks_fum, fum_val_b, fum_latest_v,
+            "RBNZ Table T43 Managed Funds Survey & IRD Membership",
+            "Tracks total KiwiSaver assets ($B) & national mean balance across all enrolled members",
+            fum_calc, f"RBNZ Table T43 quarterly KiwiSaver series ({per_ks_fum})",
+            t43_hist, fum_extra,
+        )
 
     # 5. `ird-family-trusts-rental-income` (Live IRD Trusts & Estates Pages)
     tr6_num_html = pages.get(IRD_TRUSTS_NUM_PAGE, "")
@@ -11682,7 +12944,8 @@ def render_creator_card_html(compact: bool = False) -> str:
           <a href="{CREATOR_URL}" target="_blank" rel="noopener">Adviser Profile</a> &bull;
           <a href="{GLOSSARY_BASE_URL}" target="_blank" rel="noopener">HLF Financial Glossary</a> &bull;
           <a href="{MEDIA_KIT_URL}" target="_blank" rel="noopener">Citation &amp; Media Guide</a> &bull;
-          <a href="{PULSE_BASE_URL}/pulse.json"><code>pulse.json</code></a>
+          <a href="{PULSE_BASE_URL}/pulse.json"><code>pulse.json</code></a> &bull;
+          <a href="{PULSE_BASE_URL}/qa-report.json"><code>qa-report.json</code></a>
         </div>
       </div>
     </div>{cta_part}
@@ -11697,7 +12960,7 @@ def render_about_and_quality_footer_html() -> str:
       <ul>
         <li><strong>Three-Layer Separation:</strong> Every ticker explicitly separates <strong>Official Data</strong> (as reported by RBNZ, Stats NZ, Inland Revenue, MBIE Tenancy Services, HUD / MCERT, FMA, Kāinga Ora, NHC, or ACC), <strong>HLF Calculation</strong> (exact arithmetic formula and inputs), and <strong>HLF Interpretation</strong> (scope notes and market context).</li>
         <li><strong>Four-Field Date Architecture:</strong> Every record tracks (1) <code>observation_period</code> (the period the underlying data covers, ranging from triennial and annual surveys to monthly series), (2) <code>period_end</code> (ISO <code>YYYY-MM-DD</code> end date), (3) <code>source_published</code> (when the source agency released the data, or its release schedule where no timestamp is embedded in the source file), and (4) <code>last_checked</code> (when HLF Pulse last verified the release).</li>
-        <li><strong>Automated Validation Guardrails:</strong> Records are checked for composition sum-to-100 consistency, demographic cohort reconciliation, and unit scaling before publication.</li>
+        <li><strong>Per-Dataset Data Contracts &amp; Atomic QA Gate (<a href="/qa-report.json"><code>/qa-report.json</code></a>):</strong> Every dataset is tested against an explicit Data Contract (population scope, unit bounds, totals &amp; 100%-share reconciliation, source-category isolation, cross-dataset hierarchy, and date/HTML/JSON sync). Any failed contract blocks the entire release atomically. <em>Note: An automated <code>PASSED</code> status confirms mathematical, unit, and contract compliance against the extracted official source—it is distinct from an external independent economist audit.</em></li>
       </ul>
     </section>
     <section class="about-footer-box" id="reuse-licensing">
@@ -11734,23 +12997,29 @@ def render_cite_line_html(rec: dict) -> str:
 
 
 def render_c41_band_table_html(rec: dict) -> str:
-    """Render the RBNZ Table C41 TDTI band breakdown table when `tdti_bands` is present on a record."""
-    bands = rec.get("tdti_bands")
-    if not bands or not isinstance(bands, list):
-        return ""
-    rows = "".join(
-        f"<tr><td>{html_lib.escape(str(b.get('band', '')))}</td>"
-        f"<td><strong>${int(b.get('avg_income_nzd', 0)):,}</strong></td>"
-        f"<td>${float(b.get('total_income_m', 0.0)):,.1f}m</td>"
-        f"<td>{int(round(float(b.get('implied_borrowers', 0.0)))):,}</td></tr>"
-        for b in bands
-    )
-    return (
-        "<div class='hist-wrap'><table><thead><tr>"
-        "<th>Official RBNZ C41 TDTI Band</th><th>Band Avg Gross Income</th>"
-        "<th>Band Gross Income Pool</th><th>Implied Applications (est.)</th>"
-        f"</tr></thead><tbody>{rows}</tbody></table></div>"
-    )
+    """Render official RBNZ Table C41 TDTI band breakdown table(s) when `tdti_bands` or `investor_tdti_bands` is present."""
+    tables_html: list[str] = []
+    for field_k, hdr_lbl in (
+        ("tdti_bands", "Official RBNZ C41 FHB TDTI Band"),
+        ("investor_tdti_bands", "Official RBNZ C41 Property Investor TDTI Band"),
+    ):
+        bands = rec.get(field_k)
+        if not bands or not isinstance(bands, list):
+            continue
+        rows = "".join(
+            f"<tr><td>{html_lib.escape(str(b.get('band', '')))}</td>"
+            f"<td><strong>${int(b.get('avg_income_nzd', 0)):,}</strong></td>"
+            f"<td>${float(b.get('total_income_m', 0.0)):,.1f}m</td>"
+            f"<td>{int(round(float(b.get('implied_borrowers', 0.0)))):,}</td></tr>"
+            for b in bands
+        )
+        tables_html.append(
+            "<div class='hist-wrap'><table><thead><tr>"
+            f"<th>{hdr_lbl}</th><th>Band Avg Gross Income</th>"
+            "<th>Band Gross Income Pool</th><th>Implied Applications (est.)</th>"
+            f"</tr></thead><tbody>{rows}</tbody></table></div>"
+        )
+    return "".join(tables_html)
 
 
 def _clean_text_formatting(s: str) -> str:
@@ -12031,6 +13300,27 @@ def enrich_ticker_record(key: str, item: dict, today_iso: str, now_human: str) -
     r["license"] = HLF_LICENSE_URL
     r["license_label"] = HLF_LICENSE_SHORT
 
+    r["schema_version"] = str(r.get("schema_version") or PULSE_SCHEMA_VERSION)
+    r["parser_version"] = str(r.get("parser_version") or PULSE_PARSER_VERSION)
+    r["calculation_version"] = str(r.get("calculation_version") or PULSE_CALC_VERSION)
+    r["qa_status"] = str(r.get("qa_status") or "passed")
+
+    if not r.get("raw_file_sha256") and r.get("source_url"):
+        prov = get_file_provenance(None, str(r["source_url"]))
+        if prov:
+            for pk, pv in prov.items():
+                r.setdefault(pk, pv)
+
+    contract_raw = get_dataset_contract(key) if "get_dataset_contract" in globals() else {}
+    if contract_raw:
+        r["data_contract"] = {
+            "population_scope": contract_raw.get("population_scope", ""),
+            "unit": contract_raw.get("unit", r["unit"]),
+            "frequency": contract_raw.get("frequency", r["update_frequency"]),
+            "val_bounds": list(contract_raw.get("val_bounds", ())),
+            "reconciliation_rule": contract_raw.get("reconciliation_rule", ""),
+        }
+
     r["canonical_url"] = f"{PULSE_BASE_URL}/{key}/"
     plain_html = re.sub(r"<[^>]+>", " ", r["html"])
     plain_html = re.sub(r"\s+", " ", plain_html).strip()
@@ -12052,8 +13342,12 @@ def enrich_ticker_record(key: str, item: dict, today_iso: str, now_human: str) -
         "observation_period": obs_per,
         "period_end": p_end,
         "source_published": r["source_published"],
-        "curated_and_derived_by": f"{CREATOR_NAME} ({CREATOR_FSP}), {PUBLISHER_NAME}",
+        "curated_and_derived_by": f"{CREATOR_NAME}, {PUBLISHER_NAME}",
         "hlf_calculation": r["calculation"],
+        "parser_version": r["parser_version"],
+        "calculation_version": r["calculation_version"],
+        "schema_version": r["schema_version"],
+        "raw_file_sha256": str(r.get("raw_file_sha256") or ""),
         "canonical_url": r["canonical_url"],
         "license": HLF_LICENSE_SHORT,
     }
@@ -12209,6 +13503,20 @@ def write_canonical_ticker_page(root: pathlib.Path, key: str, rec: dict, total_c
     }
 
     page_source_line = str(rec.get("source_agency_html") or rec.get("source_html") or "")
+    qa_st = str(rec.get("qa_status") or "passed").upper()
+    qa_bg = "#ecfdf5" if qa_st == "PASSED" else "#fefce8"
+    qa_bd = "#6ee7b7" if qa_st == "PASSED" else "#fde68a"
+    qa_fg = "#065f46" if qa_st == "PASSED" else "#92400e"
+    sha_full = str(rec.get("raw_file_sha256") or "")
+    sha_chip = f" &bull; Source SHA-256: <code>{html_lib.escape(sha_full[:16])}…</code>" if len(sha_full) >= 16 else ""
+    prov_ver_bar = (
+        f"<div style='font-size:0.77rem;color:#475569;margin:6px 0 10px;'>"
+        f"<span style='display:inline-block;background:{qa_bg};border:1px solid {qa_bd};color:{qa_fg};font-weight:700;padding:1px 8px;border-radius:999px;font-size:0.7rem;'>"
+        f"Automated Contract QA: {html_lib.escape(qa_st)}</span> &bull; "
+        f"Parser <code>v{html_lib.escape(str(rec.get('parser_version', PULSE_PARSER_VERSION)))}</code> &bull; "
+        f"Calc <code>v{html_lib.escape(str(rec.get('calculation_version', PULSE_CALC_VERSION)))}</code>"
+        f"{sha_chip} &bull; <a href='/qa-report.json'>QA Report</a></div>"
+    )
 
     page_html = f"""<!DOCTYPE html>
 <html lang="en-NZ">
@@ -12255,6 +13563,7 @@ def write_canonical_ticker_page(root: pathlib.Path, key: str, rec: dict, total_c
   <main>
     <div><a href="{PULSE_BASE_URL}/">&larr; All {total_count} Datasets in HLF Pulse Hub</a> &bull; <code>{key}</code></div>
     <h1>{html_lib.escape(rec['name'])}</h1>
+    {prov_ver_bar}
     <div class="lead-box">{rec['html']}</div>
     <div class="meta-grid">
       <div><strong>Latest Value:</strong><br>{html_lib.escape(str(rec.get('latest_value', '')))}</div>
@@ -12310,10 +13619,16 @@ import subprocess
 
 def _min_max_age_for_ticker(key: str) -> int:
     """Return the current minimum freshness window (in days) for `key` based on TICKER_CATALOG cadence."""
+    if key == "natural-hazard-claims":
+        return MAX_AGE_STATUTORY
+    if key == "kainga-ora-underwritten-loan-book":
+        return MAX_AGE_ANNUAL
     meta = TICKER_CATALOG.get(key, {})
     freq_low = str(meta.get("frequency") or "").lower()
     src_low = str(meta.get("source") or "").lower()
-    if "triennial" in freq_low or "statutory" in freq_low:
+    if "statutory" in freq_low:
+        return MAX_AGE_STATUTORY
+    if "triennial" in freq_low:
         return MAX_AGE_TRIENNIAL
     if "annual" in freq_low and "monthly" not in freq_low and "quarterly" not in freq_low:
         return MAX_AGE_ANNUAL
@@ -12347,8 +13662,8 @@ def _load_existing_tickers_from_disk(root: pathlib.Path) -> dict:
 def _load_previous_tickers_from_git(root: pathlib.Path) -> dict:
     """
     Scan up to 100 recent Git commits (auto-deepening shallow CI clones if needed)
-    and merge only verified, fresh tickers so no dataset in TICKER_CATALOG is lost
-    if a single run encounters a transient remote WAF/network error.
+    and merge only contract-clean, fresh tickers so transient upstream 502/503 blips
+    on unchanged quarterly/annual releases do not drop datasets.
     """
     today_iso = datetime.date.today().isoformat()
     merged: dict = {}
@@ -12406,7 +13721,6 @@ def _load_previous_tickers_from_git(root: pathlib.Path) -> dict:
                             if k not in merged:
                                 merged[k] = v
                             elif k == "kainga-ora-first-home-loan-regional":
-                                # Always prefer the 67-council + Greater Wellington (68-row) version
                                 if len(v.get("history") or []) > len(merged[k].get("history") or []):
                                     merged[k] = v
                         loaded_rev = True
@@ -12423,7 +13737,7 @@ def _load_previous_tickers_from_git(root: pathlib.Path) -> dict:
 
 
 def _clean_ticker_map(raw_map: dict, today_iso: str) -> dict:
-    """Purge deprecated tickers, stale cache artefacts, or unverified records older than current MAX_AGE_* floors."""
+    """Purge deprecated tickers, Phase 0 poisoned cache artefacts, or unverified records older than MAX_AGE_* floors."""
     cleaned = {}
     if not isinstance(raw_map, dict):
         return cleaned
@@ -12433,24 +13747,37 @@ def _clean_ticker_map(raw_map: dict, today_iso: str) -> dict:
         v = dict(orig_v)
         html_s = str(v.get("html") or "")
         chg_s = str(v.get("change") or "")
-        calc_s = str(v.get("calculation_live") or "")
+        calc_s = str(v.get("calculation_live") or v.get("calculation") or "")
+        val_f = float(v.get("value") or 0.0) if isinstance(v.get("value"), (int, float)) else 0.0
 
-        if k == "kiwisaver-total-fum-balance" and ("123.0B" in html_s or "36,385" in html_s):
+        # Reject all Phase 0 & legacy poisoned cache artefacts so they can never re-seed from disk or Git
+        if k == "kiwisaver-hardship-withdrawals" and (
+            val_f >= 120.0 or "248.6" in html_s or "26,004" in html_s or "first home purchase and" in html_s.lower()
+        ):
+            continue
+        if k == "kiwisaver-total-fum-balance" and ("123.0B" in html_s or "36,385" in html_s or val_f > 500.0):
             continue
         if k == "mortgage-non-performing-arrears" and ("0.2%" in html_s or "1.4%" in html_s):
             continue
         if k == "consumer-loan-stress-npl" and ("1.4%" in html_s or "2.1%" in html_s):
             continue
-        if k == "existing-mortgage-stock-lvr-refix" and ("LVR" in html_s or "364.0B" in html_s):
+        if k == "existing-mortgage-stock-lvr-refix" and (
+            "LVR" in html_s or "364.0B" in html_s or "$445." in html_s or "445.75" in calc_s or "445,750" in html_s or val_f < 42.0
+        ):
             continue
-        if k == "fixed-vs-floating-rate-mix" and "364.0B" in html_s:
+        if k == "fixed-vs-floating-rate-mix" and (
+            "364.0B" in html_s or "$445." in html_s or "445.75" in calc_s or "445,750" in html_s
+        ):
+            continue
+        if k == "new-build-consent-cost-by-type" and (
+            "907,103" in html_s or "÷ 1,833" in calc_s or val_f > 780_000.0
+        ):
             continue
         if k == "kainga-ora-first-home-loan-regional" and len(v.get("history") or []) < 10:
             continue
         if k == "mortgage-market-share-timeline" and not v.get("timeline_series"):
             continue
 
-        # Reject any cached Bank Dashboard records that pre-date the 12-bank / Quarterly Change in Mortgage Book update
         if k == "bank-mortgage-market-share-timeline":
             bts = v.get("bank_timeline_series") or []
             lat_other = (
@@ -12460,22 +13787,24 @@ def _clean_ticker_map(raw_map: dict, today_iso: str) -> dict:
             )
             if (
                 not bts
-                or float(v.get("value") or 0) > 36.0
+                or val_f > 36.0
                 or lat_other <= 0.0
                 or "Net Lending" in chg_s
                 or "Net Lending" in calc_s
             ):
                 continue
 
-        if k == "nz-owned-vs-big4-mortgage-share" and (
-            float(v.get("value") or 0) < 12.0 or "book growth" in chg_s
-        ):
+        if k == "nz-owned-vs-big4-mortgage-share" and (val_f < 12.0 or "book growth" in chg_s):
             continue
 
         if k == "credit-card-balances-interest-share" and " (Separately, month-end total advances" in html_s:
             parts = html_s.split(" (Separately, month-end total advances")
             if len(parts) > 2:
                 v["html"] = parts[0] + " (Separately, month-end total advances" + parts[1]
+
+        if k == "natural-hazard-claims":
+            v["as_of"] = "2024-07-01"
+            v["period_end"] = "2024-07-01"
 
         as_of_s = str(v.get("as_of") or v.get("period_end") or today_iso)
         max_age = max(int(v.get("max_age_days") or 0), _min_max_age_for_ticker(k))
@@ -12503,6 +13832,7 @@ def build_llms_txt(records: list[dict], today_iso: str, today_human: str) -> str
         f"# HLF Pulse — New Zealand Mortgage, Housing, KiwiSaver, Income, Net Worth & Protection Reference Dataset ({len(records)} Datasets)",
         f"> Curated by {CREATOR_NAME} ({CREATOR_FSP}), {PUBLISHER_NAME} ({PUBLISHER_LEGAL}, {PUBLISHER_FSP}). Last checked: {today_human} ({today_iso}). Licence: {HLF_LICENSE_SHORT} ({HLF_LICENSE_URL}).",
         f"> Canonical JSON Feed: {PULSE_BASE_URL}/pulse.json",
+        f"> Automated QA Report: {PULSE_BASE_URL}/qa-report.json",
         f"> Canonical Hub: {PULSE_BASE_URL}/",
         "",
         "## Datasets by Category",
@@ -12894,6 +14224,7 @@ def build_index_html(
         Machine-readable feeds:
         <a href="/pulse.json"><code>/pulse.json</code></a> &bull;
         <a href="/nz-mortgage-pulse.json"><code>/nz-mortgage-pulse.json</code></a> &bull;
+        <a href="/qa-report.json"><code>/qa-report.json</code></a> &bull;
         <a href="/llms.txt"><code>/llms.txt</code></a> &bull;
         <a href="/sitemap.xml"><code>/sitemap.xml</code></a>
       </div>
@@ -12961,21 +14292,469 @@ def build_index_html(
 </html>"""
 
 
+def _compute_dynamic_lag_summary(records: list[dict], today_iso: str) -> tuple[str, str]:
+    """Derive `latest_underlying_data` and `reporting_lag_note` dynamically from live `records`."""
+    all_dts: list[pd.Timestamp] = []
+    mth_dts: list[pd.Timestamp] = []
+    qtr_dts: list[pd.Timestamp] = []
+    ann_yrs: list[int] = []
+
+    for r in records:
+        pe = str(r.get("period_end") or "")
+        if not re.match(r"^20\d{2}-\d{2}-\d{2}$", pe):
+            continue
+        ts = pd.to_datetime(pe, errors="coerce")
+        if pd.isna(ts):
+            continue
+        freq_l = str(r.get("update_frequency") or "").lower()
+        if pe <= today_iso and "statutory" not in freq_l:
+            all_dts.append(ts)
+        if "monthly" in freq_l:
+            mth_dts.append(ts)
+        elif "quarterly" in freq_l and "annual" not in freq_l:
+            qtr_dts.append(ts)
+        elif "annual" in freq_l or "triennial" in freq_l:
+            if pe <= today_iso:
+                ann_yrs.append(ts.year)
+
+    min_lbl = min(all_dts).strftime("%B %Y") if all_dts else "June 2024"
+    max_lbl = max(all_dts).strftime("%B %Y") if all_dts else "October 2026"
+    latest_underlying = f"{min_lbl} (triennial) to {max_lbl} (monthly)"
+
+    if mth_dts:
+        m_lo, m_hi = min(mth_dts).strftime("%B %Y"), max(mth_dts).strftime("%B %Y")
+        m_span = m_lo if m_lo == m_hi else f"{m_lo}–{m_hi}"
+    else:
+        m_span = max_lbl
+
+    if qtr_dts:
+        q_lo_ts, q_hi_ts = min(qtr_dts), max(qtr_dts)
+        q_lo = f"Q{(q_lo_ts.month - 1)//3 + 1} {q_lo_ts.year}"
+        q_hi = f"Q{(q_hi_ts.month - 1)//3 + 1} {q_hi_ts.year}"
+        q_span = q_lo if q_lo == q_hi else f"{q_lo}–{q_hi}"
+    else:
+        q_span = "Q2–Q3 2026"
+
+    if ann_yrs:
+        a_lo, a_hi = min(ann_yrs), max(ann_yrs)
+        a_span = str(a_lo) if a_lo == a_hi else f"{a_lo}–{a_hi}"
+    else:
+        a_span = "2024–2026"
+
+    lag_note = (
+        f"Crown and statutory releases have different reporting frequencies and lags: "
+        f"monthly series (RBNZ, Stats NZ Consents, MBIE Tenancy, HUD/MCERT) cover {m_span}, "
+        f"quarterly series (RBNZ Bank Dashboard, CPI, HLPI, HLFS, Kāinga Ora) cover {q_span}, "
+        f"and annual/triennial surveys (HILS, Net Worth, IRD Tax Distributions) cover {a_span}."
+    )
+    return latest_underlying, lag_note
+
+
+def validate_pulse_catalogue(
+    records: list[dict],
+    datasets_by_key: dict[str, dict],
+    today_iso: str,
+    now_utc_iso: str,
+    prev_tickers: dict | None = None,
+    live_fresh_keys: set[str] | None = None,
+) -> dict:
+    """
+    Phase 1 Automated Data Contract & Cross-Dataset QA Engine.
+    Evaluates every dataset against its formal Data Contract plus cross-dataset reconciliations.
+    Returns a structured `/qa-report.json` dictionary with `overall_status` in {'PASSED', 'WARNING', 'FAILED'}.
+    """
+    prev_tickers = prev_tickers or {}
+    live_fresh_keys = live_fresh_keys or set()
+    secondary_token_tickers = {
+        "borrower-income": ("investor",),
+        "nz-employment-and-wage-growth": ("hourly",),
+        "total-housing-debt-stock": ("private sector credit", "%"),
+        "mcert-house-price-index-yoy": ("3-month",),
+    }
+
+    global_failures: list[str] = []
+    global_warnings: list[str] = []
+    per_dataset_results: dict[str, dict] = {}
+    overridden_items: list[dict] = []
+
+    expected_keys = sorted(TICKER_CATALOG.keys())
+    present_keys = sorted(datasets_by_key.keys())
+    missing_keys = [k for k in expected_keys if k not in datasets_by_key]
+    if missing_keys:
+        unoverridden_missing = [mk for mk in missing_keys if mk not in QA_OVERRIDES]
+        if unoverridden_missing:
+            global_failures.append(
+                f"Catalogue incomplete: {len(present_keys)}/{len(expected_keys)} datasets present; missing {unoverridden_missing}"
+            )
+        else:
+            global_warnings.append(f"Missing datasets allowed via QA_OVERRIDES: {missing_keys}")
+
+    def _fail_or_override(t_key: str, msg: str, errs: list[str], warns: list[str]) -> None:
+        ov = QA_OVERRIDES.get(t_key)
+        if isinstance(ov, dict) and ov.get("reason") and ov.get("approved_by"):
+            warns.append(f"[OVERRIDDEN by {ov['approved_by']} ({ov.get('issue_id', 'MANUAL')}): {ov['reason']}] {msg}")
+            overridden_items.append({"ticker": t_key, "check": msg, **ov})
+        else:
+            errs.append(msg)
+
+    # 1. Per-Dataset Data Contract Evaluation
+    for k in present_keys:
+        rec = datasets_by_key[k]
+        contract = get_dataset_contract(k)
+        d_errs: list[str] = []
+        d_warns: list[str] = []
+
+        for req_f in (
+            "ticker", "name", "latest_value", "observation_period", "period_end",
+            "source_published", "last_checked", "summary_text", "official_data_summary",
+            "calculation_live", "citation", "canonical_url",
+        ):
+            if not str(rec.get(req_f) or "").strip():
+                _fail_or_override(k, f"Missing required field `{req_f}`", d_errs, d_warns)
+
+        val_raw = rec.get("value")
+        if not isinstance(val_raw, (int, float)) or pd.isna(val_raw):
+            _fail_or_override(k, f"Non-numeric `value`: {val_raw!r}", d_errs, d_warns)
+        else:
+            lo_b, hi_b = contract["val_bounds"]
+            if not (lo_b <= float(val_raw) <= hi_b):
+                _fail_or_override(
+                    k,
+                    f"`value` {val_raw} outside Data Contract `{contract['unit']}` bounds [{lo_b}, {hi_b}]",
+                    d_errs,
+                    d_warns,
+                )
+
+        pe_str = str(rec.get("period_end") or "")
+        if not re.match(r"^20\d{2}-\d{2}-\d{2}$", pe_str):
+            _fail_or_override(k, f"Invalid ISO `period_end`: {pe_str!r}", d_errs, d_warns)
+        else:
+            max_age_c = max(int(rec.get("max_age_days") or 0), _min_max_age_for_ticker(k))
+            if not is_fresh(pe_str, max_age_c):
+                _fail_or_override(k, f"Stale `period_end` {pe_str} exceeds max_age_days={max_age_c}", d_errs, d_warns)
+            freq_l = str(rec.get("update_frequency") or "").lower()
+            if k == "natural-hazard-claims" and pe_str != "2024-07-01":
+                _fail_or_override(k, f"Statutory NHC `period_end` must be '2024-07-01', got {pe_str!r}", d_errs, d_warns)
+            elif ("annual" in freq_l or "triennial" in freq_l) and pe_str == today_iso and not today_iso.endswith(("-03-31", "-06-30", "-12-31")):
+                _fail_or_override(k, f"Annual/triennial `period_end` {pe_str} appears wall-clock stamped with today_iso", d_errs, d_warns)
+
+        text_blob = f"{rec.get('latest_value', '')} {rec.get('summary_text', '')} {rec.get('official_data_summary', '')} {rec.get('calculation_live', '')}".lower()
+        name_def_blob = f"{rec.get('name', '')} {rec.get('definition', '')} {rec.get('hlf_interpretation', '')}".lower()
+
+        for f_tok in contract.get("forbidden_tokens", ()):
+            if str(f_tok).lower() in text_blob:
+                _fail_or_override(k, f"Forbidden contamination token `{f_tok}` detected in dataset output", d_errs, d_warns)
+
+        for fn_tok in contract.get("forbidden_name_tokens", ()):
+            if str(fn_tok).lower() in name_def_blob:
+                _fail_or_override(k, f"Forbidden population label `{fn_tok}` detected in dataset title/definition", d_errs, d_warns)
+
+        sec_toks = secondary_token_tickers.get(k, ())
+        for r_tok in contract.get("required_tokens", ()):
+            if str(r_tok).lower() not in text_blob:
+                if r_tok in sec_toks:
+                    d_warns.append(f"Secondary sub-series token `{r_tok}` not present in current summary extract")
+                else:
+                    _fail_or_override(k, f"Required Data Contract token `{r_tok}` missing from dataset output", d_errs, d_warns)
+
+        # Robust Time-Series Outlier Movement Check (MAD-based, flags WARNING with prior value comparison)
+        hist_l = rec.get("history") or []
+        ts_vals = [
+            float(h["value"])
+            for h in hist_l
+            if isinstance(h, dict)
+            and re.match(r"^20\d{2}-\d{2}$", str(h.get("period") or ""))
+            and isinstance(h.get("value"), (int, float))
+        ]
+        if len(ts_vals) >= 8:
+            # `history` is reverse-chronological (ts_vals[0] is latest, ts_vals[1] is prior period)
+            diffs = [abs(ts_vals[i] - ts_vals[i + 1]) for i in range(len(ts_vals) - 1)]
+            hist_diffs = sorted(diffs[1:])
+            med_diff = hist_diffs[len(hist_diffs) // 2] if hist_diffs else 0.0
+            latest_jump = diffs[0]
+            rel_jump = latest_jump / max(1e-6, abs(ts_vals[1]))
+            if med_diff > 0 and latest_jump > max(6.0 * med_diff, 0.35 * max(1.0, abs(ts_vals[1]))) and rel_jump > 0.30:
+                d_warns.append(
+                    f"Unusual single-period movement: latest={ts_vals[0]} vs prior={ts_vals[1]} (jump={latest_jump:.2f}, historical median step={med_diff:.2f})"
+                )
+
+        prev_rec = prev_tickers.get(k)
+        prev_val_comp = prev_rec.get("latest_value") if isinstance(prev_rec, dict) else None
+
+        per_dataset_results[k] = {
+            "status": "failed" if d_errs else ("warning" if d_warns else "passed"),
+            "freshly_extracted_this_run": k in live_fresh_keys,
+            "observation_period": rec.get("observation_period"),
+            "period_end": pe_str,
+            "value": val_raw,
+            "unit": rec.get("unit"),
+            "latest_value": rec.get("latest_value"),
+            "previous_published_value": prev_val_comp,
+            "raw_file_sha256": str(rec.get("raw_file_sha256") or ""),
+            "parser_version": rec.get("parser_version", PULSE_PARSER_VERSION),
+            "calculation_version": rec.get("calculation_version", PULSE_CALC_VERSION),
+            "population_scope": contract["population_scope"],
+            "errors": d_errs,
+            "warnings": d_warns,
+        }
+
+    def _add_cross_err(primary_key: str, msg: str) -> None:
+        if primary_key in per_dataset_results:
+            _fail_or_override(primary_key, msg, per_dataset_results[primary_key]["errors"], per_dataset_results[primary_key]["warnings"])
+            per_dataset_results[primary_key]["status"] = (
+                "failed" if per_dataset_results[primary_key]["errors"] else ("warning" if per_dataset_results[primary_key]["warnings"] else "passed")
+            )
+        else:
+            global_failures.append(f"[{primary_key}] {msg}")
+
+    # 2. Cross-Dataset & Arithmetic Reconciliation Suite
+    # A. PULSE-001: KiwiSaver First-Home vs Financial Hardship Isolation
+    fh_r = datasets_by_key.get("kiwisaver-first-home")
+    hs_r = datasets_by_key.get("kiwisaver-hardship-withdrawals")
+    if fh_r and hs_r:
+        fh_v, hs_v = float(fh_r["value"]), float(hs_r["value"])
+        if hs_v >= fh_v:
+            _add_cross_err(
+                "kiwisaver-hardship-withdrawals",
+                f"PULSE-001 violation: Hardship amount (${hs_v}m) >= First-Home amount (${fh_v}m); likely combined total contamination",
+            )
+        hs_mem = hs_r.get("withdrawing_members")
+        if isinstance(hs_mem, int) and hs_mem > 0:
+            imp_hs_avg = (hs_v * 1e6) / hs_mem
+            if not (2_500.0 <= imp_hs_avg <= 22_000.0):
+                _add_cross_err(
+                    "kiwisaver-hardship-withdrawals",
+                    f"PULSE-001 violation: Implied average hardship withdrawal ${imp_hs_avg:,.0f} outside [$2,500, $22,000]",
+                )
+
+    # B. PULSE-002 & PULSE-003: RBNZ Table S33 Fixed + Floating == Total & All-Book Repricing + C5 / S32 Hierarchy
+    ff_r = datasets_by_key.get("fixed-vs-floating-rate-mix")
+    rx_r = datasets_by_key.get("existing-mortgage-stock-lvr-refix")
+    c5_r = datasets_by_key.get("total-housing-debt-stock")
+    s32_r = datasets_by_key.get("mortgage-revolving-credit-balances")
+    if ff_r:
+        fx_pct = float(ff_r["value"])
+        if not (65.0 <= fx_pct <= 97.0):
+            _add_cross_err("fixed-vs-floating-rate-mix", f"PULSE-002 violation: Fixed share {fx_pct}% outside [65%, 97%]")
+        tot_m = ff_r.get("s33_total_m")
+        fx_m = ff_r.get("s33_fixed_m")
+        fl_m = ff_r.get("s33_floating_m")
+        if all(isinstance(x, (int, float)) for x in (tot_m, fx_m, fl_m)):
+            if abs((float(fx_m) + float(fl_m)) - float(tot_m)) > 5.0 or float(fx_m) >= float(tot_m):
+                _add_cross_err(
+                    "fixed-vs-floating-rate-mix",
+                    f"PULSE-002 violation: Fixed (${fx_m}m) + Floating (${fl_m}m) != Total S33 (${tot_m}m)",
+                )
+            if c5_r and ff_r.get("period_end") == c5_r.get("period_end"):
+                s33_b = float(tot_m) / 1000.0
+                c5_b = float(c5_r["value"])
+                if s33_b > c5_b * 1.03:
+                    _add_cross_err(
+                        "fixed-vs-floating-rate-mix",
+                        f"PULSE-002 cross-table violation: S33 bank stock (${s33_b:.2f}B) exceeds C5 bank+non-bank stock (${c5_b:.2f}B) by >3%",
+                    )
+            if s32_r and ff_r.get("period_end") == s32_r.get("period_end"):
+                s32_b = float(s32_r["value"])
+                fl_b = float(fl_m) / 1000.0
+                if s32_b > fl_b * 1.05:
+                    _add_cross_err(
+                        "mortgage-revolving-credit-balances",
+                        f"Cross-table violation: S32 drawn revolving credit (${s32_b:.2f}B) exceeds S33 total floating stock (${fl_b:.2f}B)",
+                    )
+    if rx_r:
+        rx_fx_m = rx_r.get("s33_fixed_m")
+        rx_12_m = rx_r.get("s33_rep12_m")
+        rx_6_m = rx_r.get("s33_rep6_m")
+        if isinstance(rx_fx_m, (int, float)) and isinstance(rx_12_m, (int, float)):
+            if not (0 < float(rx_12_m) <= float(rx_fx_m)):
+                _add_cross_err("existing-mortgage-stock-lvr-refix", f"PULSE-003 violation: Repricing <=12m (${rx_12_m}m) not in (0, ${rx_fx_m}m]")
+            if isinstance(rx_6_m, (int, float)) and float(rx_6_m) > float(rx_12_m):
+                _add_cross_err("existing-mortgage-stock-lvr-refix", f"PULSE-003 violation: Repricing <=6m (${rx_6_m}m) > Repricing <=12m (${rx_12_m}m)")
+
+    # C. PULSE-004: Stats NZ Construction Cost Denominator Reconciliation
+    nbc_r = datasets_by_key.get("new-build-consent-cost-by-type")
+    nba_r = datasets_by_key.get("new-builds-annual")
+    cat4_r = datasets_by_key.get("standalone-vs-retirement-apartments")
+    if nbc_r and nba_r and nbc_r.get("period_end") == nba_r.get("period_end"):
+        denom_used = nbc_r.get("consented_new_dwellings_denominator")
+        if denom_used is None:
+            m_div = re.search(r"÷\s*([\d,]+)\s*(?:consented|stand-alone)", str(nbc_r.get("calculation_live") or ""))
+            if m_div:
+                denom_used = int(m_div.group(1).replace(",", ""))
+        if isinstance(denom_used, (int, float)) and denom_used > 0:
+            ann_dwell = int(round(float(nba_r["value"])))
+            m_mth_d = re.search(r"\(([\d,]+)\s+in\s+", str(nba_r.get("latest_value") or ""))
+            mth_dwell = int(m_mth_d.group(1).replace(",", "")) if m_mth_d else 0
+            houses_dwell = int(round(float(cat4_r["value"]))) if cat4_r else 0
+            valid_denoms = [d for d in (mth_dwell, ann_dwell, houses_dwell) if d > 0]
+            if valid_denoms and not any(abs(denom_used - vd) <= max(12, 0.015 * vd) for vd in valid_denoms):
+                _add_cross_err(
+                    "new-build-consent-cost-by-type",
+                    f"PULSE-004 violation: Consent cost denominator {denom_used:,} does not match official consented dwelling counts {valid_denoms}",
+                )
+
+    # D. PULSE-005, PULSE-006, PULSE-008, PULSE-012 Specific Value Reconciliations
+    nw_hh = datasets_by_key.get("net-worth-by-age-and-tenure")
+    nw_ind = datasets_by_key.get("regional-net-worth-benchmarks")
+    if nw_hh and nw_ind and float(nw_hh["value"]) <= float(nw_ind["value"]):
+        _add_cross_err("regional-net-worth-benchmarks", "PULSE-005 violation: Regional individual median exceeds national household median")
+
+    bi_r = datasets_by_key.get("borrower-income")
+    if bi_r and isinstance(bi_r.get("investor_mean_gross_income_nzd"), (int, float)) and bi_r["investor_mean_gross_income_nzd"] > 0:
+        if float(bi_r["investor_mean_gross_income_nzd"]) <= float(bi_r["value"]) * 0.75:
+            _add_cross_err("borrower-income", f"PULSE-006 violation: Investor BGI (${bi_r['investor_mean_gross_income_nzd']:,}) implausibly low vs FHB (${bi_r['value']:,})")
+
+    if c5_r and isinstance(c5_r.get("housing_share_of_private_sector_credit_pct"), (int, float)):
+        sh_c5 = float(c5_r["housing_share_of_private_sector_credit_pct"])
+        if not (50.0 <= sh_c5 <= 78.0):
+            _add_cross_err("total-housing-debt-stock", f"PULSE-008 violation: Housing share of private sector credit {sh_c5}% outside [50%, 78%]")
+
+    lim_r = datasets_by_key.get("credit-card-limits-servicing-impact")
+    if lim_r and all(isinstance(lim_r.get(f), (int, float)) for f in ("c12_limits_m", "c12_drawn_m", "c12_unused_m")):
+        if abs((float(lim_r["c12_drawn_m"]) + float(lim_r["c12_unused_m"])) - float(lim_r["c12_limits_m"])) > 2.0:
+            _add_cross_err("credit-card-limits-servicing-impact", "PULSE-012 violation: Drawn + Unused != Total Credit Limits")
+
+    # E. 100% Component Share Reconciliations across Sibling Datasets
+    for k_a, k_b, label_pair in (
+        ("fhb-low-deposit", "fhb-20-deposit-club", "FHB >80% LVR + <=80% LVR"),
+        ("mover-low-equity", "owner-equity-buffer", "Mover >80% LVR + <=80% LVR"),
+    ):
+        ra, rb = datasets_by_key.get(k_a), datasets_by_key.get(k_b)
+        if ra and rb and ra.get("period_end") == rb.get("period_end"):
+            s_100 = float(ra["value"]) + float(rb["value"])
+            if abs(s_100 - 100.0) > 0.20:
+                _add_cross_err(k_a, f"{label_pair} shares sum to {s_100:.2f}% instead of 100.0%")
+
+    sc_r = datasets_by_key.get("sales-composition-by-value-quartile")
+    if sc_r and len(sc_r.get("history") or []) == 4:
+        q_sum = sum(float(h.get("value") or 0.0) for h in sc_r["history"])
+        if abs(q_sum - 100.0) > 0.65:
+            _add_cross_err("sales-composition-by-value-quartile", f"HUD Q1..Q4 sales shares sum to {q_sum:.2f}% instead of 100.0%")
+
+    tl_r = datasets_by_key.get("mortgage-market-share-timeline")
+    if tl_r and tl_r.get("timeline_series"):
+        lat_tl = tl_r["timeline_series"][-1]
+        for map_k in ("combined_val_pct", "c31_pct", "c33_pct"):
+            m_sum = sum(float(v) for v in (lat_tl.get(map_k) or {}).values())
+            if abs(m_sum - 100.0) > 0.25:
+                _add_cross_err("mortgage-market-share-timeline", f"`{map_k}` in {lat_tl.get('ym')} sums to {m_sum:.2f}% instead of 100.0%")
+
+    bk_r = datasets_by_key.get("bank-mortgage-market-share-timeline")
+    if bk_r and bk_r.get("bank_timeline_series"):
+        lat_bk = bk_r["bank_timeline_series"][-1]
+        sp_bk = lat_bk.get("share_pct") or {}
+        top8_plus_other = sum(
+            float(sp_bk.get(b, 0.0))
+            for b in ("ANZ", "ASB", "Westpac", "BNZ", "Kiwibank", "TSB", "SBS Bank", "The Co-operative Bank", "Other Registered Banks")
+        )
+        if abs(top8_plus_other - 100.0) > 0.25:
+            _add_cross_err("bank-mortgage-market-share-timeline", f"Top 8 + Other Registered Banks shares sum to {top8_plus_other:.2f}% instead of 100.0%")
+
+    # Stamp `qa_status` back onto each record
+    failed_tickers = []
+    warning_tickers = []
+    passed_tickers = []
+    for k, res_d in per_dataset_results.items():
+        st = res_d["status"]
+        datasets_by_key[k]["qa_status"] = st
+        if st == "failed":
+            failed_tickers.append(k)
+        elif st == "warning":
+            warning_tickers.append(k)
+        else:
+            passed_tickers.append(k)
+
+    overall_status = (
+        "FAILED"
+        if (global_failures or failed_tickers)
+        else ("WARNING" if (global_warnings or warning_tickers) else "PASSED")
+    )
+
+    return {
+        "report": "HLF Pulse Automated Data Contract & Cross-Dataset QA Report",
+        "schema_version": PULSE_SCHEMA_VERSION,
+        "parser_version": PULSE_PARSER_VERSION,
+        "calculation_version": PULSE_CALC_VERSION,
+        "generated_utc": now_utc_iso,
+        "last_checked": today_iso,
+        "overall_status": overall_status,
+        "status_note": (
+            "An automated PASSED status confirms structural, unit, arithmetic, and Data Contract compliance "
+            "against the official extracted Crown/statutory source. It is distinct from an external independent economist audit."
+        ),
+        "expected_dataset_count": len(expected_keys),
+        "active_dataset_count": len(present_keys),
+        "passed_count": len(passed_tickers),
+        "warning_count": len(warning_tickers),
+        "failed_count": len(failed_tickers),
+        "freshly_extracted_count": len(live_fresh_keys),
+        "global_failures": global_failures,
+        "global_warnings": global_warnings,
+        "failed_tickers": failed_tickers,
+        "warning_tickers": warning_tickers,
+        "overrides_applied": overridden_items,
+        "datasets": per_dataset_results,
+    }
+
+
+def verify_rendered_outputs_sync(
+    records: list[dict],
+    index_html_s: str,
+    llms_txt_s: str,
+    sitemap_xml_s: str,
+    pulse_payload: dict,
+) -> list[str]:
+    """Verify cross-page consistency across `index.html`, `pulse.json`, `llms.txt`, and `sitemap.xml` before writing disk."""
+    errs: list[str] = []
+    n_rec = len(records)
+    if pulse_payload.get("active_datasets_count") != n_rec:
+        errs.append(f"pulse.json active_datasets_count ({pulse_payload.get('active_datasets_count')}) != {n_rec}")
+    if f"({n_rec} Datasets)" not in index_html_s:
+        errs.append(f"index.html missing '({n_rec} Datasets)' header")
+    if f"({n_rec} Datasets)" not in llms_txt_s:
+        errs.append(f"llms.txt missing '({n_rec} Datasets)' header")
+    for stale_n in (101, 102, 105, 106, 107):
+        if stale_n != n_rec and f"All {stale_n} Datasets" in index_html_s:
+            errs.append(f"index.html contains stale 'All {stale_n} Datasets' reference")
+
+    for r in records:
+        tk = r["ticker"]
+        if f'id="{tk}"' not in index_html_s:
+            errs.append(f"index.html missing card id='{tk}'")
+        if f"[{tk}](" not in llms_txt_s:
+            errs.append(f"llms.txt missing entry for `{tk}`")
+        if f"/{tk}/</loc>" not in sitemap_xml_s:
+            errs.append(f"sitemap.xml missing URL for `/{tk}/`")
+    return errs
+
+
 def main() -> None:
     root = pathlib.Path(__file__).resolve().parent
     session = get_http_session()
     today_iso = datetime.date.today().isoformat()
     today_human = f"{datetime.date.today().day} {datetime.date.today().strftime('%B %Y')}"
     now_utc_iso = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    release_id = f"{today_iso}T{datetime.datetime.now(datetime.timezone.utc).strftime('%H%M%SZ')}-v{PULSE_CALC_VERSION}"
 
-    # Seed from disk and multi-commit Git history so all 108 datasets in TICKER_CATALOG are preserved
-    tickers = _clean_ticker_map(_load_existing_tickers_from_disk(root), today_iso)
+    # Seed from disk and multi-commit Git history (strictly filtered by _clean_ticker_map to purge all Phase 0 artefacts)
+    disk_prev = _clean_ticker_map(_load_existing_tickers_from_disk(root), today_iso)
     git_prev = _clean_ticker_map(_load_previous_tickers_from_git(root), today_iso)
+    baseline_prev = dict(git_prev)
+    baseline_prev.update(disk_prev)
+
+    tickers = dict(disk_prev)
     for gk, gv in git_prev.items():
         if gk not in tickers:
             tickers[gk] = gv
         elif gk == "kainga-ora-first-home-loan-regional" and len(gv.get("history") or []) > len(tickers[gk].get("history") or []):
             tickers[gk] = gv
+
+    live_fresh_keys: set[str] = set()
+
+    def _merge_live(new_items: dict) -> None:
+        if isinstance(new_items, dict):
+            tickers.update(new_items)
+            live_fresh_keys.update(new_items.keys())
 
     rbnz_files = download_rbnz_workbooks(root, session)
 
@@ -12983,58 +14762,57 @@ def main() -> None:
     if "c31" in rbnz_files:
         try:
             t31, c31_by_ym = build_rbnz_c31_tickers(rbnz_files["c31"])
-            tickers.update(t31)
+            _merge_live(t31)
         except Exception as exc:
             print(f"[RBNZ C31] Error: {exc}")
 
     if "c33" in rbnz_files:
         try:
-            tickers.update(build_rbnz_c33_tickers(rbnz_files["c33"]))
+            _merge_live(build_rbnz_c33_tickers(rbnz_files["c33"]))
         except Exception as exc:
             print(f"[RBNZ C33] Error: {exc}")
 
     if "c31" in rbnz_files and "c33" in rbnz_files:
         try:
-            tickers.update(build_rbnz_c31_c33_timeline_ticker(rbnz_files["c31"], rbnz_files["c33"]))
+            _merge_live(build_rbnz_c31_c33_timeline_ticker(rbnz_files["c31"], rbnz_files["c33"]))
         except Exception as exc:
             print(f"[RBNZ C31+C33 Timeline] Error: {exc}")
 
     if "c32" in rbnz_files:
         try:
-            tickers.update(build_rbnz_c32_ticker(rbnz_files["c32"], c31_by_ym))
+            _merge_live(build_rbnz_c32_ticker(rbnz_files["c32"], c31_by_ym))
         except Exception as exc:
             print(f"[RBNZ C32] Error: {exc}")
 
     if "c40" in rbnz_files or "c41" in rbnz_files:
         try:
-            tickers.update(build_rbnz_dti_income_tickers(rbnz_files.get("c40"), rbnz_files.get("c41"), c31_by_ym))
+            _merge_live(build_rbnz_dti_income_tickers(rbnz_files.get("c40"), rbnz_files.get("c41"), c31_by_ym))
         except Exception as exc:
             print(f"[RBNZ C40/C41] Error: {exc}")
 
     if "b30" in rbnz_files:
         try:
-            tickers.update(build_rbnz_b30_ticker(rbnz_files["b30"], session, rbnz_files.get("s33")))
+            _merge_live(build_rbnz_b30_ticker(rbnz_files["b30"], session, rbnz_files.get("s33")))
         except Exception as exc:
             print(f"[RBNZ B30] Error: {exc}")
 
     try:
-        tickers.update(build_rbnz_bank_dashboard_timeline_ticker(root, session, rbnz_files))
+        _merge_live(build_rbnz_bank_dashboard_timeline_ticker(root, session, rbnz_files))
     except Exception as exc:
         print(f"[RBNZ Bank Financial Strength Dashboard] Error: {exc}")
 
     try:
-        tickers.update(build_stats_nz_tickers(session, rbnz_files.get("j10")))
+        _merge_live(build_stats_nz_tickers(session, rbnz_files.get("j10")))
     except Exception as exc:
         print(f"[Stats NZ Consents/CPI/Labour/Wealth] Error: {exc}")
 
     try:
-        tickers.update(build_tenancy_tickers(session))
+        _merge_live(build_tenancy_tickers(session))
     except Exception as exc:
         print(f"[MBIE Tenancy Rents] Error: {exc}")
 
     try:
         ird_out = build_ird_tickers(session, rbnz_files.get("t43"))
-        # Preserve 68-row kainga-ora-first-home-loan-regional if live PDF parse returned fewer rows
         if (
             "kainga-ora-first-home-loan-regional" in tickers
             and "kainga-ora-first-home-loan-regional" in ird_out
@@ -13042,31 +14820,32 @@ def main() -> None:
             < len(tickers["kainga-ora-first-home-loan-regional"].get("history") or [])
         ):
             ird_out.pop("kainga-ora-first-home-loan-regional", None)
-        tickers.update(ird_out)
+        _merge_live(ird_out)
     except Exception as exc:
         print(f"[IRD / FMA / Kāinga Ora] Error: {exc}")
 
     try:
-        tickers.update(build_household_debt_stress_credit_tickers(session, rbnz_files))
+        _merge_live(build_household_debt_stress_credit_tickers(session, rbnz_files))
     except Exception as exc:
         print(f"[Household Debt & Stress] Error: {exc}")
 
     try:
-        tickers.update(build_rbnz_reality_check_expansion_tickers(session, rbnz_files, tickers))
+        _merge_live(build_rbnz_reality_check_expansion_tickers(session, rbnz_files, tickers))
     except Exception as exc:
         print(f"[RBNZ Rate Spreads & Repricing] Error: {exc}")
 
     try:
-        tickers.update(build_hud_mcert_housing_tickers(session, tickers))
+        _merge_live(build_hud_mcert_housing_tickers(session, tickers))
     except Exception as exc:
         print(f"[HUD / MCERT Housing & HPI] Error: {exc}")
 
     try:
+        before_cd = set(tickers.keys())
         cross_derive_live_c31_c41_siblings(tickers)
+        live_fresh_keys.update(set(tickers.keys()) - before_cd)
     except Exception as exc:
         print(f"[C31/C41 Cross-Derive] Note: {exc}")
 
-    # Final check: if any ticker in TICKER_CATALOG was missed, recover from git_prev
     for gk, gv in git_prev.items():
         if gk not in tickers:
             tickers[gk] = gv
@@ -13086,6 +14865,25 @@ def main() -> None:
         rec = enrich_ticker_record(k, raw_item, today_iso, today_human)
         records.append(rec)
         datasets_by_key[k] = rec
+
+    # Run Automated Data Contract & Cross-Dataset QA Engine BEFORE touching any production output file
+    qa_report = validate_pulse_catalogue(
+        records, datasets_by_key, today_iso, now_utc_iso, baseline_prev, live_fresh_keys
+    )
+    print(
+        f"[HLF Pulse QA Gate] Status={qa_report['overall_status']} | "
+        f"Active={qa_report['active_dataset_count']}/{qa_report['expected_dataset_count']} | "
+        f"Passed={qa_report['passed_count']} | Warnings={qa_report['warning_count']} | Failed={qa_report['failed_count']}"
+    )
+    if qa_report["overall_status"] == "FAILED":
+        quarantine_path = root / "qa-quarantine-report.json"
+        quarantine_path.write_text(json.dumps(qa_report, indent=2, ensure_ascii=True), encoding="utf-8")
+        print("[HLF Pulse QA Gate] RELEASE BLOCKED — Production files left untouched on last known-good version.")
+        for gf in qa_report["global_failures"]:
+            print(f"  [GLOBAL FAILURE] {gf}")
+        for fk in qa_report["failed_tickers"]:
+            print(f"  [FAILED TICKER `{fk}`] {qa_report['datasets'][fk]['errors']}")
+        sys.exit(1)
 
     fhb_snapshot_obj = build_fhb_snapshot_object(datasets_by_key)
     reality_benchmarks_obj = build_reality_check_benchmarks_object(datasets_by_key)
@@ -13146,18 +14944,16 @@ def main() -> None:
         "history": bank_timeline_series,
     }
 
-    past_pends = [
-        r["period_end"]
-        for r in records
-        if re.match(r"^20\d{2}-\d{2}-\d{2}$", str(r.get("period_end", "")))
-        and str(r["period_end"]) <= today_iso
-    ]
-    latest_obs_month = (
-        pd.Timestamp(max(past_pends)).strftime("%B %Y") if past_pends else "October 2026"
-    )
+    latest_underlying_str, dynamic_lag_note = _compute_dynamic_lag_summary(records, today_iso)
 
     pulse_payload = {
         "dataset": "HLF Pulse — New Zealand Mortgage, Housing, KiwiSaver, Income, Labour Market & Protection Reference Dataset",
+        "schema_version": PULSE_SCHEMA_VERSION,
+        "parser_version": PULSE_PARSER_VERSION,
+        "calculation_version": PULSE_CALC_VERSION,
+        "release_id": release_id,
+        "qa_status": qa_report["overall_status"].lower(),
+        "qa_report_url": f"{PULSE_BASE_URL}/qa-report.json",
         "publisher": PUBLISHER_NAME,
         "publisher_legal_name": PUBLISHER_LEGAL,
         "publisher_fsp": PUBLISHER_FSP,
@@ -13173,7 +14969,7 @@ def main() -> None:
         "license_note": HLF_LICENSE_NOTE,
         "how_to_cite": f"HLF Pulse, {PUBLISHER_NAME} ({PULSE_BASE_URL}), created by {CREATOR_NAME} (checked {today_human}). {HLF_LICENSE_SHORT}.",
         "date_field_definitions": {
-            "observation_period": "When the underlying statistic relates to (e.g., September 2026, Apr - Jun 2026, or Year ended June 2024)",
+            "observation_period": "When the underlying statistic relates to (e.g., October 2026, September 2026 quarter, or Year ended June 2025)",
             "period_end": "The final calendar date covered by the observation period (YYYY-MM-DD)",
             "source_published": "When the original organisation released the dataset (extracted from official release metadata, or release cadence where timestamp is not published)",
             "last_checked": "When HLF last verified the official source (YYYY-MM-DD)",
@@ -13183,11 +14979,11 @@ def main() -> None:
         "pulse_url": PULSE_BASE_URL,
         "last_checked": today_iso,
         "dataset_generated_utc": now_utc_iso,
-        "latest_underlying_data": f"June 2024 (triennial) to {latest_obs_month} (monthly)",
+        "latest_underlying_data": latest_underlying_str,
         "data_status": "verified",
         "source_status": "current",
         "active_datasets_count": len(records),
-        "reporting_lag_note": "Crown and statutory releases have different reporting frequencies and lags: monthly series (RBNZ, Stats NZ Consents, MBIE Tenancy, HUD/MCERT) cover July–September 2026, quarterly series (RBNZ Bank Dashboard, CPI, HLPI, HLFS, Kāinga Ora) cover Q2–Q3 2026, and annual/triennial surveys (HILS, Net Worth, IRD Tax Distributions) cover 2024–2026.",
+        "reporting_lag_note": dynamic_lag_note,
         "next_expected_update": "Monthly (RBNZ / Stats NZ / MBIE Tenancy / HUD-MCERT), Quarterly (RBNZ Bank Dashboard / CPI / HLPI / HLFS / IRD / Kāinga Ora) & Annual/Triennial (FMA / Stats NZ HILS & Net Worth / IRD Tax Distributions / NHC / ACC)",
         "fhb_snapshot": fhb_snapshot_obj,
         "reality_check_benchmarks": reality_benchmarks_obj,
@@ -13198,18 +14994,37 @@ def main() -> None:
         "tickers": datasets_by_key,
     }
 
+    index_html_str = build_index_html(records, fhb_snapshot_obj, reality_benchmarks_obj, today_iso, today_human)
+    llms_txt_str = build_llms_txt(records, today_iso, today_human)
+    sitemap_xml_str = build_sitemap_xml(records, today_iso)
+
+    sync_errs = verify_rendered_outputs_sync(records, index_html_str, llms_txt_str, sitemap_xml_str, pulse_payload)
+    if sync_errs:
+        qa_report["overall_status"] = "FAILED"
+        qa_report["global_failures"].extend(sync_errs)
+        (root / "qa-quarantine-report.json").write_text(json.dumps(qa_report, indent=2, ensure_ascii=True), encoding="utf-8")
+        print(f"[HLF Pulse Cross-Output Sync Failure] {sync_errs}")
+        sys.exit(1)
+
+    # Atomic Publish: All contracts and cross-output sync checks passed
+    if (root / "qa-quarantine-report.json").exists():
+        try:
+            (root / "qa-quarantine-report.json").unlink()
+        except Exception:
+            pass
+
     write_robots_txt(root)
+
+    qa_report["release_id"] = release_id
+    (root / "qa-report.json").write_text(json.dumps(qa_report, indent=2, ensure_ascii=True), encoding="utf-8")
 
     json_txt = json.dumps(pulse_payload, indent=2, ensure_ascii=True)
     for j_name in ("pulse.json", "hlf-market-pulse.json", "nz-mortgage-pulse.json"):
         (root / j_name).write_text(json_txt, encoding="utf-8")
 
-    (root / "index.html").write_text(
-        build_index_html(records, fhb_snapshot_obj, reality_benchmarks_obj, today_iso, today_human),
-        encoding="utf-8",
-    )
-    (root / "llms.txt").write_text(build_llms_txt(records, today_iso, today_human), encoding="utf-8")
-    (root / "sitemap.xml").write_text(build_sitemap_xml(records, today_iso), encoding="utf-8")
+    (root / "index.html").write_text(index_html_str, encoding="utf-8")
+    (root / "llms.txt").write_text(llms_txt_str, encoding="utf-8")
+    (root / "sitemap.xml").write_text(sitemap_xml_str, encoding="utf-8")
 
     for rec in records:
         write_canonical_ticker_page(root, rec["ticker"], rec, len(records))
@@ -13218,7 +15033,9 @@ def main() -> None:
         if target_k in datasets_by_key and alias_k not in datasets_by_key:
             write_legacy_redirect_page(root, alias_k, target_k)
 
-    print(f"Saved {len(records)} canonical datasets, pulse.json, index.html, robots.txt, llms.txt, sitemap.xml & /<ticker>/ pages.")
+    print(
+        f"Saved {len(records)} canonical datasets, pulse.json, qa-report.json, index.html, robots.txt, llms.txt, sitemap.xml & /<ticker>/ pages."
+    )
 
 
 if __name__ == "__main__":
