@@ -3134,48 +3134,59 @@ def get_dataset_contract(key: str) -> dict:
 
 # === END OF BLOCK 5 ===
 # === BLOCK 6 OF 13 ===
+import hashlib
+import urllib.parse
+
 _CAMOUFOX_OK = True
-_RAW_SOURCE_REGISTRY: dict[str, dict] = {}
+_BINARY_PROVENANCE: dict[str, dict] = {}
 
 
 def _record_binary_provenance(url: str, data: bytes, alias_key: str = "") -> dict:
-    """Record cryptographic SHA-256 hash, byte size, and UTC extraction timestamp for a downloaded source file."""
+    """Record SHA-256 hash, byte size, and UTC retrieval timestamp for a fetched official binary file."""
     if not data:
         return {}
-    sha256_hex = hashlib.sha256(data).hexdigest()
     entry = {
-        "raw_source_url": url,
-        "raw_file_sha256": sha256_hex,
+        "raw_file_sha256": hashlib.sha256(data).hexdigest(),
         "raw_file_bytes": len(data),
-        "extracted_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "raw_file_url": str(url or ""),
+        "fetched_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     if url:
-        _RAW_SOURCE_REGISTRY[url] = entry
-        _RAW_SOURCE_REGISTRY[url.split("?", 1)[0].lower()] = entry
+        _BINARY_PROVENANCE[str(url)] = entry
+        _BINARY_PROVENANCE[str(url).split("?", 1)[0]] = entry
     if alias_key:
-        _RAW_SOURCE_REGISTRY[alias_key] = entry
+        _BINARY_PROVENANCE[str(alias_key)] = entry
     return entry
 
 
 def get_file_provenance(filepath: pathlib.Path | None = None, fallback_url: str = "") -> dict:
-    """Resolve SHA-256 provenance from a local downloaded file or from `_RAW_SOURCE_REGISTRY`."""
+    """Retrieve SHA-256 provenance metadata for `filepath` or `fallback_url`."""
     if filepath is not None and filepath.exists():
         try:
-            raw_b = filepath.read_bytes()
-            if raw_b:
+            b = filepath.read_bytes()
+            if b:
                 return {
-                    "raw_source_url": fallback_url,
-                    "raw_file_sha256": hashlib.sha256(raw_b).hexdigest(),
-                    "raw_file_bytes": len(raw_b),
-                    "extracted_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "raw_file_sha256": hashlib.sha256(b).hexdigest(),
+                    "raw_file_bytes": len(b),
+                    "raw_file_url": str(fallback_url or filepath.name),
                 }
         except Exception:
             pass
     if fallback_url:
-        hit = _RAW_SOURCE_REGISTRY.get(fallback_url) or _RAW_SOURCE_REGISTRY.get(fallback_url.split("?", 1)[0].lower())
+        hit = _BINARY_PROVENANCE.get(str(fallback_url)) or _BINARY_PROVENANCE.get(str(fallback_url).split("?", 1)[0])
         if hit:
             return dict(hit)
     return {}
+
+
+def pp_diff_1dp(curr: float, prev: float) -> float:
+    """Compute percentage-point difference from 1-d.p.-rounded displayed percentages so A - B == C identically."""
+    return round(round(float(curr), 1) - round(float(prev), 1), 1)
+
+
+def bps_diff_2dp(curr_pct: float, prev_pct: float) -> int:
+    """Compute integer basis-point difference from 2-d.p.-rounded interest rates."""
+    return int(round((round(float(curr_pct), 2) - round(float(prev_pct), 2)) * 100.0))
 
 
 class SimpleTableExtractor(HTMLParser):
@@ -3362,7 +3373,7 @@ def _browser_fetch_binary(ctx, page, url: str, referer: str, min_bytes: int) -> 
 
 
 def fetch_bytes_with_browser_fallback(session, url: str, referer: str = "", min_bytes: int = 1000) -> bytes:
-    """Fetch binary files (.xlsx, .csv, .zip, .pdf) via HTTP -> Camoufox -> Playwright Chromium and record SHA-256."""
+    """Fetch binary files (.xlsx, .csv, .zip, .pdf) via HTTP -> Camoufox -> Playwright Chromium, recording SHA-256 provenance."""
     global _CAMOUFOX_OK
     raw = fetch_url_bytes(session, url, referer=referer, timeout=45, use_cb=False)
     if _is_valid_binary_payload(raw, url, min_bytes):
@@ -3535,35 +3546,66 @@ def fetch_pages_with_camoufox(urls: list[str], wait_ms: int = 3000) -> dict[str,
 def _ensure_rbnz_file(key: str, root: pathlib.Path, session, rbnz_files: dict[str, pathlib.Path]) -> pathlib.Path | None:
     p = rbnz_files.get(key)
     if p and p.exists():
-        _record_binary_provenance(RBNZ_SOURCES.get(key, {}).get("xlsx", ""), p.read_bytes(), alias_key=f"rbnz:{key}")
         return p
     spec = RBNZ_SOURCES.get(key, {})
     for cand in sorted(root.glob(f"*{spec.get('match', key)}*.xlsx")):
         if not cand.name.startswith("tmp_") and cand.stat().st_size > 4000:
+            _record_binary_provenance(spec.get("xlsx") or f"local:{key}", cand.read_bytes(), alias_key=f"rbnz:{key}")
             rbnz_files[key] = cand
-            _record_binary_provenance(spec.get("xlsx", ""), cand.read_bytes(), alias_key=f"rbnz:{key}")
             return cand
     for cand_url in [spec.get("xlsx"), spec.get("alt_xlsx")]:
         if not cand_url:
             continue
         b = fetch_bytes_with_browser_fallback(session, cand_url, referer=RBNZ_WARMUP_URL, min_bytes=4000)
         if b and b[:2] == b"PK":
+            _record_binary_provenance(cand_url, b, alias_key=f"rbnz:{key}")
             out_p = root / f"tmp_{key}.xlsx"
             out_p.write_bytes(b)
             rbnz_files[key] = out_p
-            _record_binary_provenance(cand_url, b, alias_key=f"rbnz:{key}")
             print(f"[RBNZ Live] Downloaded {key.upper()} workbook ({len(b):,} bytes)")
             return out_p
+
+    m_code = re.match(r"^([a-z]+\d+)", key.lower())
+    tbl_code = m_code.group(1) if m_code else ""
+    match_tok = str(spec.get("match") or key).lower().replace("_", "-")
+    want_daily = "daily" in key.lower() or "daily" in match_tok
+    want_monthend = any(w in key.lower() or w in match_tok for w in ("monthend", "month-end"))
+
     for page_u in spec.get("pages", []):
         html_p = fetch_html_with_browser_fallback(session, [page_u], f"RBNZ {key}").get(page_u, "")
-        for href in re.findall(r'href=["\']([^"\']+\.xlsx[^"\']*)["\']', html_p, flags=re.I):
-            full_u = "https://www.rbnz.govt.nz" + href if href.startswith("/") else href
+        raw_hrefs = re.findall(r'href=["\']([^"\']+\.xlsx[^"\']*)["\']', html_p, flags=re.I)
+        scored_urls: list[tuple[int, str]] = []
+        seen_u: set[str] = set()
+        for href in raw_hrefs:
+            full_u = urllib.parse.urljoin(page_u, href.strip())
+            if not full_u.lower().startswith(("http://", "https://")) or full_u in seen_u:
+                continue
+            seen_u.add(full_u)
+            fname = full_u.split("?", 1)[0].rsplit("/", 1)[-1].lower()
+            # Skip sidebar links belonging to other RBNZ tables (e.g. ../files/hb1-daily.xlsx on C12 page)
+            if tbl_code and tbl_code not in full_u.lower() and re.search(r"\bh?[a-z]{1,2}\d{1,2}\b", fname):
+                continue
+            sc = 0
+            if match_tok and match_tok in fname:
+                sc += 50
+            if tbl_code and tbl_code in fname:
+                sc += 30
+            if want_daily:
+                sc += 20 if "daily" in fname else -10
+            elif want_monthend:
+                sc += 20 if ("month" in fname or "end" in fname) else (-15 if "daily" in fname else 5)
+            elif "daily" in fname:
+                sc -= 10
+            scored_urls.append((sc, full_u))
+
+        scored_urls.sort(key=lambda x: x[0], reverse=True)
+        for _, full_u in scored_urls:
             b = fetch_bytes_with_browser_fallback(session, full_u, referer=page_u, min_bytes=4000)
             if b and b[:2] == b"PK":
+                _record_binary_provenance(full_u, b, alias_key=f"rbnz:{key}")
                 out_p = root / f"tmp_{key}.xlsx"
                 out_p.write_bytes(b)
                 rbnz_files[key] = out_p
-                _record_binary_provenance(full_u, b, alias_key=f"rbnz:{key}")
                 print(f"[RBNZ Live] Discovered & downloaded {key.upper()} ({len(b):,} bytes)")
                 return out_p
     return None
@@ -3572,7 +3614,7 @@ def _ensure_rbnz_file(key: str, root: pathlib.Path, session, rbnz_files: dict[st
 def download_rbnz_workbooks(root: pathlib.Path, session) -> dict[str, pathlib.Path]:
     """Download core RBNZ .xlsx workbooks using `_ensure_rbnz_file` (use_cb=False)."""
     found: dict[str, pathlib.Path] = {}
-    for key in ("c31", "c33", "c32", "c40", "c41", "b30", "s33", "c5", "c12_daily", "c12_monthend", "s32", "s50", "j10", "t43"):
+    for key in ("c31", "c33", "c32", "c40", "c41", "b30", "s33", "j10", "t43"):
         if key in RBNZ_SOURCES:
             _ensure_rbnz_file(key, root, session, found)
     return found
@@ -3614,38 +3656,6 @@ def extract_html_release_date(html_str: str, fallback_schedule: str) -> str:
                 if pd.notna(dt_p):
                     return f"{dt_p.strftime('%Y-%m-%d')} ({dt_p.day} {dt_p.strftime('%B %Y')})"
     return fallback_schedule
-
-
-def _strip_sheet_wide_segments(lbl: str) -> str:
-    """Strip sheet-name or multi-category title segments so leaf RBNZ column headers match unambiguously."""
-    segs = [s.strip() for s in str(lbl).lower().split("|") if s.strip()]
-    kept = []
-    for i, s in enumerate(segs):
-        if i <= 1 and (
-            ("floating" in s and "fixed" in s)
-            or ("owner" in s and "investor" in s)
-            or ("housing" in s and "consumer" in s)
-            or s.startswith("banks: assets")
-            or "borrower gross income" in s
-            or "sector lending" in s
-        ):
-            continue
-        kept.append(s)
-    return " | ".join(kept) if kept else str(lbl).lower()
-
-
-def _is_pct_unit_col(lbl: str) -> bool:
-    """Detect percentage/share unit columns without falsely rejecting LVR threshold headers like 'LVR <= 70%'."""
-    s = str(lbl).lower()
-    if any(w in s for w in ("share", "proportion", "% of", "percentage")):
-        return True
-    s_no_lvr = re.sub(r"\b(?:50|60|65|70|75|80|85|90|95)\s*%", "", s)
-    return "%" in s_no_lvr
-
-
-def pp_diff_1dp(curr_pct: float, prev_pct: float) -> float:
-    """Compute percentage-point difference consistent with 1-decimal-place displayed percentages."""
-    return round(round(float(curr_pct), 1) - round(float(prev_pct), 1), 1)
 
 
 def load_rbnz_sheets(filepath: pathlib.Path) -> list[tuple[str, pd.DataFrame, list[str], list[str]]]:
@@ -3912,7 +3922,7 @@ def fmt_nzd_millions(val_m: float) -> str:
 
 
 def plain_prior_year_pct(curr_pct: float, prev_pct: float) -> str:
-    diff = pp_diff_1dp(curr_pct, prev_pct)
+    diff = curr_pct - prev_pct
     if abs(diff) < 0.05:
         return f"unchanged from {prev_pct:.1f}% a year earlier"
     return f"{'up from' if diff > 0 else 'down from'} {prev_pct:.1f}% a year earlier"
@@ -3947,8 +3957,6 @@ def resolve_raw_file_and_glossary_html(source_label: str, source_url: str, calc_
     s_low = f"{source_label} {source_url} {calc_live}".lower()
     raw_link_html = ""
     for r_key, r_cfg in RBNZ_SOURCES.items():
-        if r_key in ("c12_daily", "c12_monthend"):
-            continue
         if f"table {r_key}" in s_low or f"rbnz {r_key}" in s_low or f"/{r_key}/" in s_low:
             dl_u = r_cfg.get("alt_xlsx") or r_cfg.get("xlsx")
             raw_link_html = f' &bull; <a href="{dl_u}" target="_blank" rel="noopener">Direct RBNZ {r_key.upper()} .xlsx</a>'
@@ -4050,18 +4058,10 @@ def make_pulse_item(
         "change": chg_s,
         "calculation_live": calc_s,
         "historical_data_from": hist_from,
-        "schema_version": PULSE_SCHEMA_VERSION,
-        "parser_version": PULSE_PARSER_VERSION,
-        "calculation_version": PULSE_CALC_VERSION,
     }
     if hist_l is not None:
         d["history"] = hist_l
     if extra:
-        src_u = str(extra.get("source_url") or "")
-        if src_u:
-            prov = get_file_provenance(None, src_u)
-            if prov:
-                d.update({k: v for k, v in prov.items() if k not in extra})
         d.update(extra)
     return d
 # === END OF BLOCK 6 ===
@@ -11780,7 +11780,11 @@ def _extract_paye_income_bands(band_html: str, ws_xlsx_bytes: bytes = b"") -> li
     return bands
 
 
-def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
+def build_ird_tickers(
+    session,
+    t43_path: pathlib.Path | None = None,
+    existing_tickers: dict | None = None,
+) -> dict:
     """
     100% live-pulled Inland Revenue (IRD), FMA, RBNZ Table T43 & Kāinga Ora datasets
     (Zero Hardcoded Fallbacks).
@@ -12029,6 +12033,8 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
             )
 
     ks_ds_html = pages.get(IRD_KS_DATA_PAGE, "")
+    entry_tot_m = 0
+    fy_e: int | None = None
 
     entry_html = pages.get(IRD_KS_ENTRY_PAGE, "")
     if entry_html:
@@ -12041,6 +12047,7 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
         if m_d and m_e and m_a and fy_e:
             def_a, emp_a, act_a = int(m_d.group(1).replace(",", "")), int(m_e.group(1).replace(",", "")), int(m_a.group(1).replace(",", ""))
             non_act, tot_m = def_a + emp_a, def_a + emp_a + act_a
+            entry_tot_m = tot_m
             non_pct, def_p, emp_p, act_p = (non_act / max(1, tot_m)) * 100.0, (def_a / max(1, tot_m)) * 100.0, (emp_a / max(1, tot_m)) * 100.0, (act_a / max(1, tot_m)) * 100.0
             ent_calc = f"Default/Employer-Nominated: ({def_a:,} + {emp_a:,}) ÷ {tot_m:,} = {non_pct:.1f}% | Active Choice: {act_a:,} ÷ {tot_m:,} = {act_p:.1f}%"
             out["kiwisaver-default-vs-active"] = make_pulse_item(
@@ -12274,7 +12281,6 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
             modal_band_cnt = 0
             ws_hist = None
             if paye_bands:
-                # Identify modal closed income band (excluding open-ended top tail like '$150,000+')
                 closed_bands = [b for b in paye_bands if not any(w in b[0].lower() for w in ("over", "more", "+"))] or paye_bands
                 modal_band_lbl, modal_band_cnt = max(closed_bands, key=lambda x: x[1])
                 ws_hist = [
@@ -12534,8 +12540,8 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
                 {"source_published": "Annual Inland Revenue KiwiSaver datasets release", "source_url": used_ks_xlsx_url},
             )
 
-    # PULSE-009 Fix: `kiwisaver-total-fum-balance` built AFTER IRD demographics so `tot_ks_a` is available,
-    # keeping `value` strictly in `NZD_billions` while ALWAYS populating total FUM + enrolled-member mean balance!
+    # PULSE-009 Fix: `kiwisaver-total-fum-balance` built AFTER IRD demographics, with CI-resilient enrolled-member
+    # resolution from live IRD tables -> verified `existing_tickers` -> FMA report, locking `value` to `NZD_billions`.
     fma_html = pages.get(FMA_KS_REPORT_PAGE, "")
     fma_txt = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fma_html)) if fma_html else ""
     if fma_html:
@@ -12568,13 +12574,43 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
     m_fma_avg = re.search(r"average\s+(?:member\s+|kiwisaver\s+)?balance[^$]{0,35}\$([3456]\d,\d{3})", fma_txt, flags=re.I)
     m_fma_yr = re.search(r"31\s+March\s+(202\d)", fma_txt, flags=re.I)
 
-    # Prefer RBNZ Table T43 quarterly FUM when available (more current than annual March FMA report)
     fum_b_live = t43_fum_b if t43_fum_b is not None else (float(m_fma_fum.group(1)) if m_fma_fum else None)
-    enrolled_members_int: int | None = (
-        tot_ks_a
-        if tot_ks_a >= 2_800_000
-        else (int(round(float(m_fma_mem.group(1)) * 1_000_000)) if m_fma_mem else None)
-    )
+    enrolled_members_int: int | None = None
+    mem_src_lbl = "IRD Enrolled Members"
+
+    if tot_ks_a >= 2_800_000:
+        enrolled_members_int = int(tot_ks_a)
+        mem_src_lbl = f"June {fy_a} IRD Enrolled Members" if fy_a else "IRD Enrolled Members"
+    elif entry_tot_m >= 2_800_000:
+        enrolled_members_int = int(entry_tot_m)
+        mem_src_lbl = f"June {fy_e} IRD Enrolled Members" if fy_e else "IRD Enrolled Members"
+    else:
+        ex_map = existing_tickers or {}
+        demo_rec = out.get("kiwisaver-member-demographics-age-income") or ex_map.get("kiwisaver-member-demographics-age-income")
+        if isinstance(demo_rec, dict):
+            d_as_of = str(demo_rec.get("as_of") or demo_rec.get("period_end") or "")
+            d_val = demo_rec.get("value")
+            if isinstance(d_val, (int, float)) and 2_800_000 <= float(d_val) <= 4_800_000 and is_fresh(d_as_of, MAX_AGE_ANNUAL):
+                enrolled_members_int = int(round(float(d_val)))
+                d_per = str(demo_rec.get("latest_period") or demo_rec.get("observation_period") or "").strip()
+                mem_src_lbl = f"{d_per} IRD Enrolled Members" if d_per else "IRD Enrolled Members"
+
+        if enrolled_members_int is None:
+            prev_fum_rec = ex_map.get("kiwisaver-total-fum-balance")
+            if isinstance(prev_fum_rec, dict) and is_fresh(str(prev_fum_rec.get("as_of") or prev_fum_rec.get("period_end") or ""), MAX_AGE_ANNUAL):
+                em_v = prev_fum_rec.get("enrolled_members")
+                if isinstance(em_v, (int, float)) and 2_800_000 <= float(em_v) <= 4_800_000:
+                    enrolled_members_int = int(round(float(em_v)))
+                else:
+                    blob_f = f"{prev_fum_rec.get('latest_value', '')} {prev_fum_rec.get('official_data_summary', '')} {prev_fum_rec.get('calculation_live', '')}"
+                    m_em = re.search(r"\b(3,\d{3},\d{3}|4,\d{3},\d{3})\b", blob_f)
+                    if m_em:
+                        enrolled_members_int = int(m_em.group(1).replace(",", ""))
+
+        if enrolled_members_int is None and m_fma_mem:
+            enrolled_members_int = int(round(float(m_fma_mem.group(1)) * 1_000_000))
+            mem_src_lbl = "FMA Enrolled KiwiSaver Members"
+
     if fum_b_live is not None and enrolled_members_int:
         mean_bal_nzd = int(round((fum_b_live * 1e9) / enrolled_members_int))
     elif m_fma_avg:
@@ -12595,7 +12631,6 @@ def build_ird_tickers(session, t43_path: pathlib.Path | None = None) -> dict:
 
         fum_val_b = round(fum_b_live, 2)  # Always strictly NZD_billions!
         if mean_bal_nzd and enrolled_members_int:
-            mem_src_lbl = f"June {fy_a} IRD Enrolled Members" if (tot_ks_a >= 2_800_000 and fy_a) else "Enrolled KiwiSaver Members"
             fum_calc = f"RBNZ Table T43 Total FUM (${fum_b_live:.2f}B) ÷ {enrolled_members_int:,} {mem_src_lbl} = ${mean_bal_nzd:,} implied mean balance"
             fum_html = (
                 f"As at {per_ks_fum}, total New Zealand KiwiSaver funds under management in RBNZ Table T43 reached <strong>${fum_b_live:.1f}B (${fum_b_live:.2f}B)</strong>—"
@@ -14370,6 +14405,7 @@ def validate_pulse_catalogue(
         "nz-employment-and-wage-growth": ("hourly",),
         "total-housing-debt-stock": ("private sector credit", "%"),
         "mcert-house-price-index-yoy": ("3-month",),
+        "kiwisaver-total-fum-balance": ("members",),
     }
 
     global_failures: list[str] = []
@@ -14812,7 +14848,7 @@ def main() -> None:
         print(f"[MBIE Tenancy Rents] Error: {exc}")
 
     try:
-        ird_out = build_ird_tickers(session, rbnz_files.get("t43"))
+        ird_out = build_ird_tickers(session, rbnz_files.get("t43"), tickers)
         if (
             "kainga-ora-first-home-loan-regional" in tickers
             and "kainga-ora-first-home-loan-regional" in ird_out
