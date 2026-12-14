@@ -3,8 +3,8 @@
   "schema_version": "2.1.0",
   "parser_version": "2026.12.2",
   "calculation_version": "2026.12.2",
-  "generated_utc": "2026-12-13T07:34:38Z",
-  "last_checked": "2026-12-13",
+  "generated_utc": "2026-12-14T07:54:19Z",
+  "last_checked": "2026-12-14",
   "overall_status": "WARNING",
   "status_note": "An automated PASSED status confirms structural, unit, arithmetic, and Data Contract compliance against the official extracted Crown/statutory source. It is distinct from an external independent economist audit.",
   "expected_dataset_count": 108,
@@ -1761,5 +1761,5 @@
       "warnings": []
     }
   },
-  "release_id": "2026-12-13T073438Z-v2026.12.2"
+  "release_id": "2026-12-14T075419Z-v2026.12.2"
 }
