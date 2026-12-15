@@ -99,6 +99,7 @@ jobs:
           TEMP_ENGINE="$(mktemp -d)"
           unzip -q pulse-delivery/engine.zip -d "$TEMP_ENGINE"
           python3 -B "$TEMP_ENGINE/check90.py"
+          python3 -B "$TEMP_ENGINE/check91.py"
       - name: Collect, calculate and validate a complete site
         id: assemble
         if: steps.mode.outputs.active == 'true'
@@ -115,6 +116,12 @@ jobs:
           else
             rm -f pulse-delivery/state/PAUSED
           fi
+      - name: Check published Webflow placements and release contracts
+        if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
+        run: |
+          CHECKS="$(mktemp -d)"
+          unzip -q pulse-delivery/engine.zip -d "$CHECKS"
+          python3 -B "$CHECKS/check91.py" --site "$GITHUB_WORKSPACE/_site"
       - name: Check for missing sources and incomplete series
         id: inspect
         if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
@@ -129,6 +136,7 @@ jobs:
             _site/article-references/index.html
             webflow-references.csv
             article-links.json
+            article-audit.json
           if-no-files-found: warn
           retention-days: 14
       - name: Package verified journal

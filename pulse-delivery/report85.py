@@ -198,6 +198,13 @@ def analyse(data):
     for msg in data.get("discovery", {}).get("warnings", []):
         issues.append(clean(msg))
     # Routine advance notices (e.g. expiry in 30 days) stay in the register only.
+    if 'articles' in data:
+        audit=data['articles']
+        counts.append(f"Articles scanned {audit['scanned']}. Eligible asides {audit['supported']} of {audit['placements']}. Tables {audit['table_placements']}. Known insurance holds {len(audit['known_holds'])}.")
+        counts.append(f"New placements {len(audit['new_placements'])}. New table loader pending on {audit['pending_tables']} placements. See article-audit.json.")
+        if audit.get('issues'):
+            issues.append('Article review needed')
+            issues.extend('  '+clean(x) for x in audit['issues'][:8])
     if health["critical"]:
         extra = [clean(x) for x in health["critical"] if clean(x) not in issues and not str(x).startswith("Retained on consecutive checks")]
         if extra:
