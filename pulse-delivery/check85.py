@@ -105,6 +105,51 @@ class Checks(unittest.TestCase):
             self.assertIn(expected, body)
             self.assertIn(expected, Path("summary").read_text(encoding="utf8"))
 
+    def test_dashboard_403_keeps_one_alert_and_dates(self):
+        d = hold()
+        d["files"][r.DASHBOARD] = dict(status="failed", error="HTTP Error 403: Forbidden")
+        d["reserve"]["routes"][r.DASHBOARD] = {"route":"dashboard"}
+        d["reserve"]["calendar"][r.DASHBOARD] = {"published":"2026-11-26", "next":"2027-03-03"}
+        d["adapter_failures"] = {"auxiliary": "No such file or directory /private/" + r.DASHBOARD,
+                                 "banks46": "unrelated failure", "independent":"broken"}
+        brief,counts,issues = r.analyse(d)
+        self.assertIn("1 failed download",brief)
+        self.assertIn("1 of 1 other RBNZ",str(counts))
+        for term in ("03 Mar 2027", "HTTP 403", "prevented", "auxiliary", "include banks46, independent"):
+            self.assertIn(term, str(issues))
+        self.assertNotIn("/private/",str(issues))
+
+    def test_invalid_calendar_still_alerts(self):
+        self.assertNotIn("release 2027", str(r.dashboard_details({r.DASHBOARD:{"next":"2027"}}, True)))
+        self.assertNotIn("refused", str(r.dashboard_details({}, False)))
+
+    def test_unset_mail_visible(self):
+        self.env.update(SOURCE_RESULT="failure")
+        self.assertIn("GitHub Actions can send its own failure notifications", r.compose(self.env,self.path)[1])
+        self.env.update({k:"set" for k in r.SMTP})
+        self.assertNotIn("GitHub Actions can send its own failure notifications", r.compose(self.env,self.path)[1])
+
+    def test_profile_allow_list_and_ambiguity(self):
+        import display83 as ui
+        def card(slug,name,host="cdn.prod.website-files.com"):
+            return (f'<a href="/team/{slug}"><img class="team_headshot" '
+                    f'src="https://{host}/6a1baf404596ba888865b20e/pic.avif">'
+                    f'<div class="heading-style-h5">{name}</div></a>')
+        items=ui.portrait_options(card("one","Alex Smith")+card("two","Alex Lee")+
+             card("three","Sam Ping","invalid.example")+card("four","Ari &quot; Lee"))
+        self.assertEqual(items.count('class="hlf-face"'),1)
+        self.assertIn('/team/four',items)
+        self.assertIn('&quot;',items)
+        self.assertNotIn('Alex',items)
+        self.assertNotIn('invalid.example',items)
+
+    def test_team_outage_keeps_contact(self):
+        import display83 as ui
+        with patch.object(ui,"urlopen",side_effect=TimeoutError()), patch("builtins.print"):
+            card=ui.INVITE.format(ui.public_portraits())
+        self.assertIn("homeloanfactory.co.nz/contact",card)
+        self.assertNotIn("data-photo",card)
+
     def test_build_failure_before_artifacts(self):
         self.path.unlink()
         self.env.update(BUILD_RESULT="failure", SOURCE_RESULT="skipped", DEPLOY_RESULT="skipped",

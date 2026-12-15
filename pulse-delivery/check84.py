@@ -236,4 +236,108 @@ class Recovery86(unittest.TestCase):
             qa.assess({'metrics':{k:m}},{'datasets':{}},rpt,Path(state),'2026-12-15')
             self.assertIn('Bank Financial Strength Dashboard workbook unavailable',rpt['health']['critical'])
             self.assertFalse(any('failed validation' in msg for msg in rpt['health']['critical']))
+
+class Dashboard88(unittest.TestCase):
+    def tiny(self, issued=date(2026,11,26), columns=('DBB.QIC20.P1','DBB.QIC20')):
+        from openpyxl import Workbook
+        w=Workbook()
+        sheet=w.active
+        sheet.title='Data'
+        for n in range(4):sheet.append(['row'])
+        sheet.append(['Series Id','Institution',*columns])
+        notes=w.create_sheet('Table Description')
+        notes.append(['Published By','Reserve Bank of New Zealand'])
+        notes.append(['Table','Historical Dashboard'])
+        notes.append(['Published Date',issued])
+        out=io.BytesIO()
+        w.save(out)
+        w.close()
+        return out.getvalue()
+
+    def test_edition_and_identity(self):
+        import dashboard88 as d
+        cal={'published':'2026-11-26','next':'2027-03-03'}
+        today=date(2026,12,15)
+        self.assertEqual(d.validate(self.tiny(),cal,today),'2026-11-26')
+        for x in (self.tiny(date(2026,8,27)),self.tiny(date(2027,3,4)),
+                  self.tiny(columns=('DBB.QIC20.P1','DBB.QIC20.P1'))):
+            with self.assertRaises(ValueError):d.validate(x,cal,today)
+        with self.assertRaises(ValueError):d.validate(self.tiny(),cal,date(2027,3,3))
+        with self.assertRaises(zipfile.BadZipFile):d.validate(b'<html>denied</html>',cal,today)
+
+    def test_dashboard_origin_and_method(self):
+        import dashboard88 as d
+        q=Mock(method='GET',url=d.PAGE,resource_type='document')
+        self.assertTrue(d.allowed(q))
+        q.method='POST'
+        self.assertFalse(d.allowed(q))
+        q.method='GET'
+        for q.url in ['https://example.org/report.xlsx','https://bankdashboard.rbnz.govt.nz.example.org/',
+                     'https://bankdashboard.rbnz.govt.nz@evil.example.org/a.xlsx',
+                     'http://bankdashboard.rbnz.govt.nz/summary','https://www.rbnz.govt.nz/other']:
+            self.assertFalse(d.allowed(q))
+        q.url=d.PAGE
+        q.resource_type='image'
+        self.assertFalse(d.allowed(q))
+
+    def test_budget_is_shared_and_private_queries_removed(self):
+        import dashboard88 as d
+        ticks=[0]
+        c=rb.Client(lambda:ticks[0],lambda x:ticks.__setitem__(0,ticks[0]+x))
+        c.begin(rb.INDEX)
+        c.begin(d.PAGE+'?cache=hidden')
+        self.assertGreaterEqual(ticks[0],31)
+        self.assertEqual(c.events[-1]['url'],d.PAGE)
+        c.denied(d.PAGE,403)
+        with self.assertRaises(ValueError):c.begin(d.PAGE)
+        c.begin(rb.INDEX)
+        c.denied(d.PAGE,429)
+        with self.assertRaises(ValueError):c.begin(rb.INDEX)
+
+    def test_official_index_is_preferred(self):
+        import dashboard88 as d
+        link='https://www.rbnz.govt.nz/files/statistics/banks/'+d.BOOK
+        raw=self.tiny()
+        client=Mock(events=[],calls=2)
+        client.get.side_effect=[(rb.INDEX,('<a href="'+link+'">XLSX</a>').encode()),(link,raw)]
+        save,fail=Mock(),Mock()
+        with patch.object(rb,'calendar_pages',return_value={}),patch.object(d,'obtain') as browser,patch('hlf_rate_history.nzdate',return_value=date(2026,12,15)):
+            trace=rb.run({d.BOOK:dl.selection()[d.BOOK]},save,fail,client)
+        browser.assert_not_called()
+        save.assert_called_once_with(d.BOOK,link,raw)
+        fail.assert_not_called()
+        self.assertEqual(trace['routes'][d.BOOK]['step'],'official index')
+
+    def test_dashboard_when_no_index_entry(self):
+        import dashboard88 as d
+        client=Mock(events=[],calls=2)
+        index=b'<a href="https://www.rbnz.govt.nz/statistics/series/hb20.xlsx">B20</a>'
+        client.get.return_value=(rb.INDEX,index)
+        save,fail=Mock(),Mock()
+        with patch.object(rb,'calendar_pages',return_value={}),patch.object(d,'obtain',return_value=(d.PAGE,self.tiny())) as browser,patch('hlf_rate_history.nzdate',return_value=date(2026,12,15)):
+            trace=rb.run({d.BOOK:dl.selection()[d.BOOK]},save,fail,client)
+        self.assertEqual(browser.call_count,1)
+        self.assertEqual(save.call_args.args[1],d.PAGE)
+        self.assertEqual(trace['routes'][d.BOOK]['workbook_date'],'2026-11-26')
+        fail.assert_not_called()
+
+    def test_terminal_denial_no_second_route(self):
+        import dashboard88 as d
+        client=Mock(events=[],calls=0,blocked=set())
+        def denied(b,c,trace):
+            trace['step']='public button'
+            c.calls+=1
+            raise HTTPError(d.PAGE,403,'refused',{},None)
+        with patch.dict(sys.modules,{'playwright.sync_api':Mock(sync_playwright=Mock(return_value=__import__('unittest').mock.MagicMock()))}),patch.object(d,'read_button',side_effect=denied):
+            with self.assertRaises(HTTPError):d.obtain(client,d.PAGE,{},True)
+        client.get.assert_not_called()
+
+    def test_browser_unavailable_only_before_request(self):
+        import dashboard88 as d
+        client=Mock(events=[],calls=0,blocked=set())
+        direct=dl.selection()[d.BOOK][0]
+        with patch.dict(sys.modules,{'playwright.sync_api':None}):
+            d.obtain(client,direct,{},True)
+        client.get.assert_called_once_with(direct)
+
 if __name__=='__main__':unittest.main(verbosity=2)

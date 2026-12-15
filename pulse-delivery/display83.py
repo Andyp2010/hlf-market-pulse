@@ -2,6 +2,192 @@
 from xml.etree import ElementTree
 from pathlib import Path
 
+# Team portraits are public Webflow assets. Active membership comes only from
+# the calculators' public, names-only export. No authentication or private list.
+from html.parser import HTMLParser
+from http.client import HTTPException
+from html import escape
+from urllib.request import Request, urlopen
+import re
+
+TEAM_URL = 'https://www.homeloanfactory.co.nz/team'
+ADVISERS = 'https://raw.githubusercontent.com/Andyp2010/hlf-advisers/HEAD/dist/hlf-advisers.json'
+
+
+class Team(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.people = {}
+        self.profile = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        classes = (a.get('class') or '').split()
+        if tag == 'a':
+            self.profile = None
+            href = a.get('href') or ''
+            if re.fullmatch(r'/team/[a-z0-9-]+', href):
+                self.profile = TEAM_URL + '/' + href.split('/')[-1]
+                self.label, self.image, self.capture = '', '', False
+        if self.profile:
+            if tag == 'img' and 'team_headshot' in classes:
+                src = a.get('src') or ''
+                if re.fullmatch(r'https://cdn\.prod\.website-files\.com/6a1baf404596ba888865b20e/[\w%.-]+\.(?:avif|png|jpe?g|webp)', src, re.I):
+                    self.image = src
+            if tag == 'div' and 'heading-style-h5' in classes:
+                self.capture = True
+
+    def handle_data(self, data):
+        if self.profile and self.capture:
+            self.label += data
+
+    def handle_endtag(self, tag):
+        if self.profile and tag == 'div':
+            self.capture = False
+        if tag == 'a' and self.profile:
+            name = ' '.join(self.label.split())
+            if name and self.image:
+                self.people.setdefault(name.split()[0].casefold(), set()).add((name,self.profile,self.image))
+            self.profile = None
+
+
+def portrait_options(body):
+    team = Team()
+    team.feed(body)
+    team.close()
+    parts = []
+    for key, matches in team.people.items():
+        if len(matches) != 1:
+            continue
+        name, profile, image = next(iter(matches))
+        parts.append('<a class="hlf-face" data-name="{}" href="{}" title="{}" aria-label="View {}’s profile" data-photo="{}"></a>'.format(
+            *[escape(x, quote=True) for x in (key, profile, name, name, image)]))
+    return ''.join(parts)
+
+
+def public_portraits():
+    try:
+        with urlopen(Request(TEAM_URL, headers={'User-Agent':'HLF-Pulse/1.0'}), timeout=10) as res:
+            if res.url != TEAM_URL or res.status != 200:
+                raise ValueError('Unexpected HLF team page')
+            body = res.read(2000001)
+            if len(body) > 2000000:
+                raise ValueError('Oversized HLF team page')
+        options = portrait_options(body.decode('utf-8'))
+        if not options:
+            raise ValueError('No unique team profiles')
+        return options
+    except (OSError, ValueError, HTTPException) as err:
+        print('::warning::Showing the adviser invitation without photos. Check HLF team page.',type(err).__name__)
+        return ''
+
+
+INVITE = '''<div class="hlf-panel" role="region" aria-label="Home Loan Factory advisers">
+<strong class="hlf-question">Buying or refixing?</strong>
+<p>We can help you work out what these figures mean for your home loan.</p>
+<div class="hlf-faces" hidden></div>
+<template class="hlf-profiles">{}</template>
+<a class="hlf-talk" href="https://www.homeloanfactory.co.nz/contact">Talk to an adviser <span aria-hidden="true">→</span></a>
+</div>'''
+
+TEAM_CSS = r'''
+.hlf-panel{display:none}
+.rail-right .hlf-panel [hidden]{display:none!important}
+@media screen and (min-width:1100px) {
+ .hlf-enquiry a.hlf-contact{background:linear-gradient(114deg,#041971,#0644d6 84%,#006dbb);border-radius:10px;box-shadow:0 2px 5px #0838931c}
+ .hlf-enquiry a.hlf-contact:hover{background:#041971}
+ .rail-right .hlf-panel{display:block;margin:18px 0 0;padding:clamp(15px,1.2vw,22px);border-radius:19px;color:#fff;
+ background:radial-gradient(ellipse 109% 38% at 100% 108%,#abfff7 0%,#67dcff 45%,#77a6ff4f 78%,transparent 100%),linear-gradient(156deg,#041665 5%,#002cb9 55%,#0077ed 80%,#21c9fa 100%)}
+ .hlf-panel .hlf-question{display:block;color:#fff;font-size:clamp(1.16rem,1.37vw,1.47rem);font-weight:700;line-height:1.19;letter-spacing:-.027em;text-wrap:balance}
+ .rail-right .hlf-panel p{font-size:.94rem;line-height:1.44;color:#eaf4ff;margin:10px 0 16px;max-width:32ch}
+ .hlf-faces:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;padding-left:7px;margin:0 0 15px;row-gap:4px}
+ .rail-right .hlf-panel a.hlf-face{position:relative;display:block;flex:0 0 clamp(29px,calc(14.285% + 6px),44px);aspect-ratio:1;padding:0;margin:0 0 0 -7px;border-radius:50%;border:2px solid white;background:#deeeff;overflow:hidden;box-shadow:1px 1px 3px #00227044}
+ .hlf-panel .hlf-face img{display:block;height:100%;width:100%;object-fit:cover;object-position:50% 0;transform:scale(1.43);transform-origin:50% 12%}
+ .rail-right .hlf-panel a:after{content:none}
+ .rail-right .hlf-panel a.hlf-talk{display:inline-flex;align-items:center;justify-content:center;gap:12px;background:#fff;color:#051d57;padding:10px 14px;font-weight:680;font-size:.92rem;line-height:1.25;min-height:42px;border:0;border-radius:8px;box-shadow:0 1px 4px #001a6040}
+ .hlf-panel .hlf-talk span{font-size:1.23em;line-height:1}
+ .rail-right .hlf-panel a.hlf-talk:hover{background:#eff9ff;text-decoration:underline}
+ .rail-right .hlf-panel a.hlf-face:is(:hover,:focus-visible){z-index:1;border-color:#a4ffff;transform:translateY(-2px)}
+ .rail-right .hlf-panel a:focus-visible{outline:3px solid #ffc854;outline-offset:2px;z-index:2}
+}
+@media screen and (min-width:1100px) and (max-height:1090px){
+ .pulse-rail.rail-right{padding-block:14px;font-size:.83rem;line-height:1.34}
+ .rail-right .related-label{font-size:.93rem}
+ .rail-right .hlf-panel .hlf-question{font-size:clamp(1.09rem,1.24vw,1.32rem)}
+ .rail-right .hlf-panel p{font-size:.89rem;line-height:1.38;margin:8px 0 13px}
+ .rail-right h3{margin-top:15px}
+ .rail-right a.hlf-all,.rail-right [data-suggestions] a{padding-block:6px}
+ .rail-right [data-suggestions] a:after{top:5px}
+ .rail-right [data-suggestions=articles]+h3{margin-top:21px;padding-top:11px}
+ .rail-right .hlf-all{margin-top:5px}
+ .rail-right .hlf-panel{margin-top:10px;padding:16px}
+ .rail-right .hlf-panel a.hlf-talk{padding:9px 12px;font-size:.87rem;gap:8px}
+}
+@media screen and (min-width:1100px) and (max-height:915px){
+ .rail-right .hlf-panel{padding:14px}
+ .rail-right [data-suggestions] a{line-height:1.28;padding-block:3px}
+ .rail-right [data-suggestions] a:after{top:3px}
+ .rail-right [data-suggestions=articles]+h3{margin-top:15px;padding-top:9px}
+ .rail-right details summary{padding-block:6px}
+ .rail-right .hlf-panel .hlf-faces{margin-bottom:11px}
+}
+@media screen and (min-width:1100px) and (max-height:830px),screen and (min-width:1100px) and (max-width:1250px) and (max-height:900px){
+ .rail-right .hlf-panel p{display:none}
+ .rail-right .hlf-panel .hlf-question{margin-bottom:10px}
+ .rail-right .hlf-panel a.hlf-face{max-width:37px}
+ .rail-right .hlf-panel a.hlf-talk{min-height:38px}
+ .rail-right h3{margin-top:10px}
+ .pulse-rail.rail-right{padding-block:9px;font-size:.81rem}
+ .rail-right .hlf-panel{margin-top:5px}
+ .rail-right [data-suggestions=articles]+h3{margin-top:12px}
+ .rail-right .hlf-all{margin-top:3px}
+}
+'''
+
+TEAM_JS = r'''(()=>{
+ const rail=document.querySelector('.rail-right .hlf-panel');
+ if(!rail)return;
+ const people=rail.querySelector('template').content.querySelectorAll('a'),row=rail.querySelector('.hlf-faces');
+ if(!people.length)return;
+ const desktop=matchMedia('(min-width:1100px)');
+ let until=0,request,timer,restart=false;
+ function clear(){row.hidden=true;row.replaceChildren();until=0;clearTimeout(timer)}
+ async function display(){
+   if(!desktop.matches){restart=false;request?.abort();clear();return}
+   if(request?.signal.aborted){restart=true;return}
+   if(until>Date.now()||request)return;
+   clear();
+   const controller=request=new AbortController(),abort=setTimeout(()=>controller.abort(),5000);
+   try{
+     const res=await fetch('FEED_URL',{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'});
+     if(!res.ok||!desktop.matches)return;
+     const data=await res.json(),stamp=Date.parse(data.publishedAt),now=Date.now();
+     if(!Number.isFinite(stamp)||stamp>now+600000||now-stamp>=172800000||!Array.isArray(data.advisers)||data.advisers.length>100||!desktop.matches||controller.signal.aborted)return;
+     const names=data.advisers.map(a=>typeof a?.name==='string'?a.name.trim().toLowerCase():'');
+     until=stamp+172800000;
+     timer=setTimeout(display,until-now+1);
+     for(const name of new Set(names)){
+       if(!name||names.indexOf(name)!==names.lastIndexOf(name))continue;
+       const item=Array.from(people).find(a=>a.dataset.name===name);
+       if(!item)continue;
+       const a=item.cloneNode(false),img=new Image();
+       img.alt='';img.referrerPolicy='no-referrer';img.decoding='async';
+       a.hidden=true;
+       img.onload=()=>{if(a.isConnected&&Date.now()<until){a.hidden=false;row.hidden=false}};
+       img.onerror=()=>a.remove();
+       a.append(img);row.append(a);img.src=a.dataset.photo;
+     }
+   }catch{/* The contact link remains available without portraits. */}
+   finally{clearTimeout(abort);request=null;if(controller.signal.aborted&&desktop.matches&&restart){restart=false;display()}}
+ }
+ desktop.addEventListener('change',display);
+ window.addEventListener('pageshow',e=>{if(e.persisted)display()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)display()});
+ display();
+})();
+'''.replace('FEED_URL',ADVISERS)
+
+
 CONTACT_CSS = r'''/* Pulse pages only. Article embeds have their own layout. */
 header>.hlf-enquiry {display:flex;align-items:center;gap:16px;margin-left:auto;font:inherit}
 .hlf-enquiry .hlf-invite {font-size:.91rem;font-weight:500;color:#375970}
@@ -124,6 +310,7 @@ def decorate(site, base):
     site = Path(site)
     doc = ElementTree.parse(site / 'sitemap-pages.xml')
     pages = 0
+    panel = None
     for loc in doc.iterfind('.//{*}loc'):
         url = loc.text
         if not url.startswith(base) or not url.endswith('/'):
@@ -144,8 +331,16 @@ def decorate(site, base):
             continue
         if raw.count('</header>') != 1 or raw.count('</head>') != 1 or raw.count('</body>') != 1:
             raise ValueError('Check header in ' + url)
-        styles = CONTACT_CSS + (CHART_CSS if home else '')
+        styles = CONTACT_CSS + TEAM_CSS + (CHART_CSS if home else '')
         script = CONTACT_JS + (CHART_JS if home else '')
+        marker = 'HLF article library →</a></aside>'
+        if marker in raw:
+            if panel is None:
+                panel = INVITE.format(public_portraits())
+            raw = raw.replace(marker,marker[:-8]+panel+'</aside>',1)
+            script += TEAM_JS
+        elif home:
+            raise ValueError('Catalogue article library missing')
         if home and 'class="catalogue-chart"' not in raw:
             raise ValueError('Catalogue charts missing')
         raw = raw.replace('</header>', CONTACT_HTML + '</header>', 1)

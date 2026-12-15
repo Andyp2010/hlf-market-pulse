@@ -64,6 +64,27 @@ def failure_detail(record):
     return "check the source review"
 
 
+DASHBOARD = "Bank-Financial-Strength-Dashboard-Data.xlsx"
+
+
+def dashboard_details(calendar, denied):
+    # Keep the delivery alert separate from the release calendar. A known
+    # publication date cannot confirm the contents of a blocked workbook.
+    lines = []
+    if denied:
+        lines.append("  The publisher refused the file request. Pulse will retry on its next scheduled check.")
+    entry = calendar.get(DASHBOARD) or {}
+    try:
+        start, end = [datetime.strptime(entry[k], "%Y-%m-%d").date() for k in ("published", "next")]
+        if end > start:
+            lines.append(f"  RBNZ schedule on file. Released {start:%d %b %Y}. Next scheduled release {end:%d %b %Y}.")
+    except (ValueError, TypeError, KeyError):
+        pass
+    lines.append("  Check the release schedule and ask RBNZ for an approved automated workbook link if access remains blocked.")
+    lines.append("  https://www.rbnz.govt.nz/en/statistics/series/registered-banks/bank-financial-strength-dashboard")
+    return lines
+
+
 def analyse(data):
     files = data["files"]
     retained = sorted(data["retained"])
@@ -87,6 +108,9 @@ def analyse(data):
     if routes:
         opened = sum(files.get(k, {}).get("status") == "candidate" for k in routes)
         counts.append(f"{opened} of {len(routes)} RBNZ workbooks opened.")
+    step=routes.get(DASHBOARD,{}).get("step")
+    if step in ("registered workbook","official index","open","control","public button","dashboard workbook response"):
+        counts.append("Bank dashboard download step • " + step + ".")
     if bad:
         issues.append("Unavailable inputs")
         grouped = {}
@@ -99,6 +123,11 @@ def analyse(data):
             issues.append("  " + label + " (" + ", ".join(sorted(reasons)) + ")")
         if "RBNZ bank dashboard" in grouped:
             issues.append("  The bank dashboard is a separate publication from the regular RBNZ workbooks.")
+            issues.extend(dashboard_details(calendar, "HTTP 403" in grouped["RBNZ bank dashboard"]))
+            regular = [k for k in routes if k != DASHBOARD]
+            if regular:
+                opened = sum(files.get(k, {}).get("status") == "candidate" for k in regular)
+                counts.append(f"{opened} of {len(regular)} other RBNZ workbooks opened.")
         if "Kāinga Ora quarterly report" in grouped:
             issues.append("  One quarterly PDF supplies both Kāinga Ora extracts.")
         if "MBIE rental bond files" in grouped:
@@ -113,8 +142,19 @@ def analyse(data):
         if len(retained) > 25:
             issues.append(f"  See the source review for {len(retained)-25} more.")
     for field, title in (("validation_errors", "Rejected series"), ("adapter_failures", "Source reader errors")):
-        if data.get(field):
-            issues.append(title + " include " + short_list(sorted(data[field])) + ".")
+        failed = data.get(field, {})
+        if failed:
+            # An absent workbook may also show up as two downstream reader
+            # errors. Keep independent parsing and validation errors visible.
+            names = sorted(failed)
+            if field == "adapter_failures" and DASHBOARD in bad and isinstance(failed, dict):
+                dependent = [k for k in names if k in ("auxiliary", "banks46") and
+                             "No such file or directory" in str(failed[k]) and DASHBOARD in str(failed[k])]
+                if dependent:
+                    issues.append("The missing dashboard also prevented these checks from running. " + short_list(dependent) + ".")
+                    names = [k for k in names if k not in dependent]
+            if names:
+                issues.append(title + " include " + short_list(names) + ".")
     for key, title in (("monthly_rates", "Settlement rate history"), ("banks", "HLF bank rate history")):
         if data.get(key, {}).get("status") != "validated":
             issues.append(title + " could not be confirmed.")
@@ -210,6 +250,9 @@ def compose(env, path):
     lines.extend(["", "Open this GitHub run", link])
     if states["LIVE"] == "success" and env.get("EDITION") != "previous":
         lines.extend(["", "Published source register", REGISTER])
+    if not any(env.get(key) for key in SMTP):
+        lines.extend(["", "GitHub Actions can send its own failure notifications. "
+                      "This run did not send a second copy through the optional Pulse mailer."])
     return status, "\n".join(lines) + "\n"
 
 
@@ -249,8 +292,10 @@ def report(env, path):
         except Exception:
             print("The mail server did not confirm delivery. Check the optional SMTP secrets and server permissions.", file=summary)
             raise SystemExit("Optional mail delivery failed. The report remains in the run summary.") from None
-        print("The mail server accepted the report." if sent else
-              "The report is available here. GitHub handles account notifications separately.", file=summary)
+        if sent:
+            print("The mail server accepted the report.", file=summary)
+        else:
+            print("Failure report saved. Existing GitHub notifications are unchanged.")
 
 
 if __name__ == "__main__":
