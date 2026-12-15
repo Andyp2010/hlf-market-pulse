@@ -1,0 +1,210 @@
+"""Generate a Pulse run summary. The only optional external action is a single TLS email."""
+from datetime import datetime
+from email.message import EmailMessage
+from pathlib import Path
+from zoneinfo import ZoneInfo
+import json
+import os
+import re
+import smtplib
+import ssl
+import sys
+
+JOBS = {
+    "BUILD": "Collect and validate the data",
+    "SOURCE": "Check the sources",
+    "SAVE": "Save the data history",
+    "DEPLOY": "Publish to GitHub Pages",
+    "LIVE": "Verify the public files and Webflow access",
+}
+SMTP = ("PULSE_SMTP_HOST", "PULSE_SMTP_USER", "PULSE_SMTP_PASSWORD", "PULSE_ALERT_TO")
+REGISTER = "https://pulse-data.homeloanfactory.co.nz/source-status/"
+NAMES = {
+    "Bank-Financial-Strength-Dashboard-Data.xlsx": "RBNZ bank dashboard",
+    "tenancy/region.csv": "MBIE rental bonds by region",
+    "tenancy/tla.csv": "MBIE rental bonds by council",
+}
+
+
+def clean(s):
+    # No remote error text, markup, query strings, email addresses or control characters.
+    return re.sub(r"[^\w .,()/'’+•-]", " ", str(s).split("?")[0])[:140].strip()
+
+
+def short_list(words, limit=12):
+    return ", ".join(clean(s) for s in words[:limit]) + (
+        f" and {len(words)-limit} more" if len(words) > limit else "")
+
+
+def analyse(data):
+    files = data["files"]
+    retained = sorted(data["retained"])
+    checked = set(data["verified"])
+    rebuilt = set(data["updated"])
+    health = data["health"]
+    metrics = health["metrics"]
+    if (not files or not metrics or not checked or set(retained) & checked or
+            checked | set(retained) != set(metrics) or not rebuilt <= checked or
+            any(row["status"] != ("retained" if key in retained else
+                "updated" if key in rebuilt else "checked") for key, row in metrics.items())):
+        raise ValueError("Inconsistent source register")
+    bad = sorted(f for f, v in files.items() if v["status"] != "candidate")
+    reserve = data.get("reserve", {})
+    routes = reserve.get("routes", {})
+    calendar = reserve.get("calendar", {})
+    issues = []
+    counts = [f"{len(checked)} of {len(metrics)} series passed the checks. "
+              f"Pulse rebuilt {len(rebuilt)} and kept the last accepted figures for {len(retained)}.",
+              f"{len(files)-len(bad)} of {len(files)} source files passed download checks."]
+    if routes:
+        opened = sum(files.get(k, {}).get("status") == "candidate" for k in routes)
+        counts.append(f"{opened} of {len(routes)} RBNZ workbooks opened.")
+    if bad:
+        issues.append("Failed downloads")
+        for key in bad:
+            status = re.search(r"\bHTTP(?: Error)?[ :]+([45]\d\d)\b", str(files[key].get("error", "")), re.I)
+            label = ("RBNZ " if key in routes else "") + clean(key)
+            issues.append("  " + NAMES.get(key, label) + (" (HTTP " + status[1] + ")" if status else ""))
+    if retained:
+        issues.append("Kept previous figures for " + short_list(retained, 25) + ". Article expiry rules still apply.")
+    for field, title in (("validation_errors", "Rejected series"), ("adapter_failures", "Source reader errors")):
+        if data.get(field):
+            issues.append(title + " include " + short_list(sorted(data[field])) + ".")
+    for key, title in (("monthly_rates", "Settlement rate history"), ("banks", "HLF bank rate history")):
+        if data.get(key, {}).get("status") != "validated":
+            issues.append(title + " could not be confirmed.")
+    if reserve.get("index_error") or not routes:
+        issues.append("The RBNZ workbook index could not be confirmed.")
+    if any(v.get("route") == "unresolved" for v in routes.values()):
+        issues.append("An RBNZ workbook link could not be resolved.")
+    missing = sorted(k for k, info in calendar.items() if not info.get("next"))
+    if not calendar or missing:
+        issues.append("RBNZ release dates could not be confirmed" + (" for " + short_list(missing) if missing else "") + ".")
+    if "discovery" not in data:
+        issues.append("The release discovery log is missing.")
+    for msg in data.get("discovery", {}).get("warnings", []):
+        issues.append(clean(msg))
+    # Routine advance notices (e.g. expiry in 30 days) stay in the register only.
+    if health["critical"]:
+        extra = [clean(x) for x in health["critical"] if clean(x) not in issues]
+        if extra:
+            issues.append("Other alerts from the data checks")
+            issues.extend("  " + x for x in extra[:8])
+            if len(extra) > 8:
+                issues.append(f"  See the build summary for {len(extra)-8} more.")
+    if bad:
+        label = "download" if len(bad) == 1 else "downloads"
+        brief = f"{len(bad)} failed {label}, {len(retained)} series retained"
+    elif retained:
+        brief = f"{len(retained)} series retained"
+    else:
+        brief = "Review needed" if issues else "Passed"
+    return brief, counts, issues
+
+
+def inspect(path):
+    brief, counts, issues = analyse(json.loads(path.read_bytes()))
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as output:
+        print("brief=" + brief, file=output)
+        print("alert=" + ("yes" if issues else "no"), file=output)
+    print(*counts, *issues, sep="\n")
+
+
+def compose(env, path):
+    states = {key: env[key + "_RESULT"] for key in JOBS}
+    failures = [label for key, label in JOBS.items() if states[key] == "failure"]
+    if not failures:
+        return None
+    if states["DEPLOY"] == "success":
+        if states["LIVE"] == "success":
+            status = "Published and verified"
+            action = ("Pulse published. The public files matched this build and allowed Webflow access. "
+                      "Review the affected sources below. The next scheduled run will try again.")
+        else:
+            status = "Published, public checks incomplete"
+            action = ("GitHub Pages accepted the release. Check the public files in the verify-live log. "
+                      "The site may still be serving an earlier version.")
+    elif states["DEPLOY"] == "failure":
+        status = "Publication unconfirmed"
+        action = "Check the Pages deployment log and live site before retrying."
+    elif env.get("EDITION") == "audit":
+        status = "Check only"
+        action = "This was a check only. No site update was requested."
+    else:
+        status = "Publication did not start"
+        action = ("This run did not deploy a new website. Open the failed job below. "
+                  "The next scheduled run will retry unless updates are paused.")
+    stamp = datetime.now(ZoneInfo("Pacific/Auckland")).strftime("%d %b %Y, %H:%M %Z")
+    link = f"{env['GITHUB_SERVER_URL']}/{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}"
+    lines = [status, stamp + " · main · attempt " + env["GITHUB_RUN_ATTEMPT"], "",
+             action, "", "Failed steps", *("  " + s for s in failures), ""]
+    if env.get("EDITION") == "previous":
+        lines.append("This run requested a rollback. Check the saved pause setting before resuming updates.")
+    else:
+        data = {}
+        try:
+            data = json.loads(path.read_bytes())
+            _, counts, issues = analyse(data)
+            lines.extend(["Source checks for this run", *counts, ""])
+            if issues:
+                lines.extend(issues)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            lines.append("No complete source report was available. Check the build log for the first error.")
+            files = data.get("files") if isinstance(data, dict) else None
+            if isinstance(files, dict):
+                bad = sorted(k for k, v in files.items() if isinstance(v, dict) and v.get("status") == "failed")
+                if bad:
+                    lines.append("Failed downloads in the partial log include " + short_list(bad) + ".")
+    lines.extend(["", "Open this GitHub run", link])
+    if states["LIVE"] == "success" and env.get("EDITION") != "previous":
+        lines.extend(["", "Published source register", REGISTER])
+    return status, "\n".join(lines) + "\n"
+
+
+def email_report(env, status, body):
+    config = [env.get(key, "") for key in SMTP]
+    if not any(config):
+        return False
+    if not all(config):
+        raise ValueError("Incomplete mail configuration")
+    host, user, password, to = config
+    sender = env.get("PULSE_ALERT_FROM") or user
+    if not re.fullmatch(r"[A-Za-z0-9.-]+", host) or not all(
+            re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-zA-Z]{2,}", s) for s in (sender, to)):
+        raise ValueError("Invalid mail settings")
+    msg = EmailMessage()
+    msg["Subject"] = "HLF Pulse needs attention | " + status
+    msg["From"], msg["To"] = sender, to
+    msg.set_content(body)
+    with smtplib.SMTP(host, 587, timeout=25) as client:
+        client.starttls(context=ssl.create_default_context())
+        client.login(user, password)
+        client.send_message(msg)
+    return True
+
+
+def report(env, path):
+    result = compose(env, path)
+    if result is None:
+        return
+    status, body = result
+    Path("Pulse-failure-report.txt").write_text(body, encoding="utf8")
+    with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as summary:
+        print("## Pulse failure report", file=summary)
+        print("\n" + body.replace("\n", "  \n"), file=summary)
+        try:
+            sent = email_report(env, status, body)
+        except Exception:
+            print("The mail server did not confirm delivery. Check the optional SMTP secrets and server permissions.", file=summary)
+            raise SystemExit("Optional mail delivery failed. The report remains in the run summary.") from None
+        print("The mail server accepted the report." if sent else
+              "The report is available here. GitHub handles account notifications separately.", file=summary)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["inspect"]:
+        inspect(Path("source-review.json"))
+    elif sys.argv[1:] == ["report"]:
+        report(os.environ, Path("review/source-review.json"))
+    else:
+        raise SystemExit("Use inspect or report")

@@ -135,9 +135,12 @@ def validate(original, rid):
           len(read("mortgage-rate-history/bank-records/data.json")["rows"])>=111, "Rates feed")
     check(len(read("nz-bank-mortgages-quarterly/quarters.json")["rows"])>=35, "Bank history")
     check("Allow: /" in (OUT / "robots.txt").read_text(), "Search access")
+    health=read('source-status/data.json')
+    check(health['release_id']==rid and set(health['metrics'])==set(status['verified']+status['retained']),"Source health mismatch")
+    check((OUT/'article-references/index.html').is_file() and health['article_pages']>0,'No static references')
     for sitemap in ("sitemap.xml", "sitemap-pages.xml"):
         locs = [x.text for x in ElementTree.parse(OUT / sitemap).iterfind(".//{*}loc")]
-        check(len(locs)>=(1 if sitemap=="sitemap.xml" else 217), "Sitemap coverage")
+        check(len(locs)>=(1 if sitemap=="sitemap.xml" else 218), "Sitemap coverage")
         for url in locs:
             check(url.startswith(BASE), "Wrong canonical host")
             target = OUT / safe(url[len(BASE):] + ("index.html" if url.endswith("/") else ""))
@@ -172,6 +175,8 @@ def main(edition,source=None):
             try:
                 import run82
                 rid=run82.run(OUT,original,HERE/'state',ROOT/'source-review.json',source)
+                from display83 import decorate
+                decorate(OUT,BASE)
                 validate(original,rid)
             finally:os.chdir(initial)
     total=0
@@ -184,11 +189,29 @@ def main(edition,source=None):
     if total>740_000_000:print("::warning::Review Pages capacity. Delivery bytes:",total)
     probes=["nz-mortgage-pulse.json","pulse.json"]
     if edition=="current":
-        probes+=["release-status.json","live/index.json","nz-bank-mortgages-quarterly/quarters.json",
+        probes+=["source-status/data.json","release-status.json","live/index.json","nz-bank-mortgages-quarterly/quarters.json",
                  "mortgage-rate-history/data.json","mortgage-rate-history/bank-records/data.json"]
         probes+=["live/"+k+".json" for k in ("fhb-low-deposit","councils","first-home-snapshot") if
                  (OUT/"live"/(k+".json")).is_file()]
         qa=read("release-status.json")
+        report=json.loads((ROOT/'source-review.json').read_bytes())
+        checks=report['health']
+        for note in checks['warnings']+checks['critical']:
+            print('::warning::'+str(note).replace('%','%25').replace(chr(10),'%0A').replace(chr(13),'%0D')[:240])
+        if os.getenv('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+                reserve=report.get('reserve',{})
+                routes=reserve.get('routes',{})
+                open_workbooks=sum(report['files'][k]['status']=='candidate' for k in routes)
+                print('## Source health',file=f)
+                print(f"Reserve Bank workbooks downloaded and opened **{open_workbooks} of {len(routes)}**. See the series checks below for statistical acceptance.",file=f)
+                print("Critical alerts",len(checks['critical']),file=f)
+                for w in checks['warnings']+checks['critical']:print('- '+w,file=f)
+                print("\n|Series|Outcome|Observation|Review|Article cut-off|\n|---|---|---|---|---|",file=f)
+                for k,q in checks['metrics'].items():
+                    if q['due_soon'] or q['overdue'] or q['status']=='retained':
+                        print('|'+ '|'.join((k,q['reason'] or q['status'],q['observation'],q['review'],q['expires']))+'|',file=f)
+                print('\nThe source-review download includes the public status register, request results and article links.',file=f)
         print("Last source check",qa['started_utc'],len(qa['verified']),"series checked,",len(qa['retained']),"retained.")
         if os.getenv("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:

@@ -9,15 +9,17 @@ on:
   workflow_dispatch:
     inputs:
       edition:
-        description: 'Refresh and publish, or restore the old site and pause updates'
+        description: 'Choose current to refresh and publish, audit to check only, or previous to restore and pause'
         type: choice
         required: true
         default: current
         options:
+          - audit
           - current
           - previous
   schedule:
-    - cron: '17 18 * * *'
+    # 4.37 pm NZST / 5.37 pm NZDT. Allow time after afternoon releases.
+    - cron: '37 4 * * *'
 
 permissions:
   contents: read
@@ -30,11 +32,15 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 42
+    timeout-minutes: 55
     permissions:
       contents: read
       pages: read
     outputs:
+      publish: ${{ steps.mode.outputs.publish }}
+      alert: ${{ steps.inspect.outputs.alert }}
+      brief: ${{ steps.inspect.outputs.brief }}
+      review_attempt: ${{ steps.mode.outputs.attempt }}
       probes: ${{ steps.assemble.outputs.probes }}
       active: ${{ steps.mode.outputs.active }}
     steps:
@@ -47,6 +53,13 @@ jobs:
           EDITION: ${{ inputs.edition || 'current' }}
           EVENT: ${{ github.event_name }}
         run: |
+          echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          if [[ "$EDITION" == audit ]]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Test only. No publication or journal changes." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
           if [[ -e pulse-delivery/state/PAUSED && "$EVENT" != workflow_dispatch ]]; then
             echo "Updates paused after rollback. Use Run workflow and choose current to resume." >> "$GITHUB_STEP_SUMMARY"
             echo "active=false" >> "$GITHUB_OUTPUT"
@@ -60,10 +73,18 @@ jobs:
       - name: Install the statistical readers
         if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
         run: |
+          if ! command -v pdftotext >/dev/null; then
+            sudo apt-get update && sudo apt-get install -y poppler-utils || echo "::warning::PDF reader not available"
+          fi
           python -m pip install numpy==2.3.5 pandas==2.2.3 openpyxl==3.1.5
           if ! (python -m pip install playwright==1.56.0 && python -m playwright install chromium); then
             echo "::warning::Browser fallback unavailable. Direct official downloads remain enabled."
           fi
+      - name: Check acquisition and publication rules
+        if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
+        run: |
+          python3 -B pulse-delivery/check84.py
+          python3 -B pulse-delivery/check85.py
       - name: Collect, calculate and validate a complete site
         id: assemble
         if: steps.mode.outputs.active == 'true'
@@ -71,21 +92,33 @@ jobs:
           EDITION: ${{ inputs.edition || 'current' }}
           PYTHONUTF8: '1'
         run: |
-          python3 -u pulse-delivery/prepare.py "$EDITION"
+          if [[ "$EDITION" == audit ]]; then
+            EDITION=current
+          fi
+          python3 -Bu pulse-delivery/prepare.py "$EDITION"
           if [[ "$EDITION" == previous ]]; then
             echo 'Previous edition restored' > pulse-delivery/state/PAUSED
           else
             rm -f pulse-delivery/state/PAUSED
           fi
+      - name: Check for missing sources and incomplete series
+        id: inspect
+        if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
+        run: python3 -IB pulse-delivery/report85.py inspect
       - uses: actions/upload-artifact@v4
         if: always() && steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
         with:
           name: source-review-${{ github.run_id }}-${{ github.run_attempt }}
-          path: source-review.json
+          path: |
+            source-review.json
+            _site/source-status/
+            _site/article-references/index.html
+            webflow-references.csv
+            article-links.json
           if-no-files-found: warn
           retention-days: 14
       - name: Package verified journal
-        if: steps.mode.outputs.active == 'true'
+        if: steps.mode.outputs.active == 'true' && steps.mode.outputs.publish == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: verified-state-${{ github.run_id }}
@@ -94,15 +127,32 @@ jobs:
           if-no-files-found: error
           overwrite: true
       - uses: actions/configure-pages@v5
-        if: steps.mode.outputs.active == 'true'
+        if: steps.mode.outputs.active == 'true' && steps.mode.outputs.publish == 'true'
       - uses: actions/upload-pages-artifact@v4
-        if: steps.mode.outputs.active == 'true'
+        if: steps.mode.outputs.active == 'true' && steps.mode.outputs.publish == 'true'
         with:
           path: _site
 
+  source-health:
+    name: "Source checks | ${{ needs.build.outputs.brief }}"
+    needs: build
+    if: needs.build.outputs.active == 'true' && inputs.edition != 'previous'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Report source problems independently of Pages delivery
+        env:
+          ALERT: ${{ needs.build.outputs.alert }}
+        run: |
+          if [[ "$ALERT" != no ]]; then
+            echo "::error::See the Pulse failure report in the run summary. Publication is checked separately."
+            exit 1
+          fi
+          echo 'Source checks passed.'
+
   persist:
     needs: build
-    if: needs.build.outputs.active == 'true'
+    if: needs.build.outputs.active == 'true' && needs.build.outputs.publish == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -124,7 +174,7 @@ jobs:
               if not (src/f.name).is_file() or (src/f.name).read_bytes()!=f.read_bytes():
                   raise ValueError('Immutable journal changed')
           for f in src.iterdir():
-              if f.is_symlink() or not f.is_file() or not re.fullmatch(r'(?:[0-9]{6}-[a-f0-9]{64}\.zip|last-success\.json|PAUSED)',f.name):
+              if f.is_symlink() or not f.is_file() or not re.fullmatch(r'(?:[0-9]{6}-[a-f0-9]{64}\.zip|last-success\.json|monitor\.json|PAUSED)',f.name):
                   raise ValueError('Unexpected journal file')
               shutil.copyfile(f,dst/f.name)
           if not (src/'PAUSED').exists(): (dst/'PAUSED').unlink(missing_ok=True)
@@ -141,6 +191,7 @@ jobs:
 
   deploy:
     needs: [build, persist]
+    if: needs.build.outputs.publish == 'true' && github.ref == 'refs/heads/main' && needs.persist.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -192,3 +243,52 @@ jobs:
                       raise SystemExit("Pages deployed but public verification failed. Hold Webflow. Check " + ", ".join(pending))
                   time.sleep(30)
           print("Public JSON matches this edition. Webflow access verified.")
+
+  failure-report:
+    name: Pulse failure report
+    needs: [build, source-health, persist, deploy, verify-live]
+    if: >-
+      always() && !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.build.result == 'failure' || needs.source-health.result == 'failure' ||
+       needs.persist.result == 'failure' || needs.deploy.result == 'failure' ||
+       needs.verify-live.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            pulse-delivery/report85.py
+          sparse-checkout-cone-mode: false
+      - name: Read the source review from the matching build if available
+        uses: actions/download-artifact@v5
+        if: inputs.edition != 'previous'
+        continue-on-error: true
+        with:
+          name: source-review-${{ github.run_id }}-${{ needs.build.outputs.review_attempt || github.run_attempt }}
+          path: review
+      - name: Explain what failed and whether the site was published
+        env:
+          BUILD_RESULT: ${{ needs.build.result }}
+          SOURCE_RESULT: ${{ needs.source-health.result }}
+          SAVE_RESULT: ${{ needs.persist.result }}
+          DEPLOY_RESULT: ${{ needs.deploy.result }}
+          LIVE_RESULT: ${{ needs.verify-live.result }}
+          EDITION: ${{ inputs.edition || 'current' }}
+          PULSE_SMTP_HOST: ${{ secrets.PULSE_SMTP_HOST }}
+          PULSE_SMTP_USER: ${{ secrets.PULSE_SMTP_USER }}
+          PULSE_SMTP_PASSWORD: ${{ secrets.PULSE_SMTP_PASSWORD }}
+          PULSE_ALERT_TO: ${{ secrets.PULSE_ALERT_TO }}
+          PULSE_ALERT_FROM: ${{ secrets.PULSE_ALERT_FROM }}
+        run: python3 -IB pulse-delivery/report85.py report
+      - name: Keep a downloadable copy
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pulse-failure-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: Pulse-failure-report.txt
+          if-no-files-found: warn
+          retention-days: 14
