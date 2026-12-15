@@ -21,6 +21,8 @@ SMTP = ("PULSE_SMTP_HOST", "PULSE_SMTP_USER", "PULSE_SMTP_PASSWORD", "PULSE_ALER
 REGISTER = "https://pulse-data.homeloanfactory.co.nz/source-status/"
 NAMES = {
     "Bank-Financial-Strength-Dashboard-Data.xlsx": "RBNZ bank dashboard",
+    "kainga-reports.json": "Kāinga Ora loan approvals and settlements",
+    "ko-owner.json": "Kāinga Ora previous owner withdrawals",
     "tenancy/region.csv": "MBIE rental bonds by region",
     "tenancy/tla.csv": "MBIE rental bonds by council",
 }
@@ -34,6 +36,32 @@ def clean(s):
 def short_list(words, limit=12):
     return ", ".join(clean(s) for s in words[:limit]) + (
         f" and {len(words)-limit} more" if len(words) > limit else "")
+
+
+def failure_detail(record):
+    err = str(record.get("error", ""))
+    evidence = re.search(r"\bHTTP(?: Error)?[ :]+([45]\d\d)\b", err, re.I)
+    if evidence:
+        return "HTTP " + evidence[1]
+    for pattern, label in (
+        ("web page instead", "website returned HTML instead of a file"),
+        ("Unexpected HTML", "website returned HTML instead of a file"),
+        ("publisher refused", "access refused"),
+        ("denial", "publisher access suspended"),
+        ("Ambiguous", "duplicate or conflicting links"),
+        ("Incomplete latest", "monthly pair incomplete"),
+        ("no longer current", "the last pair belongs to an earlier release"),
+        ("browser", "could not confirm the published links or files"),
+        ("PDF unavailable", "PDF unavailable"),
+        ("pdftotext", "PDF conversion failed"),
+        ("Timeout", "download timed out"),
+        ("mismatch", "figures did not reconcile"),
+        ("reconciliation", "figures did not reconcile"),
+        ("Unexpected Tenancy", "CSV format changed"),
+    ):
+        if pattern.lower() in err.lower():
+            return label
+    return "check the source review"
 
 
 def analyse(data):
@@ -60,13 +88,30 @@ def analyse(data):
         opened = sum(files.get(k, {}).get("status") == "candidate" for k in routes)
         counts.append(f"{opened} of {len(routes)} RBNZ workbooks opened.")
     if bad:
-        issues.append("Failed downloads")
+        issues.append("Unavailable inputs")
+        grouped = {}
         for key in bad:
-            status = re.search(r"\bHTTP(?: Error)?[ :]+([45]\d\d)\b", str(files[key].get("error", "")), re.I)
-            label = ("RBNZ " if key in routes else "") + clean(key)
-            issues.append("  " + NAMES.get(key, label) + (" (HTTP " + status[1] + ")" if status else ""))
+            category = "Kāinga Ora quarterly report" if key in ("ko-owner.json", "kainga-reports.json") else (
+                "MBIE rental bond files" if key in ("tenancy/region.csv", "tenancy/tla.csv") else
+                NAMES.get(key, ("RBNZ " if key in routes else "") + clean(key)))
+            grouped.setdefault(category, set()).add(failure_detail(files[key]))
+        for label, reasons in grouped.items():
+            issues.append("  " + label + " (" + ", ".join(sorted(reasons)) + ")")
+        if "RBNZ bank dashboard" in grouped:
+            issues.append("  The bank dashboard is a separate publication from the regular RBNZ workbooks.")
+        if "Kāinga Ora quarterly report" in grouped:
+            issues.append("  One quarterly PDF supplies both Kāinga Ora extracts.")
+        if "MBIE rental bond files" in grouped:
+            issues.append("  The region and council tables have to pass together.")
     if retained:
-        issues.append("Kept previous figures for " + short_list(retained, 25) + ". Article expiry rules still apply.")
+        issues.append("Previous figures retained. Article expiry rules still apply.")
+        for key in retained[:25]:
+            last = metrics[key].get("observation")
+            reason = metrics[key].get("reason")
+            issues.append("  " + clean(key) + (" • " + clean(last) if last else "") +
+                          (" • " + clean(reason) if reason else ""))
+        if len(retained) > 25:
+            issues.append(f"  See the source review for {len(retained)-25} more.")
     for field, title in (("validation_errors", "Rejected series"), ("adapter_failures", "Source reader errors")):
         if data.get(field):
             issues.append(title + " include " + short_list(sorted(data[field])) + ".")
@@ -80,20 +125,27 @@ def analyse(data):
     missing = sorted(k for k, info in calendar.items() if not info.get("next"))
     if not calendar or missing:
         issues.append("RBNZ release dates could not be confirmed" + (" for " + short_list(missing) if missing else "") + ".")
+    refresh_errors = [k for k, info in calendar.items() if info.get("next") and info.get("error")]
+    if refresh_errors:
+        issues.append("Previously verified future dates retained after a failed calendar check for " + short_list(sorted(refresh_errors)) + ".")
+    if calendar:
+        distinct = {c.get("url", k) for k, c in calendar.items() if c.get("next")}
+        live = {c.get("url", k) for k, c in calendar.items() if c.get("method") == "retrieved"}
+        counts.insert(2, f"RBNZ release schedules available {len(distinct)}. Refreshed this run {len(live)}.")
     if "discovery" not in data:
         issues.append("The release discovery log is missing.")
     for msg in data.get("discovery", {}).get("warnings", []):
         issues.append(clean(msg))
     # Routine advance notices (e.g. expiry in 30 days) stay in the register only.
     if health["critical"]:
-        extra = [clean(x) for x in health["critical"] if clean(x) not in issues]
+        extra = [clean(x) for x in health["critical"] if clean(x) not in issues and not str(x).startswith("Retained on consecutive checks")]
         if extra:
             issues.append("Other alerts from the data checks")
             issues.extend("  " + x for x in extra[:8])
             if len(extra) > 8:
                 issues.append(f"  See the build summary for {len(extra)-8} more.")
     if bad:
-        label = "download" if len(bad) == 1 else "downloads"
+        label = "download" if len(bad) == 1 else "inputs"
         brief = f"{len(bad)} failed {label}, {len(retained)} series retained"
     elif retained:
         brief = f"{len(retained)} series retained"

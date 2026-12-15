@@ -117,4 +117,123 @@ class Time(unittest.TestCase):
             self.assertTrue(rpt['health']['critical'])
             self.assertIn('403',rpt['health']['metrics'][k]['reason'])
             self.assertEqual(rpt['health']['metrics'][k]['checked'],'2026-12-12')
+import agency86 as agency
+from datetime import timedelta
+import market46
+from contextlib import contextmanager
+from unittest.mock import Mock
+class Recovery86(unittest.TestCase):
+    def setUp(self):
+        self.keys={k:v for k,v in dl.selection().items() if 'rbnz.govt.nz' in v[0]}
+        self.monthly=json.loads((Path(tmp.name)/'bond-links86.json').read_bytes())
+        self.pdf=here.parent/'Home-Ownership-Products-as-at-31-June-2026.pdf'
+
+    def markup(self,urls):
+        return ''.join('<a href="'+u+'">data</a>' for u in urls)
+
+    def test_newest_pair_and_no_mixing(self):
+        old=[u.replace('december','november') for u in self.monthly.values()]
+        self.assertEqual(dl.bonds.links(self.markup(old+list(self.monthly.values()))),self.monthly)
+        with self.assertRaisesRegex(ValueError,'Incomplete'):
+            dl.bonds.links(self.markup(old+[self.monthly['region']]))
+        with self.assertRaisesRegex(ValueError,'Ambiguous'):
+            dl.bonds.links(self.markup(list(self.monthly.values())+[self.monthly['region']+'&other=1']))
+
+    def test_refusal_terminal(self):
+        for code in [401,403,429]:
+            getter=Mock(side_effect=HTTPError(dl.bonds.INDEX,code,'Publisher refused',{},None))
+            with patch.object(agency,'rents_browser') as alternate:
+                with self.assertRaises(HTTPError):agency.rents(getter,True,self.monthly)
+                alternate.assert_not_called()
+            self.assertEqual(getter.call_count,1)
+
+    def test_rent_session(self):
+        with patch.object(agency,'rents_browser',return_value=[(u,b'csv') for u in self.monthly.values()]),patch.object(dl.tenancy45,'validate_pair',return_value=({},{})) as verify:
+            files,method=agency.rents(lambda _:b'<html>no files</html>',True)
+            self.assertEqual(method,'publication browser')
+            verify.assert_called_once_with(b'csv',b'csv')
+
+    def test_current_only(self):
+        get=lambda u: b'<html>no links</html>' if u==dl.bonds.INDEX else b'csv'
+        with patch.object(dl.tenancy45,'validate_pair',return_value=({},{})):
+            with patch('hlf_rate_history.nzdate',return_value=date(2026,12,15)):
+                self.assertEqual(agency.rents(get,False,self.monthly)[1],'previously published links')
+            with patch('hlf_rate_history.nzdate',return_value=date(2027,1,1)):
+                with self.assertRaisesRegex(ValueError,'no longer current'):agency.rents(get,False,self.monthly)
+
+    def test_bad_statistics_never_trigger_an_alternate(self):
+        get=lambda u: self.markup(self.monthly.values()).encode() if u==dl.bonds.INDEX else b'broken,csv'
+        with patch.object(agency,'rents_browser') as alt:
+            with self.assertRaisesRegex(ValueError,'header'):agency.rents(get,True,self.monthly)
+            alt.assert_not_called()
+
+    def test_missing_file_suspends_pair(self):
+        for kind in ('CSV','PDF'):
+            with self.assertRaisesRegex(ValueError,'web page'):agency.file_body(b'<HTML></HTML>',kind)
+        with self.assertRaises(ValueError):agency.check('https://www.tenancy.govt.nz.example.org/data.csv',agency.MB)
+        with self.assertRaises(ValueError):agency.check('https://www.kaingaora.govt.nz@other.example.org/',agency.KO)
+
+    def test_known_pdf_requires_real_bytes(self):
+        b=self.pdf.read_bytes()
+        get=lambda url: b'' if url==home84.PAGE else b
+        pair,proof,note=home84.update(get)
+        self.assertEqual(pair,[(home84.HISTORY/k).read_bytes() for k in home84.NAMES])
+        self.assertIn('byte for byte',proof['2026-06']['method'])
+        self.assertTrue(note)
+        with patch.object(home84,'parse',side_effect=ValueError('changed')) as parse:
+            with self.assertRaisesRegex(ValueError,'changed'):
+                home84.update(lambda url:b'' if url==home84.PAGE else b+b'changed')
+            parse.assert_called_once()
+
+    def test_ko_reuses_browser_for_pdf(self):
+        u=json.loads((home84.HISTORY/home84.NAMES[0]).read_bytes())['reports'][0]['url']
+        ctx=Mock()
+        reply=ctx.request.get.return_value
+        reply.url=u;reply.status=200;reply.headers={};reply.body.return_value=self.pdf.read_bytes()
+        @contextmanager
+        def session():yield ctx,self.markup([u])
+        pair,proof,note=home84.update(lambda url:b'<html>no links</html>',managed=session)
+        self.assertIsNone(note)
+        self.assertIn('2026-06',proof)
+        self.assertEqual(ctx.request.get.call_args.args[0],u)
+        self.assertEqual(ctx.request.get.call_args.kwargs['max_redirects'],0)
+        reply.dispose.assert_called_once()
+
+    def test_dashboard_index(self):
+        i=rb.Index()
+        origin='https://www.rbnz.govt.nz/-/media/project/sites/rbnz/files/statistics/new/'
+        i.feed(self.markup([origin+market46.F,'https://example.org/'+market46.F]))
+        self.assertEqual(rb.select(self.keys[market46.F],i.files),(origin+market46.F,'index'))
+
+    def test_calendar_rollover(self):
+        today=date(2026,12,15)
+        stored={p:dict(checked='2026-12-14',published='2026-11-26',next='2026-12-23') for p in set(rb.pages(self.keys).values())}
+        c=Mock(calls=21)
+        cal=rb.calendar_pages(c,self.keys,initial=stored,day=today)
+        self.assertEqual(len(cal),20)
+        self.assertEqual(cal[market46.F]['method'],'saved')
+        c.get.assert_not_called()
+        next_day=date(2026,12,23)
+        c.get.side_effect=TimeoutError()
+        expired=rb.calendar_pages(c,self.keys,initial=stored,day=next_day)
+        self.assertEqual(c.get.call_count,4)
+        self.assertFalse(any(q.get('next') for q in expired.values()))
+
+    def test_calendar_warning_keeps_original_check_date(self):
+        key=market46.F
+        c=Mock(calls=21)
+        c.get.side_effect=TimeoutError()
+        v={rb.BANK_PAGE:dict(checked='2026-12-11',published='2026-11-26',next='2027-03-03')}
+        x=rb.calendar_pages(c,[key],day=date(2026,12,15),initial=v)[key]
+        self.assertEqual((x['checked'],x['error']),('2026-12-11','TimeoutError'))
+
+    def test_403_is_not_a_statistical_rejection(self):
+        k=market46.BANK
+        f=market46.F
+        m=dict(period='2026-09',sources=[dict(file=f,url=rb.BANK_PAGE)],source_file=f)
+        rpt=dict(verified=[],updated=[],files={f:dict(status='failed',error='HTTP Error 403')},last_success={k:'2026-12-12'})
+        with tempfile.TemporaryDirectory() as state:
+            qa.assess({'metrics':{k:m}},{'datasets':{}},rpt,Path(state),'2026-12-15')
+            self.assertIn('Bank Financial Strength Dashboard workbook unavailable',rpt['health']['critical'])
+            self.assertFalse(any('failed validation' in msg for msg in rpt['health']['critical']))
 if __name__=='__main__':unittest.main(verbosity=2)
