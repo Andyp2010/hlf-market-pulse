@@ -1,129 +1,194 @@
-name: Update HLF Pulse Data & Deploy Pages
-
+name: HLF Pulse automatic publishing
 on:
-  schedule:
-    - cron: "17 18 * * *" # Runs daily at 18:17 UTC (07:17 NZDT / 06:17 NZST)
-  workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
-      - "update_pulse.py"
-      - ".github/workflows/**"
+      - '.github/workflows/update-pulse.yml'
+      - 'pulse-delivery/**'
+      - '!pulse-delivery/state/**'
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: 'Refresh and publish, or restore the old site and pause updates'
+        type: choice
+        required: true
+        default: current
+        options:
+          - current
+          - previous
+  schedule:
+    - cron: '17 18 * * *'
 
 permissions:
-  contents: write
-  pages: write
-  id-token: write
+  contents: read
 
 concurrency:
-  group: "hlf-pulse-build-and-deploy"
-  cancel-in-progress: true
+  group: hlf-pulse-build-and-deploy
+  cancel-in-progress: false
 
 jobs:
-  update-data:
+  build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 42
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      probes: ${{ steps.assemble.outputs.probes }}
+      active: ${{ steps.mode.outputs.active }}
     steps:
-      - name: Checkout repository (with Git history for baseline recovery)
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
-          fetch-depth: 25
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Cache Camoufox browser binary
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/camoufox
-          key: ${{ runner.os }}-camoufox-v1
-
-      - name: Install Python dependencies, Playwright & Camoufox (with GITHUB_TOKEN auth)
+          persist-credentials: false
+      - name: Respect a previous-site rollback
+        id: mode
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EDITION: ${{ inputs.edition || 'current' }}
+          EVENT: ${{ github.event_name }}
         run: |
-          python -m pip install --upgrade pip
-          pip install requests curl_cffi beautifulsoup4 lxml openpyxl pandas pypdf "camoufox[geoip]" playwright
-          playwright install chromium
-          python -c "
-          import os, requests, sys, runpy
-          tok = os.environ.get('GITHUB_TOKEN')
-          if tok:
-              _orig_req = requests.Session.request
-              def _auth_req(self, method, url, *a, **kw):
-                  if 'api.github.com' in str(url):
-                      h = dict(kw.get('headers') or {})
-                      h.setdefault('Authorization', f'Bearer {tok}')
-                      kw['headers'] = h
-                  return _orig_req(self, method, url, *a, **kw)
-              requests.Session.request = _auth_req
-          sys.argv = ['camoufox', 'fetch']
-          try:
-              runpy.run_module('camoufox', run_name='__main__')
-          except SystemExit as e:
-              if e.code not in (0, None):
-                  print(f'Camoufox fetch note (exit {e.code}) — using cached binary or Playwright fallback.')
-          except Exception as e:
-              print(f'Camoufox fetch note ({e}) — using cached binary or Playwright fallback.')
-          "
+          if [[ -e pulse-delivery/state/PAUSED && "$EVENT" != workflow_dispatch ]]; then
+            echo "Updates paused after rollback. Use Run workflow and choose current to resume." >> "$GITHUB_STEP_SUMMARY"
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-python@v5
+        if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
+        with:
+          python-version: '3.12'
+      - name: Install the statistical readers
+        if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
+        run: |
+          python -m pip install numpy==2.3.5 pandas==2.2.3 openpyxl==3.1.5
+          if ! (python -m pip install playwright==1.56.0 && python -m playwright install chromium); then
+            echo "::warning::Browser fallback unavailable. Direct official downloads remain enabled."
+          fi
+      - name: Collect, calculate and validate a complete site
+        id: assemble
+        if: steps.mode.outputs.active == 'true'
+        env:
+          EDITION: ${{ inputs.edition || 'current' }}
+          PYTHONUTF8: '1'
+        run: |
+          python3 -u pulse-delivery/prepare.py "$EDITION"
+          if [[ "$EDITION" == previous ]]; then
+            echo 'Previous edition restored' > pulse-delivery/state/PAUSED
+          else
+            rm -f pulse-delivery/state/PAUSED
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
+        with:
+          name: source-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: source-review.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Package verified journal
+        if: steps.mode.outputs.active == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-state-${{ github.run_id }}
+          path: pulse-delivery/state/
+          retention-days: 2
+          if-no-files-found: error
+          overwrite: true
+      - uses: actions/configure-pages@v5
+        if: steps.mode.outputs.active == 'true'
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.mode.outputs.active == 'true'
+        with:
+          path: _site
 
-      - name: Sanitize non-breaking spaces & run HLF Pulse live data builder
+  persist:
+    needs: build
+    if: needs.build.outputs.active == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v5
+        with:
+          name: verified-state-${{ github.run_id }}
+          path: incoming
+      - name: Save the validated journal without overwriting newer commits
         run: |
-          python -c "import pathlib; p=pathlib.Path('update_pulse.py'); p.write_text(p.read_text('utf-8').replace('\u00a0', ' '), 'utf-8')"
-          python update_pulse.py
-
-      - name: Commit and push updated data
-        run: |
+          python3 - <<'PYTHON'
+          import pathlib, shutil, re
+          src=pathlib.Path('incoming')
+          dst=pathlib.Path('pulse-delivery/state')
+          if not (src/'last-success.json').is_file(): raise ValueError('Missing journal')
+          for f in dst.glob('*.zip'):
+              if not (src/f.name).is_file() or (src/f.name).read_bytes()!=f.read_bytes():
+                  raise ValueError('Immutable journal changed')
+          for f in src.iterdir():
+              if f.is_symlink() or not f.is_file() or not re.fullmatch(r'(?:[0-9]{6}-[a-f0-9]{64}\.zip|last-success\.json|PAUSED)',f.name):
+                  raise ValueError('Unexpected journal file')
+              shutil.copyfile(f,dst/f.name)
+          if not (src/'PAUSED').exists(): (dst/'PAUSED').unlink(missing_ok=True)
+          PYTHON
+          git fetch --no-tags origin main
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          if ! git diff --staged --quiet; then
-            COMMIT_MSG="Auto-update HLF Pulse dataset & canonical pages ($(date -u +'%Y-%m-%d %H:%M UTC'))"
-            git commit -m "$COMMIT_MSG"
-            if ! git pull --rebase -X theirs origin main; then
-              git rebase --abort || true
-              git fetch origin main
-              git reset --soft origin/main
-              git add -A
-              git commit -m "$COMMIT_MSG"
-            fi
+          git add -A -- pulse-delivery/state/
+          if ! git diff --cached --quiet; then
+            git commit -m "Pulse source checks and accepted revisions"
             git push origin HEAD:main
-          else
-            echo "No data changes to commit."
           fi
 
-      - name: Prepare clean Pages directory
-        run: |
-          mkdir -p _site
-          rsync -a \
-            --exclude='_site' \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='__pycache__' \
-            --exclude='*.pyc' \
-            --exclude='*.py' \
-            --exclude='*.xlsx' \
-            --exclude='*.pdf' \
-            --exclude='tmp_*' \
-            ./ _site/
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: "_site"
-
-  deploy-pages:
-    needs: update-data
+  deploy:
+    needs: [build, persist]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
+      - name: Publish verified site
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 15
+    steps:
+      - name: Check public feeds and Webflow access after the Pages cache refreshes
+        env:
+          EXPECTED: ${{ needs.build.outputs.probes }}
+        shell: python
+        run: |
+          import hashlib, json, os, time, urllib.request
+          base = "https://pulse-data.homeloanfactory.co.nz/"
+          origin = "https://www.homeloanfactory.co.nz"
+          pending = json.loads(os.environ["EXPECTED"])
+          if not pending:
+              raise SystemExit("Missing public checks")
+          deadline = time.monotonic() + 690
+          while pending:
+              for name in list(pending):
+                  try:
+                      request = urllib.request.Request(base + name, headers={"Origin": origin})
+                      with urllib.request.urlopen(request, timeout=12) as r:
+                          if r.headers.get("Access-Control-Allow-Origin") not in ("*", origin):
+                              raise ValueError("Webflow cross-origin header missing")
+                          raw = r.read(25_000_000)
+                          if hashlib.sha256(raw).hexdigest() != pending[name]:
+                              raise ValueError("different version served")
+                          json.loads(raw)
+                      print("Verified", name, flush=True)
+                      del pending[name]
+                  except Exception as exc:
+                      print("Waiting on", name, str(exc)[:150], flush=True)
+              if pending:
+                  if time.monotonic() >= deadline:
+                      raise SystemExit("Pages deployed but public verification failed. Hold Webflow. Check " + ", ".join(pending))
+                  time.sleep(30)
+          print("Public JSON matches this edition. Webflow access verified.")

@@ -1,0 +1,4 @@
+site.tar.gz.* binary
+*.zip binary
+*.py text eol=lf
+*.json text eol=lf
