@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/update-pulse.yml'
+      - 'Bank-Financial-Strength-Dashboard-Data.xlsx'
       - 'pulse-delivery/**'
       - '!pulse-delivery/state/**'
   workflow_dispatch:
@@ -78,75 +79,26 @@ jobs:
             sudo apt-get update && sudo apt-get install -y poppler-utils || echo "::warning::PDF reader not available"
           fi
           python -m pip install numpy==2.3.5 pandas==2.2.3 openpyxl==3.1.5
-      - name: Prepare and test the dashboard browser
+      - name: Prepare optional browser for other agencies
         if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
         timeout-minutes: 8
         continue-on-error: true
         shell: bash
         run: |
-          if ! python -m pip install playwright==1.66.0; then
-            echo "::warning::Playwright install failed. The dashboard reader can only use a direct link."
-            echo "Dashboard browser unavailable. Playwright installation failed." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          if ! python -m pip install playwright==1.66.0 || ! python -m playwright install --with-deps --only-shell chromium; then
+            echo "::warning::Browser setup incomplete for other agencies. Direct downloads remain enabled."
+            if command -v google-chrome >/dev/null; then
+              echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+            fi
           fi
-          if ! python -m playwright install --with-deps --only-shell chromium; then
-            echo "::warning::Chromium setup incomplete. Testing the installed browsers."
-          fi
-          # Exercise the packaged launcher with a local page, without contacting RBNZ.
-          python3 -B - <<'PYTHON'
-          import os, sys, shutil
-          from pathlib import Path
-          sys.path.insert(0, str(Path('pulse-delivery/engine.zip').resolve()))
-          import dashboard88 as dashboard
-          from playwright.sync_api import sync_playwright
-
-          def check(driver):
-              browser = dashboard.launch(driver)
-              try:
-                  page = browser.new_page()
-                  page.set_content('<a data-cy="data-download-button-lg" onclick="this.textContent=1">Test</a>')
-                  button = page.locator(dashboard.BUTTON)
-                  button.click(timeout=5000)
-                  if button.text_content(timeout=2000) != '1':
-                      raise RuntimeError('Browser click test failed')
-                  return browser.version
-              finally:
-                  browser.close()
-
-          with sync_playwright() as driver:
-              paths = ['', *(shutil.which(n) for n in ('google-chrome', 'google-chrome-stable', 'chromium'))]
-              seen = set()
-              for path in paths:
-                  if path is None or (path and not Path(path).is_absolute()) or any(c in path for c in '\r\n'):
-                      continue
-                  key = str(Path(path).resolve()) if path else 'bundled'
-                  if key in seen:
-                      continue
-                  seen.add(key)
-                  os.environ['CHROMIUM_PATH'] = path
-                  try:
-                      version = check(driver)
-                  except Exception as exc:
-                      print('Browser test failed', path or 'Playwright Chromium', type(exc).__name__)
-                      continue
-                  if path:
-                      with open(os.environ['GITHUB_ENV'], 'a') as env:
-                          print('CHROMIUM_PATH=' + path, file=env)
-                  label = 'runner browser' if path else 'Playwright Chromium'
-                  message = f'Dashboard browser ready. {label} {version} passed the local click test.'
-                  break
-              else:
-                  message = 'No dashboard browser passed the local test. Direct workbook links remain enabled.'
-                  print('::warning::' + message)
-          print(message)
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-              print(message, file=summary)
-          PYTHON
       - name: Check acquisition and publication rules
         if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
         run: |
           python3 -B pulse-delivery/check84.py
           python3 -B pulse-delivery/check85.py
+          TEMP_ENGINE="$(mktemp -d)"
+          unzip -q pulse-delivery/engine.zip -d "$TEMP_ENGINE"
+          python3 -B "$TEMP_ENGINE/check90.py"
       - name: Collect, calculate and validate a complete site
         id: assemble
         if: steps.mode.outputs.active == 'true'

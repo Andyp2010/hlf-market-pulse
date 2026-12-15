@@ -109,6 +109,17 @@ def analyse(data):
         opened = sum(files.get(k, {}).get("status") == "candidate" for k in routes)
         counts.append(f"{opened} of {len(routes)} RBNZ workbooks opened.")
     route=routes.get(DASHBOARD,{})
+    manual=reserve.get("manual_dashboard")
+    if manual:
+        automatic={k for k in files if k!=DASHBOARD}
+        counts[1]=f"{len(automatic-set(bad))} of {len(automatic)} automatic downloads passed."
+        if manual.get("status")=="accepted":
+            state="unchanged" if manual.get("unchanged") else "accepted"
+            counts.append(f"One manual RBNZ workbook {state}. Published {manual['published']}. Quarter ended {manual['observation']}.")
+            counts.append("Next dashboard release " + (manual.get("next") or "awaiting confirmation") + ".")
+        else:
+            issues.append("Replace the quarterly RBNZ workbook in the repository root. "+clean(manual.get("reason","review file"))+".")
+            issues.append("Use the full history download at https://bankdashboard.rbnz.govt.nz/summary and keep the filename "+DASHBOARD+".")
     step=route.get("step")
     browser=route.get("browser")
     if browser=="unavailable" and step=="registered workbook":
@@ -122,6 +133,9 @@ def analyse(data):
         issues.append("Unavailable inputs")
         grouped = {}
         for key in bad:
+            if manual and key==DASHBOARD:
+                grouped.setdefault("Quarterly workbook",set()).add(clean(manual.get("reason","review file")))
+                continue
             category = "Kāinga Ora quarterly report" if key in ("ko-owner.json", "kainga-reports.json") else (
                 "MBIE rental bond files" if key in ("tenancy/region.csv", "tenancy/tla.csv") else
                 NAMES.get(key, ("RBNZ " if key in routes else "") + clean(key)))
@@ -192,6 +206,8 @@ def analyse(data):
             if len(extra) > 8:
                 issues.append(f"  See the build summary for {len(extra)-8} more.")
     if bad:
+        if manual and bad==[DASHBOARD]:
+            return f"Replace bank workbook, {len(retained)} series retained", counts, issues
         label = "download" if len(bad) == 1 else "inputs"
         brief = f"{len(bad)} failed {label}, {len(retained)} series retained"
     elif retained:
