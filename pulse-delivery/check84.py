@@ -332,6 +332,24 @@ class Dashboard88(unittest.TestCase):
             with self.assertRaises(HTTPError):d.obtain(client,d.PAGE,{},True)
         client.get.assert_not_called()
 
+    def test_dashboard_uses_tested_browser(self):
+        import dashboard88 as d
+        for path in ("", "/usr/bin/google-chrome"):
+            driver=Mock()
+            with patch.dict(os.environ, {"CHROMIUM_PATH":path}):
+                self.assertIs(d.launch(driver),driver.chromium.launch.return_value)
+            driver.chromium.launch.assert_called_once_with(headless=True,executable_path=path or None,timeout=20000)
+
+    def test_dashboard_launch_failure_distinct_from_page_refusal(self):
+        import dashboard88 as d
+        client=Mock(events=[],calls=0,blocked=set())
+        direct=dl.selection()[d.BOOK][0]
+        trace={}
+        with patch.dict(sys.modules,{'playwright.sync_api':Mock(sync_playwright=Mock(return_value=__import__('unittest').mock.MagicMock()))}),patch.object(d,'launch',side_effect=OSError('unavailable')):
+            d.obtain(client,direct,trace,True)
+        client.get.assert_called_once_with(direct)
+        self.assertEqual((trace['browser'],trace['step']),('unavailable','registered workbook'))
+
     def test_browser_unavailable_only_before_request(self):
         import dashboard88 as d
         client=Mock(events=[],calls=0,blocked=set())

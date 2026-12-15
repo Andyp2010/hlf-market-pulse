@@ -119,6 +119,20 @@ class Checks(unittest.TestCase):
             self.assertIn(term, str(issues))
         self.assertNotIn("/private/",str(issues))
 
+    def test_dashboard_browser_diagnostics(self):
+        for browser,step,expected in (("unavailable","registered workbook","without opening the dashboard"),
+                                     ("runner","open","Runner browser started"),
+                                     ("bundled","public button","Playwright Chromium started")):
+            d=hold()
+            d["files"][r.DASHBOARD]=dict(status="failed",error="HTTP Error 403: Forbidden")
+            d["reserve"]["routes"][r.DASHBOARD]=dict(step=step,browser=browser)
+            brief,counts,issues=r.analyse(d)
+            self.assertIn("1 failed download",brief)
+            self.assertIn("HTTP 403",str(issues))
+            self.assertIn(expected,str(counts))
+            self.assertIn(step,str(counts))
+            self.assertEqual("without opening" in str(counts),browser=="unavailable")
+
     def test_invalid_calendar_still_alerts(self):
         self.assertNotIn("release 2027", str(r.dashboard_details({r.DASHBOARD:{"next":"2027"}}, True)))
         self.assertNotIn("refused", str(r.dashboard_details({}, False)))

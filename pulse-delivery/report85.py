@@ -72,7 +72,7 @@ def dashboard_details(calendar, denied):
     # publication date cannot confirm the contents of a blocked workbook.
     lines = []
     if denied:
-        lines.append("  The publisher refused the file request. Pulse will retry on its next scheduled check.")
+        lines.append("  The publisher refused a dashboard request. Pulse will retry on its next scheduled check.")
     entry = calendar.get(DASHBOARD) or {}
     try:
         start, end = [datetime.strptime(entry[k], "%Y-%m-%d").date() for k in ("published", "next")]
@@ -108,7 +108,14 @@ def analyse(data):
     if routes:
         opened = sum(files.get(k, {}).get("status") == "candidate" for k in routes)
         counts.append(f"{opened} of {len(routes)} RBNZ workbooks opened.")
-    step=routes.get(DASHBOARD,{}).get("step")
+    route=routes.get(DASHBOARD,{})
+    step=route.get("step")
+    browser=route.get("browser")
+    if browser=="unavailable" and step=="registered workbook":
+        counts.append("Dashboard browser unavailable. Pulse tried the direct workbook link without opening the dashboard. Check the browser setup step.")
+    elif browser in ("runner","bundled"):
+        label="Runner browser" if browser=="runner" else "Playwright Chromium"
+        counts.append(label+" started for the bank dashboard.")
     if step in ("registered workbook","official index","open","control","public button","dashboard workbook response"):
         counts.append("Bank dashboard download step • " + step + ".")
     if bad:
