@@ -20,6 +20,9 @@ JOBS = {
 SMTP = ("PULSE_SMTP_HOST", "PULSE_SMTP_USER", "PULSE_SMTP_PASSWORD", "PULSE_ALERT_TO")
 REGISTER = "https://pulse-data.homeloanfactory.co.nz/source-status/"
 NAMES = {
+    "5e00b28beb784b1dd24a74e343a09ba0e190086da807988f4393b1841ed999d2.zip": "Stats NZ building consents",
+    "source-intake/evidence/590f91244e73c0cb/tax-debt-2026-d0cc6d1c03bb.xlsx": "Inland Revenue tax debt workbook",
+    "student-loan-statistics.xlsx": "Inland Revenue student loan workbook",
     "Bank-Financial-Strength-Dashboard-Data.xlsx": "RBNZ bank dashboard",
     "kainga-reports.json": "Kāinga Ora loan approvals and settlements",
     "ko-owner.json": "Kāinga Ora previous owner withdrawals",
@@ -44,6 +47,7 @@ def failure_detail(record):
     if evidence:
         return "HTTP " + evidence[1]
     for pattern, label in (
+        ("timed out", "download timed out"),
         ("web page instead", "website returned HTML instead of a file"),
         ("Unexpected HTML", "website returned HTML instead of a file"),
         ("publisher refused", "access refused"),
@@ -154,10 +158,20 @@ def analyse(data):
         if "MBIE rental bond files" in grouped:
             issues.append("  The region and council tables have to pass together.")
     if retained:
-        issues.append("Previous figures retained. Article expiry rules still apply.")
+        issues.append("Held safely. Previous figures retained. Article expiry rules still apply.")
+        if "student-loan-servicing" in retained and "student" in data.get("adapter_failures",{}):
+            issues.append("  The new Inland Revenue student loan balances could not be verified. Check the Median loan balance sheet and All borrowers column.")
+        detail=data.get('retention_details') or {}
+        shorter={k for k in retained if 'lost historical periods' in str(detail.get(k,''))}
+        dependants=sum('Required series retained' in str(metrics[k].get('reason','')) for k in retained)
+        if shorter:
+            topic=' (including Stats NZ inflation data)' if 'all-groups-cpi-inflation' in shorter else ''
+            issues.append(f"  The new source omitted previously published periods for {len(shorter)} series{topic}. Their histories were preserved.")
+        if dependants:
+            issues.append(f"  {dependants} linked series use an input that was held. Pulse kept their previous figures together.")
         for key in retained[:25]:
             last = metrics[key].get("observation")
-            reason = metrics[key].get("reason")
+            reason = "New source omitted historical periods" if key in shorter else metrics[key].get("reason")
             issues.append("  " + clean(key) + (" • " + clean(last) if last else "") +
                           (" • " + clean(reason) if reason else ""))
         if len(retained) > 25:
@@ -175,7 +189,10 @@ def analyse(data):
                     issues.append("The missing dashboard also prevented these checks from running. " + short_list(dependent) + ".")
                     names = [k for k in names if k not in dependent]
             if names:
-                issues.append(title + " include " + short_list(names) + ".")
+                if field=="adapter_failures":
+                    names=[n for n in names if failed[n]!="Upstream quarantine"] if isinstance(failed,dict) else names
+                    names=[{"student":"Inland Revenue student loan balances","construction":"Stats NZ construction","housing66.bonds":"rental bonds"}.get(n,n) for n in names]
+                if names:issues.append(title + " include " + short_list(names) + ".")
     for key, title in (("monthly_rates", "Settlement rate history"), ("banks", "HLF bank rate history")):
         if data.get(key, {}).get("status") != "validated":
             issues.append(title + " could not be confirmed.")
@@ -227,6 +244,8 @@ def analyse(data):
 def inspect(path):
     brief, counts, issues = analyse(json.loads(path.read_bytes()))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf8") as output:
+        if "series retained" in brief:
+            brief="Held safely | " + brief
         print("brief=" + brief, file=output)
         print("alert=" + ("yes" if issues else "no"), file=output)
     print(*counts, *issues, sep="\n")
@@ -237,21 +256,47 @@ def compose(env, path):
     failures = [label for key, label in JOBS.items() if states[key] == "failure"]
     if not failures:
         return None
+    # Absence of public verification alone never proves that the live site was untouched.
+    blocked = (env.get("EDITION", "current")=="current" and states["BUILD"]=="failure"
+               and states["SAVE"]==states["DEPLOY"]==states["LIVE"]=="skipped")
+    try:
+        evidence=json.loads(path.read_bytes())
+        if not isinstance(evidence,dict):evidence={}
+    except (OSError,ValueError):
+        evidence={}
     if states["DEPLOY"] == "success":
         if states["LIVE"] == "success":
             status = "Published and verified"
+            if states["SOURCE"]=="failure":
+                if evidence.get("retained"):
+                    status += " | Earlier figures kept safely"
+                else:
+                    status += " | Source review needed"
             action = ("Pulse published. The public files matched this build and allowed Webflow access. "
                       "Review the affected sources below. The next scheduled run will try again.")
         else:
             status = "Published, public checks incomplete"
             action = ("GitHub Pages accepted the release. Check the public files in the verify-live log. "
                       "The site may still be serving an earlier version.")
-    elif states["DEPLOY"] == "failure":
+    elif states["DEPLOY"] in ("failure","cancelled"):
         status = "Publication unconfirmed"
         action = "Check the Pages deployment log and live site before retrying."
     elif env.get("EDITION") == "audit":
         status = "Check only"
         action = "This was a check only. No site update was requested."
+    elif blocked:
+        status = "Stopped safely before publication | Previous site unchanged" if evidence else "Publication did not start"
+        action = ("Stopped safely before deployment. This run saved no data changes and sent no new site to GitHub Pages. "
+                  "The previous release stays in place. Article expiry rules still apply. "
+                  "Review the build error below. The next scheduled run will retry unless updates are paused.")
+        stop=evidence.get("build_stop")
+        if isinstance(stop,dict) and stop.get('reason'):
+            action+="\n\nFailed check • " + clean(stop.get('step','website checks')) + "\n" + clean(stop['reason'])
+        else:
+            action+="\nThe build log has the first error. A held series alone does not establish why publication stopped."
+    elif states["DEPLOY"]=="skipped" and states["SAVE"]=="failure":
+        status="Publication blocked | Data history save unconfirmed"
+        action="This run did not deploy a new site. Check the history commit before retrying."
     else:
         status = "Publication did not start"
         action = ("This run did not deploy a new website. Open the failed job below. "
@@ -267,7 +312,8 @@ def compose(env, path):
         try:
             data = json.loads(path.read_bytes())
             _, counts, issues = analyse(data)
-            lines.extend(["Source checks for this run", *counts, ""])
+            label="Candidate data only. Nothing from this run went live." if blocked else "Source checks for this run"
+            lines.extend([label, *counts, ""])
             if issues:
                 lines.extend(issues)
         except (OSError, ValueError, TypeError, KeyError, AttributeError):
@@ -315,7 +361,8 @@ def report(env, path):
     status, body = result
     Path("Pulse-failure-report.txt").write_text(body, encoding="utf8")
     with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf8") as summary:
-        print("## Pulse failure report", file=summary)
+        print("## Pulse run report", file=summary)
+        print("::notice title=Pulse release status::"+status)
         print("\n" + body.replace("\n", "  \n"), file=summary)
         try:
             sent = email_report(env, status, body)

@@ -100,6 +100,7 @@ jobs:
           unzip -q pulse-delivery/engine.zip -d "$TEMP_ENGINE"
           python3 -B "$TEMP_ENGINE/check90.py"
           python3 -B "$TEMP_ENGINE/check91.py"
+          python3 -B "$TEMP_ENGINE/check92.py" "$GITHUB_WORKSPACE/pulse-delivery"
       - name: Collect, calculate and validate a complete site
         id: assemble
         if: steps.mode.outputs.active == 'true'
@@ -267,7 +268,13 @@ jobs:
           print("Public JSON matches this edition. Webflow access verified.")
 
   failure-report:
-    name: Pulse failure report
+    name: >-
+      ${{ inputs.edition == 'audit' && 'Audit only | Review needed' ||
+          (inputs.edition != 'previous' && needs.build.result == 'failure' && needs.persist.result == 'skipped' &&
+           needs.deploy.result == 'skipped' && needs.verify-live.result == 'skipped') && 'Stopped safely | Previous site unchanged' ||
+          (needs.deploy.result == 'success' && needs.verify-live.result == 'success') && 'Published and verified | Check source report' ||
+          needs.deploy.result == 'success' && 'Published | Live verification incomplete' ||
+          'Pulse publication needs attention' }}
     needs: [build, source-health, persist, deploy, verify-live]
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' &&
