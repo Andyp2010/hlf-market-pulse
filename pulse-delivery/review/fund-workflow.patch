@@ -1,0 +1,22 @@
+--- a/.github/workflows/update-pulse.yml
++++ b/.github/workflows/update-pulse.yml
+@@ -116,6 +116,19 @@
+             echo 'Previous edition restored' > pulse-delivery/state/PAUSED
+           else
+             rm -f pulse-delivery/state/PAUSED
++          fi
++      - name: Check the separate fund update feed
++        if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
++        run: |
++          if python -m pip install pypdf==6.21.4 && python -B pulse-delivery/test_fund_returns.py && python -B pulse-delivery/fund_returns.py; then
++            echo 'Partial fund coverage checked' >> "$GITHUB_STEP_SUMMARY"
++          else
++            echo "::warning::Fund returns held. Review the previous checked edition."
++            echo 'Fund returns held. Check publication periods.' >> "$GITHUB_STEP_SUMMARY"
++            if test -s pulse-delivery/state/kiwisaver-fund-returns.json; then
++              mkdir -p _site/kiwisaver-fund-returns
++              cp pulse-delivery/state/kiwisaver-fund-returns.json _site/kiwisaver-fund-returns/data.json
++            fi
+           fi
+       - name: Check published Webflow placements and release contracts
+         if: steps.mode.outputs.active == 'true' && inputs.edition != 'previous'
