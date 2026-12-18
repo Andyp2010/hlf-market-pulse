@@ -2194,22 +2194,22 @@
    "published": "2026-11-25"
   },
   "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation": {
-   "checked": "2026-12-15",
+   "checked": "2026-12-19",
    "next": "2027-01-29",
    "published": "2026-10-27"
   },
   "https://www.rbnz.govt.nz/statistics/series/non-banks-and-other-financial-institutions/kiwisaver-assets-by-sector": {
-   "checked": "2026-12-15",
+   "checked": "2026-12-19",
    "next": "2027-03-04",
    "published": "2026-11-26"
   },
   "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-asset-quality": {
-   "checked": "2026-12-15",
+   "checked": "2026-12-19",
    "next": "2026-12-23",
    "published": "2026-11-30"
   },
   "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-product": {
-   "checked": "2026-12-15",
+   "checked": "2026-12-19",
    "next": "2026-12-23",
    "published": "2026-11-30"
   },
@@ -2431,7 +2431,7 @@
    "table_release": null
   },
   "consumer-loan-stress-npl": {
-   "calendar_checked": "2026-12-15",
+   "calendar_checked": "2026-12-19",
    "calendar_due": "2026-12-23",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-asset-quality",
    "checked": "2026-12-19",
@@ -2493,7 +2493,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "credit-card-balances-interest-share": {
@@ -2543,7 +2543,7 @@
    "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "dti-headroom": {
@@ -2864,7 +2864,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "health-insurance-inflation": {
@@ -3040,11 +3040,11 @@
    "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "household-debt-servicing-burden": {
-   "calendar_checked": "2026-12-15",
+   "calendar_checked": "2026-12-19",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation",
    "checked": "2026-12-19",
@@ -3153,7 +3153,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "individual-income-by-source-benchmarks": {
@@ -3489,7 +3489,7 @@
    "reason": "",
    "review": "2027-02-28",
    "rule": "Monthly review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "kiwisaver-first-home-mean": {
@@ -3505,7 +3505,7 @@
    "reason": "",
    "review": "2027-02-28",
    "rule": "Monthly review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "kiwisaver-first-home-quarterly-trend": {
@@ -3522,7 +3522,7 @@
    "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "kiwisaver-hardship-by-region": {
@@ -3554,7 +3554,7 @@
    "reason": "",
    "review": "2027-02-28",
    "rule": "Monthly review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "kiwisaver-hardship-withdrawals": {
@@ -3570,7 +3570,7 @@
    "reason": "",
    "review": "2027-02-28",
    "rule": "Monthly review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "kiwisaver-member-demographics-age-income": {
@@ -3590,7 +3590,7 @@
    "table_release": null
   },
   "kiwisaver-overseas-asset-share": {
-   "calendar_checked": "2026-12-15",
+   "calendar_checked": "2026-12-19",
    "calendar_due": "2027-03-04",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/non-banks-and-other-financial-institutions/kiwisaver-assets-by-sector",
    "checked": "2026-12-19",
@@ -3619,7 +3619,7 @@
    "reason": "",
    "review": "2027-02-28",
    "rule": "Monthly review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "kiwisaver-switches": {
@@ -3639,7 +3639,7 @@
    "table_release": null
   },
   "kiwisaver-total-fum-balance": {
-   "calendar_checked": "2026-12-15",
+   "calendar_checked": "2026-12-19",
    "calendar_due": "2027-03-04",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/non-banks-and-other-financial-institutions/kiwisaver-assets-by-sector",
    "checked": "2026-12-19",
@@ -3701,7 +3701,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "lower-quartile-deposit-history-rank": {
@@ -3718,7 +3718,7 @@
    "reason": "",
    "review": "2027-05-28",
    "rule": "Annual release review",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "lower-quartile-deposit-weeks-of-pay": {
@@ -3735,7 +3735,7 @@
    "reason": "",
    "review": "2027-05-28",
    "rule": "Annual release review",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "mcert-house-price-index-yoy": {
@@ -3751,7 +3751,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "median-lower-quartile-price-gap": {
@@ -3767,7 +3767,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "median-price-to-household-income": {
@@ -3783,11 +3783,11 @@
    "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "mortgage-excess-repayments": {
-   "calendar_checked": "2026-12-15",
+   "calendar_checked": "2026-12-19",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation",
    "checked": "2026-12-19",
@@ -3821,7 +3821,7 @@
    "table_release": "2026-11-25"
   },
   "mortgage-non-performing-arrears": {
-   "calendar_checked": "2026-12-15",
+   "calendar_checked": "2026-12-19",
    "calendar_due": "2026-12-23",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-asset-quality",
    "checked": "2026-12-19",
@@ -3838,7 +3838,7 @@
    "table_release": "2026-11-30"
   },
   "mortgage-revolving-credit-balances": {
-   "calendar_checked": "2026-12-15",
+   "calendar_checked": "2026-12-19",
    "calendar_due": "2026-12-23",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-product",
    "checked": "2026-12-19",
@@ -4080,7 +4080,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "nz-employed-people": {
@@ -4128,7 +4128,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "nz-monthly-property-sales-volume": {
@@ -4144,7 +4144,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "nz-mortgage-affordability-change": {
@@ -4326,7 +4326,7 @@
    "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "real-house-price-index": {
@@ -4342,7 +4342,7 @@
    "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "real-household-net-worth": {
@@ -4375,7 +4375,7 @@
    "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "real-wage-rate-growth": {
@@ -4457,7 +4457,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "regional-deposit-weeks-of-household-income": {
@@ -4474,7 +4474,7 @@
    "reason": "",
    "review": "2027-02-02",
    "rule": "Annual release review",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "regional-household-net-worth": {
@@ -4506,7 +4506,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "rent-long-term-growth": {
@@ -4618,7 +4618,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "settled-rates": {
@@ -4759,7 +4759,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "tla-council-rent-benchmarks": {
@@ -4860,7 +4860,7 @@
    "reason": "",
    "review": "2027-01-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "vehicle-insurance-inflation": {
@@ -4892,7 +4892,7 @@
    "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "checked",
+   "status": "updated",
    "table_release": null
   },
   "wage-income-mean": {
