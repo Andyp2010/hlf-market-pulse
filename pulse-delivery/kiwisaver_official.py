@@ -92,7 +92,7 @@ def observation(provider,scheme,offer,f):
 def add_returns(d):
     ids={id_for(p['name']):p['key'] for p in d['providers']}
     # No fuzzy matching or inferring from the fund name. Manually review legal names.
-    offers=pages('/offers',**{'managed-fund-subtype':'kiwisaver','status':'open'})
+    offers=pages('/offers',**{'type':'managedFund','managed-fund-subtype':'kiwisaver','status':'open'})
     seen=set()
     for o in offers:
         number=code(o['offerNumber'],'OFR')
@@ -100,7 +100,10 @@ def add_returns(d):
         seen.add(number)
         path='/offer/'+number
         detail=api(path)
-        require(detail['offerNumber']==number and id_for(detail['offerSchemeType']) in ('kiwisaver','kiwisaverscheme'),'Wrong scheme')
+        require(detail['offerNumber']==number and detail['offerSchemeType']=='managedFund','Wrong offer type')
+        scheme_id=code(detail['offerSchemeNumber'],'SCH')
+        scheme=api('/scheme/'+scheme_id)
+        require(scheme['schemeNumber']==scheme_id and scheme['schemeSubType']=='kiwiSaver','Wrong scheme subtype')
         manager=detail['offerSchemeManager']
         require(id_for(manager) in ids,'Reconcile manager with IRD for '+number+' '+manager)
         funds=pages(path+'/funds')
@@ -111,7 +114,7 @@ def add_returns(d):
             require(record['fundNumber']==fid,'Fund mismatch')
             if record['fundStatus'] in ('disestablished','disestablisted'):
                 continue
-            d['funds'].append(observation(ids[id_for(manager)],detail['offerSchemeName'],number,record))
+            d['funds'].append(observation(ids[id_for(manager)],scheme['schemeName'],number,record))
     require(d['funds'] and len({r['id'] for r in d['funds']})==len(d['funds']),'Missing or duplicate funds')
     d['coverage']='open-offers-review'
     return d
