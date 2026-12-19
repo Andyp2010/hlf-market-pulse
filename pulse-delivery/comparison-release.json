@@ -84,6 +84,94 @@
   },
   "ages": {
     "url": "https://www.stats.govt.nz/information-releases/household-net-worth-statistics-year-ended-june-2024/",
-    "period": "June 2024"
+    "period": "June 2024",
+    "workbook": "https://www.stats.govt.nz/assets/Uploads/Household-net-worth-statistics/Household-net-worth-statistics-Year-ended-June-2024/Download-data/household-net-worth-statistics-year-ended-june-2024.xlsx",
+    "workbook_sha256": "2fb942322e5131824a15007e7b0742c4f8220822c7e8f9adee83bae154913f9e",
+    "tables": [
+      "1.01",
+      "1.05",
+      "5.01",
+      "7.01"
+    ],
+    "medians": [
+      [
+        15,
+        4000,
+        20.9
+      ],
+      [
+        25,
+        47000,
+        14.6
+      ],
+      [
+        35,
+        132000,
+        20.8
+      ],
+      [
+        45,
+        314000,
+        11.2
+      ],
+      [
+        55,
+        488000,
+        9.7
+      ],
+      [
+        65,
+        538000,
+        8.8
+      ],
+      [
+        75,
+        590000,
+        9.1
+      ]
+    ],
+    "composition": [
+      [
+        334000,
+        21
+      ],
+      [
+        36000,
+        46.4
+      ],
+      [
+        932000,
+        6.4
+      ],
+      [
+        491000,
+        26.1
+      ],
+      [
+        636000,
+        16.1
+      ]
+    ],
+    "household": 529000,
+    "shares": [
+      1.2,
+      4.2,
+      21.7,
+      7.3,
+      5.2,
+      4.8,
+      4.5,
+      3.7,
+      4.2,
+      4.2,
+      4,
+      3.6,
+      2.9,
+      2.6,
+      2.4,
+      2.4,
+      1.8,
+      19.2
+    ]
   }
 }

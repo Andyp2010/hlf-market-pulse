@@ -198,6 +198,8 @@ def main(edition,source=None):
                  "mortgage-rate-history/data.json","mortgage-rate-history/bank-records/data.json"]
         probes+=["live/"+k+".json" for k in ("fhb-low-deposit","councils","first-home-snapshot") if
                  (OUT/"live"/(k+".json")).is_file()]
+        if (OUT/'household-comparisons/data.json').is_file():
+            probes.append('household-comparisons/data.json')
         qa=read("release-status.json")
         report=json.loads((ROOT/'source-review.json').read_bytes())
         checks=report['health']

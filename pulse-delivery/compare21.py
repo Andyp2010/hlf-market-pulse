@@ -1,108 +1,98 @@
-"""Publish aggregate comparisons separately from the core release.
-The observation file is a dated Stats NZ / IRD release extract, never client data.
-Do not roll to a new survey without checking the units and populations.
-"""
+"""Aggregate survey extracts. No customer data or changes to the core validators."""
+import hashlib, io, json
 from datetime import datetime, timezone
-import io, json, re
 from pathlib import Path
 from urllib.request import Request, urlopen
-from urllib.parse import urljoin, urlsplit
-from html import unescape
 import openpyxl
 
-
-def download(url):
-    if urlsplit(url).hostname not in ('www.stats.govt.nz', 'www.ird.govt.nz'):
-        raise ValueError('Unexpected publisher')
-    with urlopen(Request(url, headers={'User-Agent':'HLF Pulse public data/1.0'}), timeout=15) as f:
-        return f.read(25000000)
+SOURCE = Path(__file__).with_name('comparison-release.json')
 
 
-def books(page, term, fallback):
-    urls = []
-    try:
-        html = download(page).decode('utf8', 'ignore')
-        for href in re.findall(r"""href=["']([^"']+\.xlsx[^"']*)""", html, re.I):
-            if term in href.lower():
-                urls.append(urljoin(page, unescape(href)))
-    except Exception:
-        pass
-    for path in dict.fromkeys(urls[:2]+[fallback]):
-        try:
-            return openpyxl.load_workbook(io.BytesIO(download(path)), read_only=True, data_only=True)
-        except Exception as exc:
-            print('Comparison workbook unavailable', term, type(exc).__name__)
-    raise ValueError('Workbook unavailable')
+def verify(ok):
+    if not ok:
+        raise ValueError('Unexpected observation or release schema')
 
 
-def wages(item):
-    book = books(item['url'].rsplit('/',1)[0]+'/wage-and-salary-statistics-datasets','wage-and-salary',
-        'https://www.ird.govt.nz/-/media/project/ir/home/documents/about-us/tax-statistics---current/revenue-and-refunds/wage-and-salary/wage-and-salary-statistics/wage-and-salary-distributions-for-individuals.xlsx')
-    sheet = book.worksheets[2]
-    rows = list(sheet.values)
-    print('IRD public table', sheet.title, len(rows), [str([v for v in row if v is not None][:5])[:100] for row in rows[:11]])
-    # Accept only the number of people by non-overlapping annual pay bracket.
-    for i, row in enumerate(rows):
-        for col, val in enumerate(row):
-            if str(val)!='2026':
+def survey(raw, release):
+    verify(hashlib.sha256(raw).hexdigest() == release['workbook_sha256'])
+    book = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    one, groups, age, bands = [list(book['Table'+k].values) for k in ('1.01','5.01','7.01','1.05')]
+    verify(age[7][0] == groups[7][0] == bands[5][0] == 'Year ended '+release['period'])
+    verify(age[6][2].startswith('($000s)') and groups[5][2]=='Median' and groups[6][2].startswith('($000s)'))
+    values = []
+    for header, record in [(8,25),(26,43)]:
+        verify(age[record][0]=='Total individual net worth')
+        for j in range(2,17,4):
+            title = age[header][j]
+            if title=='Total':
                 continue
-            bands = []
-            for r in rows[i+1:]:
-                numbers = re.findall(r'\d+', str(r[0]).replace(',',''))
-                if not numbers or not isinstance(r[col], (float,int)):
-                    if bands: break
-                    continue
-                lo = int(numbers[0])
-                n = r[col]
-                if n < 0 or (bands and lo <= bands[-1][0]):break
-                bands.append([lo,n])
-            total = sum(n for _,n in bands)
-            if len(bands)>15 and bands[0][0]<=1 and abs(total-2840300)<15000:
-                result = [[lo,round(100*sum(n for _,n in bands[k:])/total,2)] for k,(lo,_) in enumerate(bands)]
-                if all(any(abs(t-lo)<=1 and abs(p-z)<.25 for lo,z in result) for t,p in item['upper']):
-                    item['upper']=result
-                    return
-    raise ValueError('Count and tail checks failed')
+            values.append([int(title[:2]),age[record][j]*1000,age[record][j+1]])
+    verify([x[0] for x in values]==list(range(15,76,10)))
+    match = []
+    for j, prefix in [(22,'One-person'),(19,'One parent with dependent'),(15,'Couple only'),
+                      (16,'Couple with one dependent'),(17,'Couple with two or more dependent')]:
+        verify(groups[j][1].startswith(prefix))
+        match.append([groups[j][2]*1000,groups[j][3]])
+    verify(one[35][0]=='Total household net worth')
+    verify(bands[4][6]=='Proportion of households' and bands[23][1]=='More than $1,500,000')
+    shares = [r[6] for r in bands[6:24]]
+    verify(abs(sum(shares)-100)<0.5 and min(shares)>0)
+    return {'medians':values,'composition':match,'household':one[35][2]*1000,'shares':shares}
 
 
-def ages(item):
-    book = books(item['url'],'net-worth','https://www.stats.govt.nz/assets/Uploads/Household-net-worth-statistics/Household-net-worth-statistics-Year-ended-June-2024/Download-data/household-net-worth-statistics-year-ended-june-2024.xlsx')
-    print('Stats NZ tables',book.sheetnames[:55])
-    for sheet in book:
-        if '7.01' not in sheet.title: continue
-        rows = list(sheet.values)
-        print('Age table', [str([v for v in r if v is not None][:12])[:145] for r in rows[:15]])
-        head = str(rows[:10]).lower()
-        if not all(k in head for k in ['individual','median','age','net worth','2024']):continue
-        for j in range(len(rows[0])):
-            if not any(str(row[j])=='2024' for row in rows[:10]): continue
-            med = {}
-            for row in rows:
-                match = re.search(r'\b(15|25|35|45|55|65|75)\s*([–-]|to|and over|\+)', str(row[0]))
-                if match and isinstance(row[j],(int,float)):
-                    med[int(match[1])] = row[j]
-            if len(med)==7 and 0<med[15]<med[65] and 100000<med[65]<2000000:
-                item['medians'] = sorted(med.items())
-                return
-    raise ValueError('Age / unit checks failed')
+def pay(d):
+    m=d['period']
+    verify(d['source_agency']=='Inland Revenue' and m.endswith('-03') and m in d['history'])
+    bands=d['distribution_history'][m]
+    verify(len(bands)>100 and bands[-1][1] is None and bands[0][0] in (0,1))
+    count=0
+    top=[]
+    for j,(low,high,n) in enumerate(bands):
+        verify(isinstance(n,int) and n>=0)
+        if j: verify(low in (bands[j-1][1],bands[j-1][1]+1))
+        if j<len(bands)-1: verify(high>low)
+        count+=n
+        if high is not None: top.append([high,count])
+    verify(1500000<count<5000000)
+    verify(next(limit for limit,n in top if n>=count/2)==d['history'][m])
+    return {'upper':[[k,round(100*(1-n/count),3)] for k,n in top],
+            'count':count,'period':'March '+m[:4],'release':d['citation']}
 
 
 def publish(out):
-    source = Path(__file__).with_name('comparison-release.json')
-    d = json.loads(source.read_bytes())
-    q = d['wealth']['quintileMedians']
-    if not (len(q)==5 and all(len(a)==4 for a in q) and all(x<y for a,b in zip(q,q[1:]) for x,y in zip(a,b))
-            and len(d['spend']['weeklyMeans'])==6 and all(0<x<10000 for x in d['spend']['weeklyMeans'])
-            and 100<d['wage']['median']<10000 and q[1][-1]<d['wealth']['median']<q[3][-1]):
-        raise ValueError('Release shape or range check failed')
-    for key, load in [('ages',ages),('earn',wages)]:
+    d=json.loads(SOURCE.read_bytes())
+    q=d['wealth']['quintileMedians']
+    verify(len(q)==5 and all(len(a)==4 for a in q) and all(x<y for a,b in zip(q,q[1:]) for x,y in zip(a,b)))
+    verify(len(d['spend']['weeklyMeans'])==6 and all(0<x<10000 for x in d['spend']['weeklyMeans']))
+    ages=d['ages']
+    ages['status']='retained release'
+    try:
+        source=ages['workbook']
+        verify(source.startswith('https://www.stats.govt.nz/assets/'))
+        with urlopen(Request(source,headers={'User-Agent':'HLF Pulse/1.0'}),timeout=14) as response:
+            refreshed=survey(response.read(15000000),ages)
+        ages.update(refreshed)
+        ages['status']='source checked'
+    except Exception:
+        print('Using checked survey extract. Check for a new Stats NZ release before rolling forward.')
+    verify(ages['household']==d['wealth']['median'] and len(ages['composition'])==5 and len(ages['medians'])==7)
+    verify(abs(sum(ages['shares'])-100)<.5)
+    for k,slug in [('earn','wage-income-median-band'),('wage','individual-income-by-source-benchmarks')]:
         try:
-            load(d[key])
+            series=json.loads((out/slug/'data.json').read_bytes())
+            if k=='earn':
+                d[k].update(pay(series))
+            else:
+                period=series['period']
+                median=series['history'][period]
+                verify(series['source_agency']=='Stats NZ' and period.endswith('-06') and 100<median<10000)
+                d[k].update(median=median,period='June '+period[:4])
+            d[k]['pulse']=slug
         except Exception as exc:
-            print('Comparison supplement held', key, type(exc).__name__)
-    d['built'] = datetime.now(timezone.utc).isoformat()
-    folder = out/'household-comparisons'
+            print('::warning::Comparison supplement held', k, type(exc).__name__)
+    d['built']=datetime.now(timezone.utc).isoformat()
+    folder=out/'household-comparisons'
     folder.mkdir(exist_ok=True)
     (folder/'data.json').write_text(json.dumps(d,allow_nan=False),encoding='utf8')
-    print('Pulse comparisons',len(d['ages'].get('medians',[])),'ages',len(d['earn']['upper']),'pay bands')
+    print('Comparison release:',len(ages['medians']),'ages,',len(d['earn']['upper']),'pay thresholds')
 
