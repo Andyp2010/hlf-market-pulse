@@ -1,0 +1,218 @@
+{
+  "version": 1,
+  "directory": "https://www.ird.govt.nz/kiwisaver/kiwisaver-for-individuals/joining-kiwisaver/kiwisaver-providers",
+  "updated": "2026-12-11",
+  "checked": "2026-12-19",
+  "providers": [
+    {
+      "name": "AE KiwiSaver Limited",
+      "key": "always-ethical.com",
+      "domains": [
+        "always-ethical.com"
+      ]
+    },
+    {
+      "name": "Amova Asset Management New Zealand Limited",
+      "key": "goalsgetter.co.nz",
+      "domains": [
+        "goalsgetter.co.nz"
+      ]
+    },
+    {
+      "name": "AMP",
+      "key": "amp.co.nz",
+      "domains": [
+        "amp.co.nz"
+      ]
+    },
+    {
+      "name": "Anglican Financial Care",
+      "key": "christiankiwisaver.nz",
+      "domains": [
+        "christiankiwisaver.nz"
+      ]
+    },
+    {
+      "name": "ANZ Investments",
+      "key": "anz.co.nz",
+      "domains": [
+        "anz.co.nz"
+      ]
+    },
+    {
+      "name": "ASB Group Investments Ltd",
+      "key": "asb.co.nz",
+      "domains": [
+        "asb.co.nz"
+      ]
+    },
+    {
+      "name": "Harbour Asset Management Limited",
+      "key": "bnz.co.nz",
+      "domains": [
+        "bnz.co.nz"
+      ]
+    },
+    {
+      "name": "Booster Investment Management",
+      "key": "booster.co.nz",
+      "domains": [
+        "booster.co.nz"
+      ]
+    },
+    {
+      "name": "BT Funds (Westpac)",
+      "key": "westpac.co.nz",
+      "domains": [
+        "westpac.co.nz"
+      ]
+    },
+    {
+      "name": "Civic Financial Services",
+      "key": "supereasy.co.nz",
+      "domains": [
+        "supereasy.co.nz"
+      ]
+    },
+    {
+      "name": "Consilium NZ Limited",
+      "key": "kiwiwrap.co.nz",
+      "domains": [
+        "kiwiwrap.co.nz",
+        "evidential.co.nz"
+      ]
+    },
+    {
+      "name": "Craigs Investment Partners Superannuation Management Limited",
+      "key": "craigsip.com",
+      "domains": [
+        "craigsip.com"
+      ]
+    },
+    {
+      "name": "Fisher Funds Management Ltd",
+      "key": "fisherfunds.co.nz",
+      "domains": [
+        "fisherfunds.co.nz"
+      ]
+    },
+    {
+      "name": "FundRock NZ Limited",
+      "key": "investnow.co.nz",
+      "domains": [
+        "investnow.co.nz"
+      ]
+    },
+    {
+      "name": "Generate Investment Management Limited",
+      "key": "generatewealth.co.nz",
+      "domains": [
+        "generatewealth.co.nz"
+      ]
+    },
+    {
+      "name": "Hive Funds Limited",
+      "key": "hive.co.nz",
+      "domains": [
+        "hive.co.nz"
+      ]
+    },
+    {
+      "name": "Kernel Wealth Limited",
+      "key": "kernelwealth.co.nz",
+      "domains": [
+        "kernelwealth.co.nz"
+      ]
+    },
+    {
+      "name": "Koura Wealth Limited",
+      "key": "kourawealth.co.nz",
+      "domains": [
+        "kourawealth.co.nz"
+      ]
+    },
+    {
+      "name": "Medical Funds Management Limited",
+      "key": "mas.co.nz",
+      "domains": [
+        "mas.co.nz"
+      ]
+    },
+    {
+      "name": "Mercer (NZ) Limited",
+      "key": "mercerfinancialservices.co.nz",
+      "domains": [
+        "mercerfinancialservices.co.nz",
+        "nzdfsavings.mil.nz"
+      ]
+    },
+    {
+      "name": "Milford Funds Limited",
+      "key": "milfordasset.com",
+      "domains": [
+        "milfordasset.com"
+      ]
+    },
+    {
+      "name": "New Zealand Funds Management Limited",
+      "key": "nzfunds.co.nz",
+      "domains": [
+        "nzfunds.co.nz"
+      ]
+    },
+    {
+      "name": "Pathfinder Asset Management",
+      "key": "path.co.nz",
+      "domains": [
+        "path.co.nz"
+      ]
+    },
+    {
+      "name": "PIE KiwiSaver Scheme",
+      "key": "piefunds.co.nz",
+      "domains": [
+        "piefunds.co.nz"
+      ]
+    },
+    {
+      "name": "SBS Wealth Limited",
+      "key": "sbswealth.co.nz",
+      "domains": [
+        "sbswealth.co.nz"
+      ]
+    },
+    {
+      "name": "Sharesies Investment Management Limited",
+      "key": "sharesies.nz",
+      "domains": [
+        "sharesies.nz"
+      ]
+    },
+    {
+      "name": "Simplicity",
+      "key": "simplicity.kiwi",
+      "domains": [
+        "simplicity.kiwi"
+      ]
+    },
+    {
+      "name": "Smartshares Limited",
+      "key": "smartinvest.co.nz",
+      "domains": [
+        "smartinvest.co.nz",
+        "quaystreet.com",
+        "shawandpartners.co.nz"
+      ]
+    },
+    {
+      "name": "Summer",
+      "key": "summer.co.nz",
+      "domains": [
+        "summer.co.nz"
+      ]
+    }
+  ],
+  "register": "https://disclose-register.companiesoffice.govt.nz/",
+  "coverage": "directory-only",
+  "funds": []
+}
