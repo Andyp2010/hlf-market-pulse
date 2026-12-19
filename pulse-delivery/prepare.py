@@ -178,6 +178,11 @@ def main(edition,source=None):
                 from display83 import decorate
                 decorate(OUT,BASE)
                 validate(original,rid)
+                try:
+                    from compare21 import publish
+                    publish(OUT)
+                except Exception as exc:
+                    print("::warning::Optional household comparisons held",type(exc).__name__)
             finally:os.chdir(initial)
     total=0
     count=0
