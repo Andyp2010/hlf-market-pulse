@@ -1,4 +1,5 @@
 """Build and validate a complete Pages site, or restore the archived public tree."""
+import family22
 import hashlib
 import zipfile
 import tempfile
@@ -104,9 +105,9 @@ def validate(original, rid):
     qa = read("qa-report.json")
     check(status["domain"] == BASE and status["release_id"] == rid ==
           cards["release"] == feed["release_id"] == qa["release_id"], "Inconsistent release IDs")
-    check(not qa["failed_count"] and not qa["global_failures"] and qa["active_dataset_count"] == 170,
+    check(not qa["failed_count"] and not qa["global_failures"] and qa["active_dataset_count"] == 170 + len(family22.SPECS),
           "QA failed")
-    check(set(original["tickers"]) <= set(feed["tickers"]) and len(feed["tickers"]) == 193,
+    check(set(original["tickers"]) <= set(feed["tickers"]) and len(feed["tickers"]) == 193 + len(family22.SPECS),
           "Missing or unexpected ticker")
     check(all((OUT / name).is_file() for name in MANIFEST['original']),"Legacy link lost")
     for key in original["tickers"]:
@@ -119,6 +120,13 @@ def validate(original, rid):
     for k,d in compact['tickers'].items():
         check(all(feed['tickers'][k][x]==y for x,y in d.items()),"Compact projection "+k)
     entries = {**cards["entries"], **cards.get("tables",{})}
+    feed22=read('household-comparisons/data.json')
+    check(feed22['release_id']==rid and set(family22.SPECS)<=set(feed22['datasets']), 'Wrong My Stats edition')
+    for key in family22.SPECS:
+        row=read(key+'/data.json')
+        check(key in feed['tickers'] and row['value']==row['history'][row['period']] and row['comparisons'][row['period']] and
+              (OUT/key/'breakdowns.csv').stat().st_size>80 and qa['datasets'][key]['acquisition'] in ('checked','retained'),
+              'Missing comparison data '+key)
     check(set(cards["aliases"].values()) <= set(cards["entries"]), "Card alias")
     check(not set(status["source_notes"] + status["held_or_expired_article_keys"]) &
           (set(entries) | set(cards["aliases"])), "Held key in current card feed")
@@ -170,6 +178,7 @@ def main(edition,source=None):
                     check(path.resolve().is_relative_to(lib),"Unsafe runtime path")
                     path.parent.mkdir(parents=True,exist_ok=True)
                     path.write_bytes(z.read(name))
+            family22.install(lib)
             initial=Path.cwd()
             sys.path.insert(0,tmp)
             try:
@@ -177,12 +186,9 @@ def main(edition,source=None):
                 rid=run82.run(OUT,original,HERE/'state',ROOT/'source-review.json',source)
                 from display83 import decorate
                 decorate(OUT,BASE)
+                from compare21 import publish
+                publish(OUT)
                 validate(original,rid)
-                try:
-                    from compare21 import publish
-                    publish(OUT)
-                except Exception as exc:
-                    print("::warning::Optional household comparisons held",type(exc).__name__)
             finally:os.chdir(initial)
     total=0
     count=0
@@ -200,6 +206,7 @@ def main(edition,source=None):
                  (OUT/"live"/(k+".json")).is_file()]
         if (OUT/'household-comparisons/data.json').is_file():
             probes.append('household-comparisons/data.json')
+            probes.extend(k+'/data.json' for k in family22.SPECS)
         qa=read("release-status.json")
         report=json.loads((ROOT/'source-review.json').read_bytes())
         checks=report['health']

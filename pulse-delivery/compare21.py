@@ -1,98 +1,87 @@
-"""Aggregate survey extracts. No customer data or changes to the core validators."""
-import hashlib, io, json
-from datetime import datetime, timezone
-from pathlib import Path
-from urllib.request import Request, urlopen
-import openpyxl
+"""Publish group tables and generate the app feed only from released Pulse records."""
+import json, csv, hashlib, calendar
+from html import escape
+from family22 import AGE,TYPE,BANDS,Q,PAY,SPEND,FOOD,SPECS,W,check
+WEEK='individual-income-by-source-benchmarks'
 
-SOURCE = Path(__file__).with_name('comparison-release.json')
+def label(p):
+    return calendar.month_name[int(p[-2:])]+' '+p[:4]
 
+def breakdown(k,d,folder):
+    headers={AGE:['Age group','Median NZD','Relative sampling error %'],
+      TYPE:['Household','Median NZD','Relative sampling error %'],BANDS:['Net worth','Households %'],
+      Q:['Group and range','Median NZD','Lower bound NZD'],PAY:['Percentile','Band from NZD','Band to NZD'],
+      SPEND:['Household','Mean NZD per week'],FOOD:['Category','Mean NZD per week']}[k]
+    with (folder/'breakdowns.csv').open('w',encoding='utf-8-sig',newline='') as fp:
+        out=csv.writer(fp)
+        out.writerow(['Period']+headers)
+        for p,values in sorted(d['comparisons'].items()):
+            if k==AGE: rows=[[(str(lo)+'–'+str(lo+9) if lo<75 else '75+'),v,err] for lo,v,err in values]
+            elif k==PAY:rows=values['cutoffs']
+            elif k in (SPEND,FOOD):rows=list(values.items())
+            else: rows=values
+            for row in rows:out.writerow([p]+list(row))
+    def fmt(x,j):
+        if x is None:return 'Open'
+        if not j:return escape(str(x))
+        if '%' in headers[j]:return f'{x:g}%'
+        return '$'+format(x,',.2f' if k in (FOOD,SPEND) else ',.0f')
+    body=''.join('<tr>'+''.join('<td>'+fmt(x,j)+'</td>' for j,x in enumerate(row))+'</tr>' for row in rows)
+    note='This reviewed expenditure extract needs a new source review when Stats NZ releases another survey.' if k in (SPEND,FOOD) else ''
+    block='<section id="comparisons"><h2>Compare groups · '+label(p)+'</h2><div style="overflow-x:auto"><table><thead><tr>'+''.join('<th scope="col">'+h+'</th>' for h in headers)+'</tr></thead><tbody>'+body+'</tbody></table></div><p><a href="breakdowns.csv">Download group data for all available years (CSV)</a></p><p>'+note+'</p></section>'
+    path=folder/'index.html';html=path.read_text()
+    marker='<h2 id="history">'
+    check(html.count(marker)==1,'Comparison table insertion failed '+k)
+    path.write_text(html.replace(marker,block+marker))
 
-def verify(ok):
-    if not ok:
-        raise ValueError('Unexpected observation or release schema')
-
-
-def survey(raw, release):
-    verify(hashlib.sha256(raw).hexdigest() == release['workbook_sha256'])
-    book = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
-    one, groups, age, bands = [list(book['Table'+k].values) for k in ('1.01','5.01','7.01','1.05')]
-    verify(age[7][0] == groups[7][0] == bands[5][0] == 'Year ended '+release['period'])
-    verify(age[6][2].startswith('($000s)') and groups[5][2]=='Median' and groups[6][2].startswith('($000s)'))
-    values = []
-    for header, record in [(8,25),(26,43)]:
-        verify(age[record][0]=='Total individual net worth')
-        for j in range(2,17,4):
-            title = age[header][j]
-            if title=='Total':
-                continue
-            values.append([int(title[:2]),age[record][j]*1000,age[record][j+1]])
-    verify([x[0] for x in values]==list(range(15,76,10)))
-    match = []
-    for j, prefix in [(22,'One-person'),(19,'One parent with dependent'),(15,'Couple only'),
-                      (16,'Couple with one dependent'),(17,'Couple with two or more dependent')]:
-        verify(groups[j][1].startswith(prefix))
-        match.append([groups[j][2]*1000,groups[j][3]])
-    verify(one[35][0]=='Total household net worth')
-    verify(bands[4][6]=='Proportion of households' and bands[23][1]=='More than $1,500,000')
-    shares = [r[6] for r in bands[6:24]]
-    verify(abs(sum(shares)-100)<0.5 and min(shares)>0)
-    return {'medians':values,'composition':match,'household':one[35][2]*1000,'shares':shares}
-
-
-def pay(d):
-    m=d['period']
-    verify(d['source_agency']=='Inland Revenue' and m.endswith('-03') and m in d['history'])
-    bands=d['distribution_history'][m]
-    verify(len(bands)>100 and bands[-1][1] is None and bands[0][0] in (0,1))
-    count=0
-    top=[]
-    for j,(low,high,n) in enumerate(bands):
-        verify(isinstance(n,int) and n>=0)
-        if j: verify(low in (bands[j-1][1],bands[j-1][1]+1))
-        if j<len(bands)-1: verify(high>low)
-        count+=n
-        if high is not None: top.append([high,count])
-    verify(1500000<count<5000000)
-    verify(next(limit for limit,n in top if n>=count/2)==d['history'][m])
-    return {'upper':[[k,round(100*(1-n/count),3)] for k,n in top],
-            'count':count,'period':'March '+m[:4],'release':d['citation']}
-
+def holds(out,qa,status):
+    import notices61
+    alternatives={'insurance-claims-trends':('j10-archive.csv','Archived non-life claims and premiums (CSV)'),
+      'insurer-loss-ratios':('j10-archive.csv','Archived non-life loss ratios (CSV)'),
+      'regional-net-worth-benchmarks':('../regional-household-net-worth/','Median household wealth by region'),
+      'sales-composition-by-value-quartile':('../nz-median-house-price-quartiles/','Sale prices by quartile')}
+    for k in status['source_notes']:
+        if k not in alternatives:continue
+        note=notices61.NOTES[k][0]
+        link,name=alternatives[k]
+        if k.startswith('insur'):note+=' The RBNZ J10 archive ends in December 2022. A current figure requires comparable claims and premium data.'
+        check((out/k/link).exists(),'Missing alternative for '+k)
+        qa['datasets'][k].update(hold_reason=note,related_data=link)
+        page=out/k/'index.html';html=page.read_text()
+        block='<section><h2>Why there is no current figure</h2><p>'+escape(note)+'</p><p><a href="'+link+'">'+name+'</a></p></section>'
+        page.write_text(html.replace('</h1>','</h1>'+block,1))
+    (out/'qa-report.json').write_text(json.dumps(qa,ensure_ascii=False,sort_keys=True,separators=(',',':')))
 
 def publish(out):
-    d=json.loads(SOURCE.read_bytes())
-    q=d['wealth']['quintileMedians']
-    verify(len(q)==5 and all(len(a)==4 for a in q) and all(x<y for a,b in zip(q,q[1:]) for x,y in zip(a,b)))
-    verify(len(d['spend']['weeklyMeans'])==6 and all(0<x<10000 for x in d['spend']['weeklyMeans']))
-    ages=d['ages']
-    ages['status']='retained release'
-    try:
-        source=ages['workbook']
-        verify(source.startswith('https://www.stats.govt.nz/assets/'))
-        with urlopen(Request(source,headers={'User-Agent':'HLF Pulse/1.0'}),timeout=14) as response:
-            refreshed=survey(response.read(15000000),ages)
-        ages.update(refreshed)
-        ages['status']='source checked'
-    except Exception:
-        print('Using checked survey extract. Check for a new Stats NZ release before rolling forward.')
-    verify(ages['household']==d['wealth']['median'] and len(ages['composition'])==5 and len(ages['medians'])==7)
-    verify(abs(sum(ages['shares'])-100)<.5)
-    for k,slug in [('earn','wage-income-median-band'),('wage','individual-income-by-source-benchmarks')]:
-        try:
-            series=json.loads((out/slug/'data.json').read_bytes())
-            if k=='earn':
-                d[k].update(pay(series))
-            else:
-                period=series['period']
-                median=series['history'][period]
-                verify(series['source_agency']=='Stats NZ' and period.endswith('-06') and 100<median<10000)
-                d[k].update(median=median,period='June '+period[:4])
-            d[k]['pulse']=slug
-        except Exception as exc:
-            print('::warning::Comparison supplement held', k, type(exc).__name__)
-    d['built']=datetime.now(timezone.utc).isoformat()
-    folder=out/'household-comparisons'
-    folder.mkdir(exist_ok=True)
-    (folder/'data.json').write_text(json.dumps(d,allow_nan=False),encoding='utf8')
-    print('Comparison release:',len(ages['medians']),'ages,',len(d['earn']['upper']),'pay thresholds')
-
+    def read(n):return json.loads((out/n).read_bytes())
+    status=read('release-status.json')
+    qa=read('qa-report.json')
+    rid=qa['release_id']
+    check(rid==status['release_id'],'Mixed comparison editions')
+    holds(out,qa,status)
+    data={};index={}
+    for k in [*SPECS,W,WEEK]:
+        path=out/k/'data.json'
+        data[k]=d=json.loads(path.read_bytes())
+        check(d['status']=='primary_metric_reproduced' and d['period']==max(d['history']) and d['history'][d['period']]==d['value'],'Comparison evidence '+k)
+        if k in SPECS:breakdown(k,d,out/k)
+        index[k]=dict(period=d['period'],sha256=hashlib.sha256(path.read_bytes()).hexdigest(),acquisition=qa['datasets'][k]['acquisition'],
+          checked=status['last_success'].get(k),source=d['sources'][0]['url'],reviewed_extract=k in (SPEND,FOOD))
+    def current(k):return data[k]['comparisons'][data[k]['period']]
+    def info(k):return dict(pulse=k,url=index[k]['source'],period=label(index[k]['period']))
+    check(len({index[k]['period'] for k in (AGE,TYPE,BANDS,Q,W)})==1,'Different wealth vintages')
+    q=data[Q]['comparisons'];years=sorted(q);earn=current(PAY)
+    labels=['One-person household','One parent with dependent children only','Couple only','Couple with one dependent child','Couple with two dependent children','Couple with three or more dependent children']
+    payload=dict(v=1,release_id=rid,built=status['started_utc'],datasets=index,
+        ages=dict(**info(AGE),medians=current(AGE),composition=[row[1:] for row in current(TYPE)],shares=[row[1] for row in current(BANDS)],
+          household=data[W]['value'],status=index[AGE]['acquisition']),
+        wealth=dict(**info(Q),years=[int(p[:4]) for p in years],median=data[W]['value'],boundaries=[row[2] for row in current(Q)[1:]],
+          quintileMedians=[[q[p][j][1] for p in years] for j in range(5)]),
+        earn=dict(**info(PAY),upper=earn['upper'],count=earn['count'],cutoffs=earn['cutoffs']),
+        wage=dict(**info(WEEK),median=data[WEEK]['value']),
+        spend=dict(**info(SPEND),weeklyMeans=[current(SPEND)[v] for v in labels],order=['single','singleParent','couple','oneChild','twoChildren','threePlus']),
+        food=dict(**info(FOOD),categories=current(FOOD)))
+    check(len(payload['ages']['medians'])==7 and len(payload['ages']['composition'])==5 and len(payload['ages']['shares'])==18 and len(earn['upper'])>100,'Incomplete My Stats data')
+    folder=out/'household-comparisons';folder.mkdir(exist_ok=True)
+    (folder/'data.json').write_text(json.dumps(payload,allow_nan=False,ensure_ascii=False,separators=(',',':')))
+    print('My Stats linked to',len(index),'published series in release',rid)

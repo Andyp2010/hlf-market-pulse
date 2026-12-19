@@ -1,177 +1,53 @@
 {
-  "v": 1,
-  "spend": {
-    "url": "https://www.stats.govt.nz/information-releases/household-expenditure-statistics-year-ended-june-2023/",
-    "period": "June 2023",
-    "weeklyMeans": [
-      807.9,
-      1114.8,
-      1611.3,
-      2091.9,
-      2208.2,
-      2282.9
-    ],
-    "order": [
-      "single",
-      "singleParent",
-      "couple",
-      "oneChild",
-      "twoChildren",
-      "threePlus"
-    ]
+  "source": "https://www.stats.govt.nz/information-releases/household-expenditure-statistics-year-ended-june-2023/",
+  "reviewed": "2026-12-20",
+  "period": "2023-06",
+  "history": {
+    "2007-06": 966.1,
+    "2010-06": 1021.3,
+    "2013-06": 1110.1,
+    "2016-06": 1260.9,
+    "2019-06": 1349.8,
+    "2023-06": 1597.5
   },
-  "wealth": {
-    "url": "https://www.stats.govt.nz/news/household-net-worth-increases-wealth-distribution-remains-unchanged/",
-    "period": "June 2024",
-    "years": [
-      2015,
-      2018,
-      2021,
-      2024
-    ],
-    "quintileMedians": [
-      [
-        8000,
-        8000,
-        12000,
-        11000
-      ],
-      [
-        96000,
-        95000,
-        123000,
-        128000
-      ],
-      [
-        286000,
-        328000,
-        399000,
-        525000
-      ],
-      [
-        555000,
-        685000,
-        801000,
-        1044000
-      ],
-      [
-        1328000,
-        1711000,
-        2024000,
-        2410000
-      ]
-    ],
-    "median": 529000
+  "types": {
+    "One-person household": 807.9,
+    "One parent with dependent children only": 1114.8,
+    "Couple only": 1611.3,
+    "Couple with one dependent child": 2091.9,
+    "Couple with two dependent children": 2208.2,
+    "Couple with three or more dependent children": 2282.9
   },
-  "wage": {
-    "url": "https://www.stats.govt.nz/information-releases/labour-market-statistics-income-june-2026-quarter/",
-    "period": "June 2026",
-    "median": 1419
-  },
-  "earn": {
-    "url": "https://www.ird.govt.nz/about-us/tax-statistics/revenue-refunds/wage-salary-distributions/number-of-wage-and-salary-earners-by-income-band",
-    "period": "March 2026",
-    "upper": [
-      [
-        150000,
-        7.3
-      ],
-      [
-        180000,
-        4.1
-      ]
-    ]
-  },
-  "ages": {
-    "url": "https://www.stats.govt.nz/information-releases/household-net-worth-statistics-year-ended-june-2024/",
-    "period": "June 2024",
-    "workbook": "https://www.stats.govt.nz/assets/Uploads/Household-net-worth-statistics/Household-net-worth-statistics-Year-ended-June-2024/Download-data/household-net-worth-statistics-year-ended-june-2024.xlsx",
-    "workbook_sha256": "2fb942322e5131824a15007e7b0742c4f8220822c7e8f9adee83bae154913f9e",
-    "tables": [
-      "1.01",
-      "1.05",
-      "5.01",
-      "7.01"
-    ],
-    "medians": [
-      [
-        15,
-        4000,
-        20.9
-      ],
-      [
-        25,
-        47000,
-        14.6
-      ],
-      [
-        35,
-        132000,
-        20.8
-      ],
-      [
-        45,
-        314000,
-        11.2
-      ],
-      [
-        55,
-        488000,
-        9.7
-      ],
-      [
-        65,
-        538000,
-        8.8
-      ],
-      [
-        75,
-        590000,
-        9.1
-      ]
-    ],
-    "composition": [
-      [
-        334000,
-        21
-      ],
-      [
-        36000,
-        46.4
-      ],
-      [
-        932000,
-        6.4
-      ],
-      [
-        491000,
-        26.1
-      ],
-      [
-        636000,
-        16.1
-      ]
-    ],
-    "household": 529000,
-    "shares": [
-      1.2,
-      4.2,
-      21.7,
-      7.3,
-      5.2,
-      4.8,
-      4.5,
-      3.7,
-      4.2,
-      4.2,
-      4,
-      3.6,
-      2.9,
-      2.6,
-      2.4,
-      2.4,
-      1.8,
-      19.2
-    ]
+  "categories": {
+    "2019-06": {
+      "Sales, trade-ins, and refunds": -40.4,
+      "Education": 19.5,
+      "Alcoholic beverages, tobacco, and illicit drugs": 29.4,
+      "Communication": 39,
+      "Clothing and footwear": 36.7,
+      "Health": 41.9,
+      "Household contents and services": 51.4,
+      "Recreation and culture": 130.2,
+      "Miscellaneous goods and services": 114.2,
+      "Other expenditure": 133.6,
+      "Transport": 216,
+      "Food": 233.8,
+      "Housing and household utilities": 344.5
+    },
+    "2023-06": {
+      "Sales, trade-ins, and refunds": -38.9,
+      "Education": 19.9,
+      "Alcoholic beverages, tobacco, and illicit drugs": 31.2,
+      "Communication": 39.2,
+      "Clothing and footwear": 42.7,
+      "Health": 49.7,
+      "Household contents and services": 57.1,
+      "Recreation and culture": 133,
+      "Miscellaneous goods and services": 138.8,
+      "Other expenditure": 175.7,
+      "Transport": 251.6,
+      "Food": 299.5,
+      "Housing and household utilities": 398
+    }
   }
 }
