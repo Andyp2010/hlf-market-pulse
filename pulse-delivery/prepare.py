@@ -1,5 +1,5 @@
 """Build and validate a complete Pages site, or restore the archived public tree."""
-import family22
+import family22, housing23, economy23
 import hashlib
 import zipfile
 import tempfile
@@ -105,9 +105,9 @@ def validate(original, rid):
     qa = read("qa-report.json")
     check(status["domain"] == BASE and status["release_id"] == rid ==
           cards["release"] == feed["release_id"] == qa["release_id"], "Inconsistent release IDs")
-    check(not qa["failed_count"] and not qa["global_failures"] and qa["active_dataset_count"] == 170 + len(family22.SPECS),
+    check(not qa["failed_count"] and not qa["global_failures"] and qa["active_dataset_count"] == 170 + len(family22.SPECS) + len(economy23.SPECS),
           "QA failed")
-    check(set(original["tickers"]) <= set(feed["tickers"]) and len(feed["tickers"]) == 193 + len(family22.SPECS),
+    check(set(original["tickers"]) <= set(feed["tickers"]) and len(feed["tickers"]) == 193 + len(family22.SPECS) + len(economy23.SPECS),
           "Missing or unexpected ticker")
     check(all((OUT / name).is_file() for name in MANIFEST['original']),"Legacy link lost")
     for key in original["tickers"]:
@@ -119,6 +119,8 @@ def validate(original, rid):
     check(compact["release_id"]==rid and compact['tickers'].keys()==feed['tickers'].keys(),'Compact feed drift')
     for k,d in compact['tickers'].items():
         check(all(feed['tickers'][k][x]==y for x,y in d.items()),"Compact projection "+k)
+    economy23.validate_site(read, feed, qa)
+    housing23.check_outputs(read, feed)
     entries = {**cards["entries"], **cards.get("tables",{})}
     feed22=read('household-comparisons/data.json')
     check(feed22['release_id']==rid and set(family22.SPECS)<=set(feed22['datasets']), 'Wrong My Stats edition')
@@ -179,6 +181,8 @@ def main(edition,source=None):
                     path.parent.mkdir(parents=True,exist_ok=True)
                     path.write_bytes(z.read(name))
             family22.install(lib)
+            housing23.install(lib)
+            economy23.install(lib)
             initial=Path.cwd()
             sys.path.insert(0,tmp)
             try:
@@ -207,6 +211,9 @@ def main(edition,source=None):
         if (OUT/'household-comparisons/data.json').is_file():
             probes.append('household-comparisons/data.json')
             probes.extend(k+'/data.json' for k in family22.SPECS)
+        probes.extend(k+'/data.json' for k in sorted(set(economy23.SPECS) | housing23.RELATED |
+            {k for k in read('source-status/data.json')['metrics'] if k.endswith('-affordability-change')} |
+            {'fhb-share','refinance','settled-rates','existing-mortgage-stock-lvr-refix','nz-median-house-price-quartiles','mcert-house-price-index-yoy'}))
         qa=read("release-status.json")
         report=json.loads((ROOT/'source-review.json').read_bytes())
         checks=report['health']
