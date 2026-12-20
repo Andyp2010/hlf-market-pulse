@@ -3137,7 +3137,7 @@
    "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "household-net-worth-mean": {
@@ -3169,7 +3169,7 @@
    "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "household-wealth-distribution": {
@@ -3185,7 +3185,7 @@
    "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hpi-low-vs-high-value-tiers": {
@@ -3233,7 +3233,7 @@
    "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "interest-only": {
@@ -5036,7 +5036,7 @@
    "reason": "",
    "review": "2027-09-30",
    "rule": "Annual release review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "weekly-household-spending-by-category": {
@@ -5052,7 +5052,7 @@
    "reason": "",
    "review": "2027-04-30",
    "rule": "Three-year survey",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "weekly-household-spending-by-composition": {
@@ -5068,7 +5068,7 @@
    "reason": "",
    "review": "2027-04-30",
    "rule": "Three-year survey",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "wellington-deposit-affordability-change": {
