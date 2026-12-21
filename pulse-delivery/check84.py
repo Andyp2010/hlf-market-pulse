@@ -227,6 +227,60 @@ class Recovery86(unittest.TestCase):
         x=rb.calendar_pages(c,[key],day=date(2026,12,15),initial=v)[key]
         self.assertEqual((x['checked'],x['error']),('2026-12-11','TimeoutError'))
 
+    def calendar_client(self, used=20, published='2026-12-21', upcoming='2027-01-27'):
+        body=(f'Released:</div><div><time datetime="{published}">'
+              f' Next release:</div><div><time datetime="{upcoming}">').encode()
+        client=rb.Client(clock=lambda:0,pause=lambda _:None,
+                         opener=MockOpener(lambda req:Fake(req.full_url,body)))
+        client.calls=used
+        return client
+
+    def test_elapsed_c12_precedes_older_future_dates(self):
+        pages=rb.pages(self.keys)
+        pair=[key for key in pages if key.startswith('hc12-')]
+        self.assertEqual(len(pair),2)
+        c12=pages[pair[0]]
+        stored={p:dict(checked='2026-12-18',published='2026-11-25',next='2026-12-23')
+                for p in pages.values()}
+        stored[c12]=dict(checked='2026-12-20',published='2026-11-20',next='2026-12-21')
+        c=self.calendar_client()
+        cal=rb.calendar_pages(c,self.keys,previous={'calendar_cache':stored},
+                              initial={},day=date(2026,12,22))
+        urls=[e['url'] for e in c.events]
+        self.assertEqual((urls[0],urls.count(c12),len(urls)),(c12,1,4))
+        for k in pair:
+            self.assertEqual((cal[k]['method'],cal[k]['next']),('retrieved','2027-01-27'))
+        self.assertTrue(all(row.get('next') for row in cal.values()))
+
+    def test_shared_release_day_checks_all_due_urls_within_client_cap(self):
+        pages=rb.pages(self.keys)
+        due=set(sorted(set(pages.values()))[:9])
+        stored={p:dict(checked='2026-12-19',published='2026-11-25',
+                       next='2026-12-23' if p in due else '2027-01-14')
+                for p in pages.values()}
+        c=self.calendar_client(published='2026-12-23')
+        cal=rb.calendar_pages(c,self.keys,initial=stored,day=date(2026,12,23))
+        self.assertCountEqual([e['url'] for e in c.events],due)
+        self.assertEqual(c.calls,29)
+        for k,url in pages.items():
+            self.assertEqual(cal[k]['method'],'retrieved' if url in due else 'saved')
+        c=self.calendar_client(used=43,published='2026-12-23')
+        cal=rb.calendar_pages(c,self.keys,initial=stored,day=date(2026,12,23))
+        self.assertEqual(c.calls,44)
+        self.assertEqual(len({v['url'] for v in cal.values() if not v.get('next')}),8)
+
+    def test_unusable_cache_precedes_optional_refresh_and_no_false_rollover(self):
+        pages=sorted(set(rb.pages(self.keys).values()))
+        stored={p:dict(checked='2026-12-16',published='2026-11-25',next='2026-12-23')
+                for p in pages}
+        del stored[pages[-1]]
+        stored[pages[-2]]['checked']='2026-12-14'
+        c=self.calendar_client(upcoming='2026-12-22')
+        cal=rb.calendar_pages(c,self.keys,initial=stored,day=date(2026,12,22))
+        self.assertCountEqual([e['url'] for e in c.events[:2]],pages[-2:])
+        self.assertEqual({v['url'] for v in cal.values() if not v.get('next')},set(pages[-2:]))
+        self.assertTrue(all('error' in v for v in cal.values() if not v.get('next')))
+
     def test_403_is_not_a_statistical_rejection(self):
         k=market46.BANK
         f=market46.F
