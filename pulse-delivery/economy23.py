@@ -251,6 +251,38 @@ def record(key, entry, day, old=None):
                 methodology_note=method, **extra)
 
 
+def rental_edition(inputs, start):
+    """Dates belong to the shared release, not to each series' revision history."""
+    a, b = inputs['stock'], inputs['flow']
+    require((a['file'], a['sha256'], a['url']) == (b['file'], b['sha256'], b['url']),
+            'Different rental files')
+    p = max(a['history'])
+    require(p == max(b['history']), 'Different latest rental months')
+    require(a['publication_date'] == b['publication_date'], 'Conflicting rental publication dates')
+    if a['publication_date']:
+        return
+    # A CSV may be available before its release page can be read. Never copy
+    # a date from a different observation or from just one of the two series.
+    prior = start[STOCK], start[FLOW]
+    pub = prior[0].get('publication_date')
+    if not pub or any(v['period'] != p or v.get('publication_date') != pub for v in prior):
+        return
+    # The reviewed release table and the downloadable levels can differ by
+    # 0.1 point due to rounding. Check both published headline measures, as
+    # stats23._edition does. Older months may have been revised independently.
+    for v, old in zip((a, b), prior):
+        if old['sources'][0]['mode'] == 'reviewed economic tables':
+            slug = urlsplit(old['sources'][0]['url']).path.rstrip('/').split('/')[-1]
+            if Path(urlsplit(v['url']).path).name.lower() != slug + '.csv':
+                return
+            require(abs(v['history'][p] - old['history'][p]) <= 0.100001 and
+                    abs(v['monthly'][p] - old['monthly_change'][p]) <= 0.100001,
+                    'Rental CSV disagrees with reviewed release')
+        elif old['source_sha256'] != v['sha256']:
+            return
+    a['publication_date'] = b['publication_date'] = pub
+
+
 def add(root, release, edits, report, day):
     import run82
     initial = baseline()
@@ -263,6 +295,15 @@ def add(root, release, edits, report, day):
         try:
             inputs = live.get(group, {})
             require(inputs.keys() == keys.keys(), 'Source unavailable')
+            if group == 'rent':
+                report['rental_edition'] = {}
+                for name, key in keys.items():
+                    v, prior = inputs[name], start[key]
+                    revised = [p for p, x in prior['history'].items() if p in v['history'] and
+                               (x != v['history'][p] or prior['monthly_change'][p] != v['monthly'].get(p))]
+                    report['rental_edition'][name] = dict(first=min(v['history']), latest=max(v['history']),
+                                                         source_date=v['publication_date'], revised_months=revised)
+                rental_edition(inputs, start)
             rows = {}
             for name,key in keys.items():
                 v = inputs[name]
@@ -271,16 +312,14 @@ def add(root, release, edits, report, day):
                         and sha256((root/v['file']).read_bytes()).hexdigest()==v['sha256'], 'Unverified input')
                 v['retrieved'] = info['retrieved']
                 prior = start[key]
-                if (not v['publication_date'] and prior['period']==max(v['history'])
+                if (group != 'rent' and not v['publication_date'] and prior['period']==max(v['history'])
                         and all(prior['history'][p] == v['history'][p] for p in prior['history'].keys() & v['history'].keys())
                         and all(prior.get('monthly_change',{}).get(p) == v['monthly'][p]
                                 for p in prior.get('monthly_change',{}).keys() & v.get('monthly',{}).keys())):
                     v['publication_date'] = prior.get('publication_date')
                 rows[key] = record(key, v, day, prior)
-            if group == 'rent':
-                a, b = rows[STOCK], rows[FLOW]
-                require(a['history'].keys()==b['history'].keys() and a['source_sha256']==b['source_sha256']
-                        and a['publication_date']==b['publication_date'], 'Rental editions differ')
+            # record() checks every month of each series, including all prior
+            # coverage. Preserve any extra early observations in either index.
             require(not run82.release.validate(rows), 'Invalid economic series')
         except Exception as exc:
             for name,key in keys.items():

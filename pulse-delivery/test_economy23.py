@@ -55,6 +55,8 @@ class EconomicRelease(unittest.TestCase):
 
     def acquire(self,old):
         edits={}
+        self.report['verified'] = []
+        self.report.pop('adapter_failures', None)
         e.add(self.root,dict(metrics=old),edits,self.report,m.DAY)
         return edits
 
@@ -88,6 +90,91 @@ class EconomicRelease(unittest.TestCase):
         self.acquire({})
         self.assertEqual(set(self.report['retained']),{e.STOCK,e.FLOW})
         self.assertEqual(set(self.report['verified']),{e.GDP,e.INV})
+
+    def rent_download(self, raw):
+        self.inputs()
+        meta = self.root / 'economic-inputs.json'
+        data = json.loads(meta.read_bytes())
+        file = 'economic-rent.csv'
+        (self.root / file).write_bytes(raw)
+        digest = sha256(raw).hexdigest()
+        self.files[file] = dict(status='candidate', url=s.SPI_FILE, sha256=digest, retrieved=m.DAY)
+        rows = s.stats.fetch('rent', m.DAY, {s.SPI_PAGE:s.page(s.SPI,'2026-12-18'),
+                                            s.SPI_FILE:raw}.__getitem__)
+        for row in rows.values():
+            del row['raw']
+            row.update(file=file, sha256=digest, publication_date=None)
+        data['rent'] = rows
+        meta.write_text(json.dumps(data))
+        return meta
+
+    @staticmethod
+    def csv():
+        data = s.HEADER
+        for name, last, now in [('S',1000,1001),('F',998,1007)]:
+            for i in range(25):
+                period = s.stats._shift('2024-11',i).replace('-','.')
+                level = {23:last,24:now}.get(i,1000)
+                data += f'CPIM.SE9041{name},{period},{level},,F,Index,0\n'
+        return data.encode()
+
+    def test_shared_rental_date_despite_one_prior_revision(self):
+        prior = self.acquire({})
+        self.rent_download(self.csv())
+        # Exactly one series agrees with the newly calculated history.
+        data = json.loads((self.root/'economic-inputs.json').read_bytes())['rent']
+        for name, key in e.GROUPS['rent'].items():
+            for p in prior[key]['history']:
+                prior[key]['history'][p] = data[name]['history'][p]
+                prior[key]['monthly_change'][p] = data[name]['monthly'][p]
+        prior[e.FLOW]['history']['2026-01'] += .1
+        rows = self.acquire(prior)
+        for key in (e.FLOW, e.STOCK):
+            self.assertIn(key, self.report['verified'])
+            self.assertEqual(rows[key]['publication_date'], '2026-12-18')
+            self.assertEqual(rows[key]['sources'][0]['url'], s.SPI_FILE)
+        self.assertEqual(rows[e.FLOW]['history']['2026-01'], 0)
+        self.assertFalse(self.acquire(rows))
+
+    def test_same_file_keeps_longer_history_and_detects_later_loss(self):
+        prior = self.acquire({})
+        self.rent_download(self.csv() + b'CPIM.SE9041F,2024.10,1000,,F,Index,0\n')
+        rows = self.acquire(prior)
+        self.assertEqual(len(rows[e.FLOW]['history']), 14)
+        self.assertEqual(len(rows[e.STOCK]['history']), 13)
+        self.rent_download(self.csv())
+        self.acquire(rows)
+        self.assertEqual(set(self.report['retained']), {e.STOCK,e.FLOW})
+
+    def test_reject_mismatched_rental_pair_and_missing_periods(self):
+        prior = self.acquire({})
+        for change in ('date','period','file','gap','headline'):
+            with self.subTest(change=change):
+                meta = self.rent_download(self.csv())
+                data = json.loads(meta.read_bytes())
+                flow = data['rent']['flow']
+                if change == 'date':
+                    flow['publication_date'] = '2026-12-18'
+                elif change == 'period':
+                    flow['history'].pop('2026-11')
+                elif change == 'file':
+                    flow['url'] = s.GDP_FILE
+                elif change == 'gap':
+                    flow['history'].pop('2026-07')
+                else:
+                    flow['monthly']['2026-11'] = 4
+                meta.write_text(json.dumps(data))
+                self.acquire(prior)
+                self.assertEqual(set(self.report['retained']), {e.STOCK,e.FLOW})
+
+    def test_next_rental_month_does_not_inherit_a_date(self):
+        prior = self.acquire({})
+        meta = self.rent_download(self.csv())
+        inputs = json.loads(meta.read_bytes())['rent']
+        for row in inputs.values():
+            row['history']['2026-12'] = .2
+        e.rental_edition(inputs, prior)
+        self.assertTrue(all(row['publication_date'] is None for row in inputs.values()))
 
     def test_delta_rollover_revisions_and_gaps(self):
         prior=self.acquire({})

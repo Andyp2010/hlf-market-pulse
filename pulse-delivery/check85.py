@@ -81,6 +81,22 @@ class Checks(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.analyse(d)
 
+    def test_late_workbook_identified_without_hiding_alerts(self):
+        d = data()
+        d["files"]["mcert-chai.xlsx"] = {"status":"candidate"}
+        d["health"]["metrics"]["rent"].update(overdue=True, observation="2026-06-30",
+                                             rule="MCERT CHAI schedule for 2026-09")
+        d["health"]["critical"] = ["Expected release needs review • rent"]
+        brief, counts, issues = r.analyse(d)
+        self.assertIn("Waiting for MCERT workbook", brief)
+        self.assertIn("2026-06", str(issues))
+        self.assertIn("2026-09", str(issues))
+        self.assertIn(d["health"]["critical"][0], str(issues))
+        d["health"]["critical"].append("Expected release needs review • fhb")
+        self.assertEqual(r.analyse(d)[0], "Review needed")
+        d["files"]["mcert-chai.xlsx"] = {"status":"failed", "error":"timeout"}
+        self.assertIn("failed download", r.analyse(d)[0])
+
     def test_adapter_error_does_not_expose_response(self):
         d = data()
         d["adapter_failures"] = {"income": "secret"}
