@@ -4293,17 +4293,17 @@
   "nz-real-residential-investment": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2026-12-22",
+   "checked": "2026-12-23",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-23",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": true,
-   "reason": "Source or linked calculation held",
+   "reason": "",
    "review": "2027-03-18",
    "rule": "Next quarterly GDP release",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "nz-rent-affordability-change": {
@@ -5262,7 +5262,5 @@
   "region": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv?m=e4240f5f5b899877f6abe5e3f638b8118863d41c",
   "tla": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-december-2026.csv?m=d857eee64b682eaa465826fb5843d4b8418f0678"
  },
- "warnings": {
-  "calendar": "2026-12-23"
- }
+ "warnings": {}
 }
