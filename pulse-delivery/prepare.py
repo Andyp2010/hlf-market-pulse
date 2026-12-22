@@ -210,10 +210,13 @@ def main(edition,source=None):
                  (OUT/"live"/(k+".json")).is_file()]
         if (OUT/'household-comparisons/data.json').is_file():
             probes.append('household-comparisons/data.json')
-            probes.extend(k+'/data.json' for k in family22.SPECS)
-        probes.extend(k+'/data.json' for k in sorted(set(economy23.SPECS) | housing23.RELATED |
-            {k for k in read('source-status/data.json')['metrics'] if k.endswith('-affordability-change')} |
-            {'fhb-share','refinance','settled-rates','existing-mortgage-stock-lvr-refix','nz-median-house-price-quartiles','mcert-house-price-index-yoy'}))
+        # Match every active dataset served by Pages to this validated build.
+        # Aliases and article eligibility do not define the catalogue.
+        metrics=read('source-status/data.json')['metrics']
+        check(len(metrics)==read('qa-report.json')['active_dataset_count'], 'Incomplete public audit list')
+        probes.extend(safe(key+'/data.json') for key in sorted(metrics))
+        probes.extend(['qa-report.json','article-bubbles.json','hlf-market-pulse.json'])
+        print('Public verification includes',len(metrics),'individual dataset files.')
         qa=read("release-status.json")
         report=json.loads((ROOT/'source-review.json').read_bytes())
         checks=report['health']
