@@ -212,6 +212,12 @@ def analyse(data):
         distinct = {c.get("url", k) for k, c in calendar.items() if c.get("next")}
         live = {c.get("url", k) for k, c in calendar.items() if c.get("method") == "retrieved"}
         counts.insert(2, f"RBNZ release schedules available {len(distinct)}. Refreshed this run {len(live)}.")
+        pending = {v["url"] for v in calendar.values() if v.get("pending_release")}
+        if pending:
+            counts.append(f"{len(pending)} RBNZ schedules are due later today. "
+                          "Releases start at 3 pm New Zealand time. Original dates preserved.")
+    if any(item.get("http") == 429 for item in reserve.get("requests", [])):
+        issues.append("RBNZ rate limited this run (HTTP 429). Pulse stopped further RBNZ requests.")
     if "discovery" not in data:
         issues.append("The release discovery log is missing.")
     for msg in data.get("discovery", {}).get("warnings", []):

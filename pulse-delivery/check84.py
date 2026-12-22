@@ -1,7 +1,7 @@
 """Offline tests against the actual packaged runtime. No publication, credentials or network."""
 import sys, tempfile, zipfile, io, json, unittest
 from pathlib import Path
-from datetime import date
+from datetime import date, datetime
 from urllib.error import HTTPError
 from unittest.mock import patch
 import os
@@ -234,6 +234,65 @@ class Recovery86(unittest.TestCase):
                          opener=MockOpener(lambda req:Fake(req.full_url,body)))
         client.calls=used
         return client
+
+    def test_overnight_rollover_preserves_verified_dates_until_three_pm_nz(self):
+        pages=rb.pages(self.keys)
+        due=set(sorted(set(pages.values()))[:9])
+        stored={p:dict(checked='2026-12-22',published='2026-11-25',
+                       next='2026-12-23' if p in due else '2027-01-14')
+                for p in pages.values()}
+        for instant in ('2026-12-22T12:00:21+00:00','2026-12-23T01:59:59+00:00'):
+            c=self.calendar_client(used=22)
+            cal=rb.calendar_pages(c,self.keys,initial={},previous={'calendar_cache':stored},
+                                  now=datetime.fromisoformat(instant))
+            self.assertFalse(c.events)
+            self.assertEqual({v['url'] for v in cal.values() if v.get('pending_release')},due)
+            for k,url in pages.items():
+                self.assertEqual({f:cal[k][f] for f in stored[url]},stored[url])
+        c=self.calendar_client(used=22,published='2026-12-23')
+        cal=rb.calendar_pages(c,self.keys,initial=stored,
+                              now=datetime.fromisoformat('2026-12-23T02:00:00+00:00'))
+        self.assertCountEqual([e['url'] for e in c.events],due)
+        self.assertFalse(any(v.get('pending_release') for v in cal.values()))
+        self.assertTrue(all(v['next']>'2026-12-23' for v in cal.values()))
+
+    def test_winter_rollover_requires_fresh_verified_schedule(self):
+        key,page=next(iter(rb.pages(self.keys).items()))
+        early=datetime.fromisoformat('2026-06-23T02:59:59+00:00')
+        cutoff=datetime.fromisoformat('2026-06-23T03:00:00+00:00')
+        for checked,nxt in [('2026-06-15','2026-06-23'),('2026-06-21','2026-06-22'),(None,None)]:
+            stored={page:dict(checked=checked,published='2026-05-25',next=nxt)} if checked else {}
+            c=self.calendar_client(published='2026-05-25',upcoming='2026-06-23')
+            row=rb.calendar_pages(c,[key],initial=stored,now=early)[key]
+            self.assertEqual((len(c.events),row['method'],row['pending_release']),(1,'retrieved',True))
+            again=rb.calendar_pages(c,[key],initial={page:row},now=early)[key]
+            self.assertEqual((len(c.events),again['method']),(1,'saved'))
+            overdue=rb.calendar_pages(c,[key],initial={page:row},now=cutoff)[key]
+            self.assertEqual(len(c.events),2)
+            self.assertIn('error',overdue)
+            self.assertNotIn('next',overdue)
+
+    def test_economic_input_precedes_paced_calendar_and_429_stops_requests(self):
+        instants=[]
+        t=[0]
+        book='https://www.rbnz.govt.nz/statistics/series/hc31.xlsx'
+        economic='https://www.rbnz.govt.nz/statistics/series/hm10.xlsx'
+        urls=['https://www.rbnz.govt.nz/statistics/series/'+n for n in ('a','b','c')]
+        def request(req):
+            u=req.full_url
+            instants.append((u,t[0]))
+            if u==rb.INDEX:return Fake(u,self.markup([book]).encode())
+            if u==urls[1]:raise HTTPError(u,429,'denied',{},None)
+            return Fake(u)
+        c=rb.Client(lambda:t[0],lambda delay:t.__setitem__(0,t[0]+delay),MockOpener(request))
+        with patch.object(rb,'pages',return_value=dict(enumerate(urls))):
+            trace=rb.run({'hc31.xlsx':[book]},lambda *args:None,
+                         lambda name,err:self.fail(str(err)),client=c,
+                         before_calendar=lambda client:client.get(economic))
+        self.assertEqual([u for u,t in instants],[rb.INDEX,book,economic,*urls[:2]])
+        self.assertGreaterEqual(instants[-1][1]-instants[-2][1],80)
+        self.assertEqual(trace['requests'][-1]['http'],429)
+        self.assertIn('error',trace['calendar'][2])
 
     def test_elapsed_c12_precedes_older_future_dates(self):
         pages=rb.pages(self.keys)

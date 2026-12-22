@@ -58,11 +58,10 @@ def install(lib):
                           f'len(data)!={n+len(SPECS)} or passed+total!={n+len(SPECS)}'))
     patch('download82.py',
           ('        bank=pool.submit(reserve84.run,reserve,save,fail,previous=previous,',
-           '''        paced=reserve84.Client()
-        stats_job=pool.submit(economy23.stats_inputs,get,use_browser,nzdate().isoformat())
-        bank=pool.submit(reserve84.run,reserve,save,fail,client=paced,previous=previous,'''),
-          ('        trace=bank.result()', '''        trace=bank.result()
-        economy23.collect(root,stats_job.result(),paced,nzdate().isoformat(),save,fail)'''))
+           '''        stats_job=pool.submit(economy23.stats_inputs,get,use_browser,nzdate().isoformat())
+        def economic_files(client):
+            economy23.collect(root,stats_job.result(),client,nzdate().isoformat(),save,fail)
+        bank=pool.submit(reserve84.run,reserve,save,fail,before_calendar=economic_files,previous=previous,'''))
     patch('reader.py', ('    entry = LEDGER.get(s["sha256"])',
           '''    if s.get('mode') in ('official economic release', 'reviewed economic tables') and s.get('published'):
         return date.fromisoformat(s['published']).isoformat()

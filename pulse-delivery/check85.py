@@ -53,6 +53,16 @@ class Checks(unittest.TestCase):
             r.report(self.env, self.path)
             send.assert_not_called()
 
+    def test_pending_release_is_informational_and_rate_limit_is_an_issue(self):
+        d = data()
+        entry = d["reserve"]["calendar"]["hc31.xlsx"]
+        entry.update(url="https://www.rbnz.govt.nz/statistics/series/c31", pending_release=True)
+        _, counts, issues = r.analyse(d)
+        self.assertFalse(issues)
+        self.assertIn("3 pm", str(counts))
+        d["reserve"]["requests"] = [{"http": 429}]
+        self.assertIn("HTTP 429", str(r.analyse(d)[2]))
+
     def test_new_retention(self):
         self.assertIn("1 series retained", r.analyse(hold())[0])
 
