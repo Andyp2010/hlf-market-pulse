@@ -2144,17 +2144,17 @@
    "published": "2026-11-26"
   },
   "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/new-residential-mortgage-standard-interest-rates": {
-   "checked": "2026-12-18",
+   "checked": "2026-12-22",
    "next": "2027-01-14",
    "published": "2026-12-07"
   },
   "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/new-residential-mortgage-weighted-average-interest-rates": {
-   "checked": "2026-12-18",
+   "checked": "2026-12-22",
    "next": "2027-01-18",
    "published": "2026-12-04"
   },
   "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/yields-on-loans": {
-   "checked": "2026-12-18",
+   "checked": "2026-12-22",
    "next": "2027-01-14",
    "published": "2026-12-07"
   },
@@ -2194,7 +2194,7 @@
    "published": "2026-11-25"
   },
   "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation": {
-   "checked": "2026-12-19",
+   "checked": "2026-12-22",
    "next": "2027-01-29",
    "published": "2026-10-27"
   },
@@ -2896,7 +2896,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-18-month-rate": {
@@ -2912,7 +2912,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-2-year-rate": {
@@ -2928,7 +2928,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-3-year-rate": {
@@ -2944,7 +2944,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-4-year-rate": {
@@ -2960,7 +2960,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-5-year-rate": {
@@ -2976,7 +2976,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-6-month-rate": {
@@ -2992,7 +2992,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-floating-rate": {
@@ -3008,7 +3008,7 @@
    "reason": "",
    "review": "2026-12-29",
    "rule": "Weekly price review",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "hlpi-household-living-costs-interest": {
@@ -3044,7 +3044,7 @@
    "table_release": null
   },
   "household-debt-servicing-burden": {
-   "calendar_checked": "2026-12-19",
+   "calendar_checked": "2026-12-22",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation",
    "checked": "2026-12-22",
@@ -3757,7 +3757,7 @@
    "table_release": null
   },
   "low-equity-margin-penalty-spread": {
-   "calendar_checked": "2026-12-18",
+   "calendar_checked": "2026-12-22",
    "calendar_due": "2027-01-14",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/new-residential-mortgage-standard-interest-rates",
    "checked": "2026-12-22",
@@ -3872,7 +3872,7 @@
    "table_release": null
   },
   "mortgage-excess-repayments": {
-   "calendar_checked": "2026-12-19",
+   "calendar_checked": "2026-12-22",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation",
    "checked": "2026-12-22",
@@ -4287,7 +4287,7 @@
    "reason": "",
    "review": "2027-03-18",
    "rule": "Next quarterly GDP release",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "nz-real-residential-investment": {
@@ -4303,7 +4303,7 @@
    "reason": "",
    "review": "2027-03-18",
    "rule": "Next quarterly GDP release",
-   "status": "updated",
+   "status": "checked",
    "table_release": null
   },
   "nz-rent-affordability-change": {
@@ -4344,33 +4344,33 @@
   "nz-rental-price-index-flow": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2026-12-21",
+   "checked": "2026-12-22",
    "due_soon": false,
    "expires": "2027-04-04",
-   "failed_since": "2026-12-22",
+   "failed_since": null,
    "observation": "2026-11-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Source or linked calculation held",
+   "reason": "",
    "review": "2027-01-19",
    "rule": "Next monthly Stats NZ rent release",
-   "status": "retained",
+   "status": "updated",
    "table_release": null
   },
   "nz-rental-price-index-stock": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2026-12-21",
+   "checked": "2026-12-22",
    "due_soon": false,
    "expires": "2027-04-04",
-   "failed_since": "2026-12-22",
+   "failed_since": null,
    "observation": "2026-11-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Source or linked calculation held",
+   "reason": "",
    "review": "2027-01-19",
    "rule": "Next monthly Stats NZ rent release",
-   "status": "retained",
+   "status": "updated",
    "table_release": null
   },
   "nz-underutilisation-rate": {
@@ -4780,7 +4780,7 @@
    "table_release": null
   },
   "settled-rates": {
-   "calendar_checked": "2026-12-18",
+   "calendar_checked": "2026-12-22",
    "calendar_due": "2027-01-18",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/new-residential-mortgage-weighted-average-interest-rates",
    "checked": "2026-12-22",
