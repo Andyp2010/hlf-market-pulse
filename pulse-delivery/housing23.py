@@ -5,6 +5,7 @@ import math
 import re
 from datetime import date, datetime, timedelta
 from urllib.parse import urlsplit, unquote
+from zoneinfo import ZoneInfo
 
 HUD = 'https://www.hud.govt.nz/stats-and-insights/stats-and-insights-release-schedule/product-release-by-date'
 IRD = 'https://www.ird.govt.nz/about-us/tax-statistics/statistics-timetable'
@@ -30,6 +31,9 @@ def install(lib):
          '    sets=list(groups.values())+[HLF,MONTH,market46.BANKS,housing23.RELATED]'),
         ('quality84.py', '        failure=None if k in ok',
          '        housing23.review(a,k,v,prev,day,report.get("discovery",{}))\n        failure=None if k in ok'),
+        ('quality84.py', "    report['health']=dict(warnings=notices,critical=critical,metrics=rows)",
+         "    report['health']=dict(warnings=notices,critical=critical,metrics=rows)\n"
+         "    housing23.classify_chai_delay(report,m,day)"),
     ]
     for name, old, new in hooks:
         path = lib / name
@@ -39,20 +43,22 @@ def install(lib):
         path.write_text('import housing23\n' + source.replace(old, new))
 
 
+def chai_edition(link):
+    url = urlsplit(link)
+    if url.scheme != 'https' or url.netloc != 'www.hud.govt.nz' or not url.path.startswith('/assets/'):
+        return None
+    name = unquote(url.path.split('/')[-1])
+    match = re.fullmatch(
+        r'(?:20\d{2}(?:0[1-9]|1[0-2])Pub[-_ ])?CHAI[-_ ]data[-_ ]download[-_ ]'
+        r'(March|June|September|December|Mar|Jun|Sep|Dec)[-_ ](20\d{2})(?:[-_ ]v(\d+))?[.]xlsx',
+        name, re.I)
+    if match:
+        month = datetime.strptime(match[1][:3], '%b').month
+        return int(match[2]), month, int(match[3] or 0)
+
+
 def chai_link(links):
-    options = set()
-    for link in links:
-        url = urlsplit(link)
-        if url.scheme != 'https' or url.netloc != 'www.hud.govt.nz' or not url.path.startswith('/assets/'):
-            continue
-        name = unquote(url.path.split('/')[-1])
-        match = re.fullmatch(
-            r'(?:20\d{2}(?:0[1-9]|1[0-2])Pub[-_ ])?CHAI[-_ ]data[-_ ]download[-_ ]'
-            r'(March|June|September|December|Mar|Jun|Sep|Dec)[-_ ](20\d{2})(?:[-_ ]v(\d+))?[.]xlsx',
-            name, re.I)
-        if match:
-            month = datetime.strptime(match[1][:3], '%b').month
-            options.add(((int(match[2]), month, int(match[3] or 0)), link))
+    options = {(edition, link) for link in links if (edition := chai_edition(link))}
     if not options:
         raise ValueError('Missing MCERT CHAI workbook')
     latest = max(options)[0]
@@ -60,6 +66,49 @@ def chai_link(links):
     if len(choices) != 1:
         raise ValueError('Ambiguous MCERT CHAI edition')
     return choices[0]
+
+
+def classify_chai_delay(report, metrics, day):
+    """A newly checked, still-current prior workbook can explain a missed release.
+
+    Never waive a missing download, invalid source, mixed group or expired figure.
+    Retain each review date and overdue flag in the public register.
+    """
+    import housing66
+    from quality84 import monthend
+    health = report['health']
+    keys = set(housing66.CHAI)
+    alerts = {'Expected release needs review • ' + k for k in keys}
+    if not alerts <= set(health['critical']) or not keys <= set(report['verified']):
+        return
+    file = report['files'].get(housing66.FILE, {})
+    edition = chai_edition(file.get('url', ''))
+    digest = file.get('sha256', '')
+    if not edition or file.get('status') != 'candidate' or not re.fullmatch('[0-9a-f]{64}', digest):
+        return
+    try:
+        stamp = datetime.fromisoformat(file['retrieved'])
+    except (KeyError, TypeError, ValueError):
+        return
+    if stamp.tzinfo is None or stamp.astimezone(ZoneInfo('Pacific/Auckland')).date() != day:
+        return
+    period = f'{edition[0]:04d}-{edition[1]:02d}'
+    target = str(monthend(period, 3))[:7]
+    for key in keys:
+        row = health['metrics'][key]
+        metric = metrics[key]
+        if (not row['overdue'] or row['status'] not in ('checked', 'updated')
+                or row['checked'] != str(day) or row['expires'] <= str(day)
+                or row.get('review_basis') != HUD or row.get('review_by', '9999') >= str(day)
+                or row.get('rule') != 'MCERT CHAI schedule for ' + target
+                or row['observation'] != str(monthend(period))
+                or metric['period'] != period or metric['source_sha256'] != digest):
+            return
+    notice = (f'MCERT affordability data covers {period}. Waiting for {target} for {len(keys)} series. '
+              'Pulse checks the ministry workbook daily.')
+    health['critical'] = [item for item in health['critical'] if item not in alerts]
+    health['warnings'].append(notice)
+    health['chai_waiting'] = notice
 
 
 def plain(raw):

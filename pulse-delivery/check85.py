@@ -88,7 +88,7 @@ class Checks(unittest.TestCase):
                                              rule="MCERT CHAI schedule for 2026-09")
         d["health"]["critical"] = ["Expected release needs review • rent"]
         brief, counts, issues = r.analyse(d)
-        self.assertIn("Waiting for MCERT workbook", brief)
+        self.assertEqual(brief, "Review needed")
         self.assertIn("2026-06", str(issues))
         self.assertIn("2026-09", str(issues))
         self.assertIn(d["health"]["critical"][0], str(issues))
@@ -96,6 +96,31 @@ class Checks(unittest.TestCase):
         self.assertEqual(r.analyse(d)[0], "Review needed")
         d["files"]["mcert-chai.xlsx"] = {"status":"failed", "error":"timeout"}
         self.assertIn("failed download", r.analyse(d)[0])
+
+    def test_confirmed_ministry_delay_is_visible_but_not_a_failed_run(self):
+        d = data()
+        d["files"]["mcert-chai.xlsx"] = {"status":"candidate"}
+        notice = "Waiting for the next MCERT workbook. Pulse checks daily."
+        d["health"]["warnings"].append(notice)
+        d["health"]["chai_waiting"] = notice
+        for area in ("nz", "wellington"):
+            for measure in ("deposit", "mortgage", "rent"):
+                k = f"{area}-{measure}-affordability-change"
+                d["verified"].append(k)
+                d["health"]["metrics"][k] = dict(status="checked", overdue=True,
+                    observation="2026-06-30", rule="MCERT CHAI schedule for 2026-09")
+        self.path.write_text(json.dumps(d))
+        with patch.dict(os.environ, {"GITHUB_OUTPUT":"out"}):
+            r.inspect(self.path)
+        self.assertIn("alert=no", Path("out").read_text().splitlines())
+        self.assertIn("Waiting for MCERT workbook", Path("out").read_text())
+        self.assertIn(notice, r.analyse(d)[1])
+        for field, key, change in (("health","critical",["Expected release needs review • other"]),
+                                   ("files","mcert-chai.xlsx",{"status":"failed"}),
+                                   ("banks","status","retained"), ("health","warnings",[])):
+            item=json.loads(json.dumps(d))
+            item[field][key]=change
+            self.assertTrue(r.analyse(item)[2],key)
 
     def test_adapter_error_does_not_expose_response(self):
         d = data()

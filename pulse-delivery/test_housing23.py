@@ -96,6 +96,44 @@ class HousingChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.chai.calculate(self.lib)
 
+    def test_only_a_verified_older_workbook_can_explain_the_delay(self):
+        day = date(2026,12,22)
+        keys = set(self.chai.CHAI)
+        old = 'https://www.hud.govt.nz/assets/CHAI-data-download-June-2026-v2.xlsx?m=abc'
+        workbook = dict(url=old, sha256='a'*64, retrieved='2026-12-21T17:00:00+00:00', status='candidate')
+        metrics = {k:dict(period='2026-06',source_sha256='a'*64) for k in keys}
+        rows = {k:dict(status='checked', checked=str(day), observation='2026-06-30',
+                       overdue=True, review='2026-12-31', expires='2027-01-26') for k in keys}
+        for k in keys:
+            h.review(rows[k], k, metrics[k], {}, day, {})
+        critical = ['Expected release needs review • '+k for k in keys] + ['Unrelated failure']
+        report = dict(files={self.chai.FILE:workbook}, verified=list(keys), edition='2026-12-20',
+                      health=dict(metrics=rows, critical=critical, warnings=[]))
+        ok = copy.deepcopy(report)
+        h.classify_chai_delay(ok,metrics,day)
+        self.assertEqual(ok['health']['critical'],['Unrelated failure'])
+        self.assertIn(ok['health']['chai_waiting'],ok['health']['warnings'])
+        self.assertEqual(rows,ok['health']['metrics'])
+        key = min(keys)
+        for case in ('failed','different','expired','date','retained','partial','new-file','hash','stale','no-url'):
+            with self.subTest(case=case):
+                bad = copy.deepcopy(report)
+                entry = bad['files'][self.chai.FILE]
+                row = bad['health']['metrics'][key]
+                if case=='failed': entry['status']='failed'
+                if case=='different': row['observation']='2026-03-31'
+                if case=='expired': row['expires']=str(day)
+                if case=='date': row['checked']='2026-12-21'
+                if case=='retained': row['status']='retained'
+                if case=='partial': bad['verified'].pop()
+                if case=='new-file': entry['url']=old.replace('June','September')
+                if case=='hash': entry['sha256']='b'*64
+                if case=='stale': entry['retrieved']='2026-12-20T17:00:00Z'
+                if case=='no-url': del entry['url']
+                h.classify_chai_delay(bad,metrics,day)
+                self.assertEqual(bad['health']['critical'],critical)
+                self.assertNotIn('chai_waiting',bad['health'])
+
     def test_index_date_is_separate_from_publication(self):
         raw = b'<a>Monthly KiwiSaver data - November 2025 to November 2026</a> Dec 2026 Last updated: <time>21 Dec 2026</time>'
         index = h.ird_index(raw)

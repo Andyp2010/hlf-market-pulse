@@ -224,19 +224,21 @@ def analyse(data):
         if audit.get('issues'):
             issues.append('Article review needed')
             issues.extend('  '+clean(x) for x in audit['issues'][:8])
-    # One published workbook drives six series. Keep all overdue alerts and
-    # identify the shared dependency separately from a failed deployment.
+    # Only the source validator can confirm a late ministry workbook. A
+    # retained series or any independent critical alert still fails the job.
     waiting = [row for row in metrics.values() if row.get("overdue") and
                row["status"] in ("checked", "updated") and
                row.get("rule","").startswith("MCERT CHAI schedule for ")]
-    only_chai = False
-    if waiting and files.get("mcert-chai.xlsx",{}).get("status") == "candidate":
+    notice = health.get("chai_waiting")
+    delay = (len(waiting) == 6 and notice and notice in health.get("warnings", [])
+             and files.get("mcert-chai.xlsx",{}).get("status") == "candidate")
+    if delay:
+        counts.append(clean(notice))
+    elif waiting and files.get("mcert-chai.xlsx",{}).get("status") == "candidate":
         targets = sorted({clean(row["rule"].split()[-1]) for row in waiting})
         accepted = sorted({clean(row["observation"][:7]) for row in waiting})
-        only_chai = not issues and set(health["critical"]) == {
-            "Expected release needs review • "+k for k,row in metrics.items() if row in waiting}
-        issues.append(f"MCERT affordability workbook checked through {short_list(accepted)}. "
-                      f"Waiting for {short_list(targets)} for {len(waiting)} series. Pulse retries daily.")
+        issues.append(f"MCERT affordability workbook needs review. Checked through {short_list(accepted)}. "
+                      f"Expected {short_list(targets)} for {len(waiting)} series.")
         issues.append("  https://www.hud.govt.nz/stats-and-insights/change-in-housing-affordability-indicators/about-the-indicators")
     if health["critical"]:
         extra = [clean(x) for x in health["critical"] if clean(x) not in issues and not str(x).startswith("Retained on consecutive checks")]
@@ -252,7 +254,7 @@ def analyse(data):
         brief = f"{len(bad)} failed {label}, {len(retained)} series retained"
     elif retained:
         brief = f"{len(retained)} series retained"
-    elif only_chai:
+    elif delay and not issues:
         brief = f"Waiting for MCERT workbook | {len(waiting)} overdue"
     else:
         brief = "Review needed" if issues else "Passed"
