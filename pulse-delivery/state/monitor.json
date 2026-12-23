@@ -2249,14 +2249,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "back-book-vs-new-settled-mortgage-rate": {
@@ -2329,7 +2329,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "bridging-and-other-purpose-lending": {
@@ -2346,7 +2346,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "build-cost-inflation": {
@@ -2355,14 +2355,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-06-07",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "building-insurance-inflation": {
@@ -2371,14 +2371,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-06-07",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "business-backed-residential-mortgages": {
@@ -2395,7 +2395,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "consent-value-per-square-metre": {
@@ -2461,7 +2461,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "contents-insurance-inflation": {
@@ -2470,14 +2470,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-06-07",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "council-deposit-benchmarks": {
@@ -2536,14 +2536,14 @@
    "checked": "2026-12-24",
    "due_soon": true,
    "expires": "2027-01-01",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "dti-headroom": {
@@ -2577,7 +2577,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "equivalised-household-income-family-size": {
@@ -2586,14 +2586,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-11",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "existing-mortgage-stock-lvr-refix": {
@@ -2627,7 +2627,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-annual-milestone": {
@@ -2644,7 +2644,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-average-loan-size": {
@@ -2661,7 +2661,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-bank-lvr-priority": {
@@ -2678,7 +2678,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-income-by-dti-band": {
@@ -2695,7 +2695,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-loan-size-gap": {
@@ -2712,7 +2712,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-low-deposit": {
@@ -2729,7 +2729,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-monthly-lending-volume": {
@@ -2746,7 +2746,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-regional-kiwisaver": {
@@ -2779,7 +2779,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-typical-dti": {
@@ -2796,7 +2796,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-typical-income": {
@@ -2813,7 +2813,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fhb-vs-investors": {
@@ -2830,7 +2830,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "fixed-vs-floating-rate-mix": {
@@ -2873,14 +2873,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-06-07",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "hlf-average-1-year-rate": {
@@ -3017,14 +3017,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-06-07",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "house-price-vs-wage-growth": {
@@ -3066,14 +3066,14 @@
    "checked": "2026-12-24",
    "due_soon": true,
    "expires": "2027-01-01",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "household-housing-cost-over-30-percent": {
@@ -3082,14 +3082,14 @@
    "checked": "2026-12-24",
    "due_soon": true,
    "expires": "2027-01-01",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "household-living-costs-by-income": {
@@ -3098,14 +3098,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "household-median-gross-income": {
@@ -3114,14 +3114,14 @@
    "checked": "2026-12-24",
    "due_soon": true,
    "expires": "2027-01-01",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "household-net-worth-by-composition": {
@@ -3130,14 +3130,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2028-04-30",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "household-net-worth-mean": {
@@ -3146,14 +3146,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2028-04-30",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "household-wealth-by-quintile": {
@@ -3162,14 +3162,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2028-04-30",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "household-wealth-distribution": {
@@ -3178,14 +3178,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2028-04-30",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "hpi-low-vs-high-value-tiers": {
@@ -3210,14 +3210,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2028-04-10",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "individual-net-worth-by-age": {
@@ -3226,14 +3226,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2028-04-30",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "interest-only": {
@@ -3267,7 +3267,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "investor-equity-tiers": {
@@ -3284,7 +3284,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "investor-high-dti-share": {
@@ -3318,7 +3318,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "investor-new-build-lvr": {
@@ -3335,7 +3335,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "investors": {
@@ -3352,7 +3352,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "ird-family-trusts-rental-income": {
@@ -3746,14 +3746,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-06-07",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "low-equity-margin-penalty-spread": {
@@ -3796,14 +3796,14 @@
    "constrained_by": "lower-quartile-deposit-weeks-of-pay",
    "due_soon": false,
    "expires": "2027-05-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-05-28",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "lower-quartile-deposit-weeks-of-pay": {
@@ -3813,14 +3813,14 @@
    "constrained_by": "nz-median-house-price-quartiles",
    "due_soon": false,
    "expires": "2027-05-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-05-28",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "mcert-house-price-index-yoy": {
@@ -3861,14 +3861,14 @@
    "checked": "2026-12-24",
    "due_soon": true,
    "expires": "2027-01-01",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "mortgage-excess-repayments": {
@@ -3902,7 +3902,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "mortgage-non-performing-arrears": {
@@ -3953,7 +3953,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "mover-low-equity": {
@@ -3970,7 +3970,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "msd-housing-register": {
@@ -4028,14 +4028,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-12-02",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-12-02",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "new-build-consent-cost-by-type": {
@@ -4068,7 +4068,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "new-builds-annual": {
@@ -4126,14 +4126,14 @@
    "constrained_by": "rent-yield-pulse",
    "due_soon": false,
    "expires": "2027-04-24",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-04-24",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "nz-deposit-affordability-change": {
@@ -4347,14 +4347,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-04",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-11-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Source or linked calculation held",
+   "reason": "",
    "review": "2027-01-19",
    "rule": "Next monthly Stats NZ rent release",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "nz-rental-price-index-stock": {
@@ -4363,14 +4363,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-04",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-11-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Source or linked calculation held",
+   "reason": "",
    "review": "2027-01-19",
    "rule": "Next monthly Stats NZ rent release",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "nz-underutilisation-rate": {
@@ -4419,7 +4419,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "property-purchase-share-of-lending": {
@@ -4436,7 +4436,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "property-rates-and-services-inflation": {
@@ -4445,14 +4445,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "real-gross-household-income": {
@@ -4461,14 +4461,14 @@
    "checked": "2026-12-24",
    "due_soon": true,
    "expires": "2027-01-01",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "real-house-price-growth": {
@@ -4477,14 +4477,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "real-house-price-index": {
@@ -4493,14 +4493,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "real-household-net-worth": {
@@ -4510,14 +4510,14 @@
    "constrained_by": "all-groups-cpi-inflation",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-04-28",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "real-median-house-price": {
@@ -4526,14 +4526,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-03-31",
    "rule": "Housing publication lag",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "real-wage-rate-growth": {
@@ -4542,14 +4542,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "Required series retained",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "refinance": {
@@ -4566,7 +4566,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "refixing-rate-sensitivity": {
@@ -4641,14 +4641,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2028-04-30",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2024-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2028-04-30",
    "rule": "Three-year survey",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "regional-median-house-prices": {
@@ -4705,14 +4705,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-04-11",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2025-06-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2026-12-31",
    "rule": "Annual release review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "rent-yield-pulse": {
@@ -4950,7 +4950,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "total-housing-debt-stock": {
@@ -4967,7 +4967,7 @@
    "reason": "",
    "review": "2027-02-01",
    "rule": "RBNZ release plus 3 days",
-   "status": "updated",
+   "status": "checked",
    "table_release": "2026-12-23"
   },
   "townhouse-share": {
@@ -5027,14 +5027,14 @@
    "checked": "2026-12-24",
    "due_soon": false,
    "expires": "2027-06-07",
-   "failed_since": "2026-12-24",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "File unavailable or format changed",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "wage-adjusted-house-price-index": {
