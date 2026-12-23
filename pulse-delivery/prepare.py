@@ -1,5 +1,5 @@
 """Build and validate a complete Pages site, or restore the archived public tree."""
-import family22, housing23, economy23
+import family22, housing23, economy23, purpose23
 import hashlib
 import zipfile
 import tempfile
@@ -183,6 +183,7 @@ def main(edition,source=None):
             family22.install(lib)
             housing23.install(lib)
             economy23.install(lib)
+            purpose23.install(lib)
             initial=Path.cwd()
             sys.path.insert(0,tmp)
             try:
