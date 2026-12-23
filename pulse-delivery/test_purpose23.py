@@ -1,5 +1,6 @@
 """Exercise the packaged C31/C33 reader and its independent checks offline."""
 from pathlib import Path
+import json
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -74,6 +75,32 @@ class PurposeCounts(unittest.TestCase):
             self.november(borrower_total=20315, borrower_fhb=2767)
         with self.assertRaisesRegex(ValueError, "Published totals differ"):
             self.november(lending=7125)
+
+    def test_accepted_november_release(self):
+        # Exercise the rule against every actual monthly split in the first
+        # release after the C33 hold, including the older reviewed differences.
+        state = Path(__file__).with_name("state")
+        with zipfile.ZipFile(next(state.glob("000014-*.zip"))) as z:
+            edits = json.loads(z.read("delta.json"))["edits"]
+        group = {k: v for k, v in edits.items()
+                 if v["source_file"] in (self.market.C31, self.market.C33, "hc41.xlsx")}
+        self.assertEqual(len(group), 29)
+        for key, record in group.items():
+            with self.subTest(key=key):
+                self.assertEqual(record["period"], "2026-11")
+                self.assertEqual(max(record["history"]), "2026-11")
+                self.assertEqual(record["value"], record["history"]["2026-11"])
+        margins = group[self.market.MARKET]["margins"]
+        self.assertEqual(len(margins["purpose"]), 119)
+        self.market.check_residuals(margins)
+        for month, row in margins["purpose"].items():
+            for field in ("value_m", "count"):
+                total = row[field]["total"]
+                self.assertEqual(total, margins["borrower"][month][field]["total"])
+                parts = sum(v for k, v in row[field].items() if k != "total")
+                self.assertEqual(total - parts, row[field + "_residual"])
+        self.assertAlmostEqual(group["top-ups"]["value"], 100 * 9611 / 20314)
+        self.assertAlmostEqual(group["refinance"]["value"], 100 * 1671 / 7124)
 
 
 if __name__ == "__main__":
