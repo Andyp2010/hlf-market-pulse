@@ -3976,17 +3976,17 @@
   "msd-housing-register": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2026-12-25",
+   "checked": "2026-12-26",
    "due_soon": false,
    "expires": "2027-04-28",
-   "failed_since": "2026-12-26",
+   "failed_since": null,
    "observation": "2026-09-30",
    "overdue": false,
    "rbnz": false,
-   "reason": "HTTP 400 from publisher",
+   "reason": "",
    "review": "2027-02-28",
    "rule": "Quarterly review",
-   "status": "retained",
+   "status": "checked",
    "table_release": null
   },
   "multi-unit-consent-share": {
