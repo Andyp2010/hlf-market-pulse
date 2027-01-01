@@ -115,15 +115,17 @@ def plain(raw):
     return ' '.join(html.unescape(re.sub('<[^>]*>', ' ', raw)).split())
 
 
-def schedule(raw):
+def schedule(raw, product="Change in Housing Affordability Indicators"):
     dates = {}
     for tr in re.findall(r'<tr\b[^>]*>(.*?)</tr>', raw.decode('utf-8-sig'), re.I | re.S):
-        match = re.search(r'(\d{1,2} [a-z]+ 20\d\d) Change in Housing Affordability Indicators '
-                          r'((?:March|June|September|December) 20\d\d)\b', plain(tr), re.I)
+        match = re.search(r'(\d{1,2} [a-z]+ 20\d\d) ' + re.escape(product)
+                          + r' ([a-z]+ 20\d\d)\b', plain(tr), re.I)
         if not match:
             continue
         due = datetime.strptime(match[1], '%d %B %Y').date()
         period = datetime.strptime(match[2], '%B %Y').strftime('%Y-%m')
+        if product == "Change in Housing Affordability Indicators" and int(period[-2:]) % 3:
+            raise ValueError('Unexpected CHAI quarter')
         if due.strftime('%Y-%m') <= period or dates.setdefault(period, str(due)) != str(due):
             raise ValueError('Inconsistent CHAI calendar')
     if not dates:
@@ -144,9 +146,16 @@ def ird_index(raw):
 
 def discover(info, grab, index):
     try:
-        info['chai_schedule'] = schedule(grab(HUD))
+        page = grab(HUD)
+        info['chai_schedule'] = schedule(page)
     except Exception:
         info['warnings'].append('MCERT CHAI schedule unavailable. Checking workbook periods against prior review dates.')
+    else:
+        try:
+            info['sales_schedule'] = schedule(page, "Property and Sales Statistics")
+        except ValueError:
+            # An absent sales calendar must not interfere with the CHAI check.
+            info['sales_schedule'] = {}
     if index:
         try:
             info['kiwisaver_index'] = ird_index(index)
