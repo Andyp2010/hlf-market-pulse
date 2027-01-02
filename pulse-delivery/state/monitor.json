@@ -2164,17 +2164,17 @@
    "published": "2026-12-21"
   },
   "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-and-existing-residential-mortgage-lending-by-payment-type": {
-   "checked": "2026-12-31",
+   "checked": "2027-01-03",
    "next": "2027-01-29",
    "published": "2026-12-23"
   },
   "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type": {
-   "checked": "2026-12-31",
+   "checked": "2027-01-03",
    "next": "2027-01-29",
    "published": "2026-12-23"
   },
   "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-purpose": {
-   "checked": "2026-12-31",
+   "checked": "2027-01-03",
    "next": "2027-01-29",
    "published": "2026-12-23"
   },
@@ -2199,7 +2199,7 @@
    "published": "2026-10-27"
   },
   "https://www.rbnz.govt.nz/statistics/series/non-banks-and-other-financial-institutions/kiwisaver-assets-by-sector": {
-   "checked": "2026-12-31",
+   "checked": "2027-01-03",
    "next": "2027-03-04",
    "published": "2026-11-26"
   },
@@ -2219,7 +2219,7 @@
    "published": "2026-12-23"
   }
  },
- "day": "2027-01-02",
+ "day": "2027-01-03",
  "manual_dashboard": {
   "first_checked": "2026-12-16",
   "observation": "2026-09-30",
@@ -2230,7 +2230,7 @@
   "acc-earners-levy-cap": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-02-09",
    "failed_since": null,
@@ -2246,7 +2246,7 @@
   "all-groups-cpi-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -2262,7 +2262,7 @@
   "back-book-vs-new-settled-mortgage-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -2279,7 +2279,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-03-03",
    "calendar_url": "https://www.rbnz.govt.nz/en/statistics/series/registered-banks/bank-financial-strength-dashboard",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-03",
    "failed_since": null,
@@ -2299,7 +2299,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-03-03",
    "calendar_url": "https://www.rbnz.govt.nz/en/statistics/series/registered-banks/bank-financial-strength-dashboard",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-03",
    "failed_since": null,
@@ -2319,7 +2319,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-borrower-gross-income-bgi",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2333,10 +2333,10 @@
    "table_release": "2026-12-23"
   },
   "bridging-and-other-purpose-lending": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-purpose",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2352,7 +2352,7 @@
   "build-cost-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -2368,7 +2368,7 @@
   "building-insurance-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -2382,10 +2382,10 @@
    "table_release": null
   },
   "business-backed-residential-mortgages": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2401,7 +2401,7 @@
   "consent-value-per-square-metre": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-05",
    "failed_since": null,
@@ -2417,7 +2417,7 @@
   "consented-floor-area-per-dwelling": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-05",
    "failed_since": null,
@@ -2434,7 +2434,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-asset-quality",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2451,7 +2451,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/registered-banks-and-non-bank-lending-institutions-sector-lending",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2467,7 +2467,7 @@
   "contents-insurance-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -2483,8 +2483,8 @@
   "council-deposit-benchmarks": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
-   "due_soon": false,
+   "checked": "2027-01-03",
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-09-30",
@@ -2501,7 +2501,7 @@
    "calendar_checked": "2027-01-02",
    "calendar_due": "2027-01-27",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-02-27",
    "failed_since": null,
@@ -2518,7 +2518,7 @@
    "calendar_checked": "2027-01-02",
    "calendar_due": "2027-01-27",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/credit-card-balances",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-02-27",
    "failed_since": null,
@@ -2534,7 +2534,7 @@
   "deposit-to-household-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2553,7 +2553,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-lending-by-debt-to-income-dti-purpose-use",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2567,10 +2567,10 @@
    "table_release": "2026-12-23"
   },
   "equity-topup-demand": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-purpose",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2586,7 +2586,7 @@
   "equivalised-household-income-family-size": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2605,7 +2605,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-fully-secured-by-residential-mortgage",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2619,10 +2619,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-20-deposit-club": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2636,10 +2636,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-annual-milestone": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2653,10 +2653,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-average-loan-size": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2670,10 +2670,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-bank-lvr-priority": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2690,7 +2690,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-borrower-gross-income-bgi",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2704,10 +2704,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-loan-size-gap": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2721,10 +2721,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-low-deposit": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2738,10 +2738,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-monthly-lending-volume": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2757,7 +2757,7 @@
   "fhb-regional-kiwisaver": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-04-10",
    "failed_since": null,
@@ -2771,10 +2771,10 @@
    "table_release": null
   },
   "fhb-share": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2788,10 +2788,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-typical-dti": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2808,7 +2808,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-borrower-gross-income-bgi",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2822,10 +2822,10 @@
    "table_release": "2026-12-23"
   },
   "fhb-vs-investors": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2842,7 +2842,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-fully-secured-by-residential-mortgage",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -2858,7 +2858,7 @@
   "gross-rental-yield-by-council": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "tla-council-rent-benchmarks",
    "due_soon": false,
    "expires": "2027-04-24",
@@ -2876,7 +2876,7 @@
   "health-insurance-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -2892,7 +2892,7 @@
   "hlf-average-1-year-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -2908,7 +2908,7 @@
   "hlf-average-18-month-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -2924,7 +2924,7 @@
   "hlf-average-2-year-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -2940,7 +2940,7 @@
   "hlf-average-3-year-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -2956,7 +2956,7 @@
   "hlf-average-4-year-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -2972,7 +2972,7 @@
   "hlf-average-5-year-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -2988,7 +2988,7 @@
   "hlf-average-6-month-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -3004,7 +3004,7 @@
   "hlf-average-floating-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-12",
    "failed_since": null,
@@ -3020,7 +3020,7 @@
   "hlpi-household-living-costs-interest": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -3036,7 +3036,7 @@
   "house-price-vs-wage-growth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -3053,7 +3053,7 @@
    "calendar_checked": "2027-01-02",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3069,7 +3069,7 @@
   "household-housing-cost-burden": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3087,7 +3087,7 @@
   "household-housing-cost-over-30-percent": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3105,7 +3105,7 @@
   "household-living-costs-by-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -3121,7 +3121,7 @@
   "household-median-gross-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3139,7 +3139,7 @@
   "household-net-worth-by-composition": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-10-01",
    "failed_since": null,
@@ -3155,7 +3155,7 @@
   "household-net-worth-mean": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-10-01",
    "failed_since": null,
@@ -3171,7 +3171,7 @@
   "household-wealth-by-quintile": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-10-01",
    "failed_since": null,
@@ -3187,7 +3187,7 @@
   "household-wealth-distribution": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-10-01",
    "failed_since": null,
@@ -3203,7 +3203,7 @@
   "hpi-low-vs-high-value-tiers": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -3220,7 +3220,7 @@
   "individual-income-by-source-benchmarks": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-04-10",
    "failed_since": null,
@@ -3236,7 +3236,7 @@
   "individual-net-worth-by-age": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-10-01",
    "failed_since": null,
@@ -3250,10 +3250,10 @@
    "table_release": null
   },
   "interest-only": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-and-existing-residential-mortgage-lending-by-payment-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3267,10 +3267,10 @@
    "table_release": "2026-12-23"
   },
   "investor-average-loan-size": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3284,10 +3284,10 @@
    "table_release": "2026-12-23"
   },
   "investor-equity-tiers": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3304,7 +3304,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-lending-by-debt-to-income-dti-purpose-use",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3318,10 +3318,10 @@
    "table_release": "2026-12-23"
   },
   "investor-low-deposit": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3335,10 +3335,10 @@
    "table_release": "2026-12-23"
   },
   "investor-new-build-lvr": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3352,10 +3352,10 @@
    "table_release": "2026-12-23"
   },
   "investors": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3371,7 +3371,7 @@
   "ird-family-trusts-rental-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -3390,7 +3390,7 @@
   "ird-individual-taxable-income-percentiles": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -3409,7 +3409,7 @@
   "ird-overdue-tax-debt-stress": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-12-01",
    "failed_since": null,
@@ -3428,7 +3428,7 @@
   "ird-paye-wage-vs-self-employed-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -3446,7 +3446,7 @@
   "kainga-ora-first-home-loan-approvals": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-31",
    "failed_since": null,
@@ -3462,7 +3462,7 @@
   "kainga-ora-first-home-loan-regional": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-31",
    "failed_since": null,
@@ -3478,7 +3478,7 @@
   "kainga-ora-second-chance-kiwisaver-approvals": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-31",
    "failed_since": null,
@@ -3494,7 +3494,7 @@
   "kainga-ora-underwritten-loan-book": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": true,
    "expires": "2027-01-31",
    "failed_since": null,
@@ -3510,7 +3510,7 @@
   "kiwisaver-contribution-rate-mix": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-04-10",
    "failed_since": null,
@@ -3526,7 +3526,7 @@
   "kiwisaver-contributions-10yr": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-04-10",
    "failed_since": null,
@@ -3542,7 +3542,7 @@
   "kiwisaver-default-vs-active": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-04-10",
    "failed_since": null,
@@ -3558,7 +3558,7 @@
   "kiwisaver-first-home": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-05-24",
    "failed_since": null,
@@ -3581,7 +3581,7 @@
   "kiwisaver-first-home-mean": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-04",
    "failed_since": null,
@@ -3597,7 +3597,7 @@
   "kiwisaver-first-home-quarterly-trend": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "kiwisaver-first-home",
    "due_soon": false,
    "expires": "2027-05-24",
@@ -3614,7 +3614,7 @@
   "kiwisaver-hardship-by-region": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-01-01",
    "failed_since": null,
@@ -3630,7 +3630,7 @@
   "kiwisaver-hardship-mean": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-04",
    "failed_since": null,
@@ -3646,7 +3646,7 @@
   "kiwisaver-hardship-withdrawals": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-05-24",
    "failed_since": null,
@@ -3669,7 +3669,7 @@
   "kiwisaver-member-demographics-age-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-04-10",
    "failed_since": null,
@@ -3683,10 +3683,10 @@
    "table_release": null
   },
   "kiwisaver-overseas-asset-share": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-03-04",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/non-banks-and-other-financial-institutions/kiwisaver-assets-by-sector",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-04",
    "failed_since": null,
@@ -3702,7 +3702,7 @@
   "kiwisaver-savings-suspensions": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-30",
    "failed_since": null,
@@ -3725,7 +3725,7 @@
   "kiwisaver-switches": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-04-10",
    "failed_since": null,
@@ -3739,10 +3739,10 @@
    "table_release": null
   },
   "kiwisaver-total-fum-balance": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-03-04",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/non-banks-and-other-financial-institutions/kiwisaver-assets-by-sector",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-04",
    "failed_since": null,
@@ -3758,7 +3758,7 @@
   "life-insurance-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -3775,7 +3775,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-14",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/new-residential-mortgage-standard-interest-rates",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-02-14",
    "failed_since": null,
@@ -3791,8 +3791,8 @@
   "lower-quartile-deposit-benchmarks": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
-   "due_soon": false,
+   "checked": "2027-01-03",
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-09-30",
@@ -3808,7 +3808,7 @@
   "lower-quartile-deposit-history-rank": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "lower-quartile-deposit-weeks-of-pay",
    "due_soon": false,
    "expires": "2027-05-28",
@@ -3825,7 +3825,7 @@
   "lower-quartile-deposit-weeks-of-pay": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "nz-median-house-price-quartiles",
    "due_soon": false,
    "expires": "2027-05-28",
@@ -3842,7 +3842,7 @@
   "mcert-house-price-index-yoy": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -3859,8 +3859,8 @@
   "median-lower-quartile-price-gap": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
-   "due_soon": false,
+   "checked": "2027-01-03",
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-09-30",
@@ -3876,7 +3876,7 @@
   "median-price-to-household-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3895,7 +3895,7 @@
    "calendar_checked": "2027-01-02",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/residential-mortgage-loan-reconciliation",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3909,10 +3909,10 @@
    "table_release": "2026-10-27"
   },
   "mortgage-market-share-timeline": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3929,7 +3929,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-asset-quality",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3946,7 +3946,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/registered-banks/banks-assets-loans-by-product",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3960,10 +3960,10 @@
    "table_release": "2026-12-23"
   },
   "mover-average-loan-size": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3977,10 +3977,10 @@
    "table_release": "2026-12-23"
   },
   "mover-low-equity": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -3996,7 +3996,7 @@
   "msd-housing-register": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4012,7 +4012,7 @@
   "multi-unit-consent-share": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-05",
    "failed_since": null,
@@ -4028,16 +4028,16 @@
   "natural-hazard-claims": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
-   "expires": "2027-04-02",
+   "expires": "2027-04-03",
    "failed_since": null,
    "observation": "2024-07-01",
    "overdue": false,
-   "policy_check": "2027-01-02",
+   "policy_check": "2027-01-03",
    "rbnz": false,
    "reason": "",
-   "review": "2027-02-01",
+   "review": "2027-02-02",
    "rule": "Published cover terms",
    "status": "checked",
    "table_release": null
@@ -4045,7 +4045,7 @@
   "net-worth-by-age-and-tenure": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-10-01",
    "failed_since": null,
@@ -4061,7 +4061,7 @@
   "new-build-consent-cost-by-type": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4075,10 +4075,10 @@
    "table_release": null
   },
   "new-build-lvr-exemption-flow": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -4094,7 +4094,7 @@
   "new-builds-annual": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4110,7 +4110,7 @@
   "new-dwelling-consent-value": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-05",
    "failed_since": null,
@@ -4126,7 +4126,7 @@
   "new-dwelling-consents-monthly": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-05",
    "failed_since": null,
@@ -4142,7 +4142,7 @@
   "new-rent-to-weekly-pay": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "rent-yield-pulse",
    "due_soon": false,
    "expires": "2027-04-24",
@@ -4159,7 +4159,7 @@
   "nz-deposit-affordability-change": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "discovery": "Awaiting a validated 2026-09 quarter. Last accepted quarter is 2026-06.",
    "due_soon": true,
    "expires": "2027-01-26",
@@ -4178,8 +4178,8 @@
   "nz-deposit-benchmarks": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
-   "due_soon": false,
+   "checked": "2027-01-03",
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-09-30",
@@ -4195,7 +4195,7 @@
   "nz-employed-people": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4211,7 +4211,7 @@
   "nz-employment-and-wage-growth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -4227,7 +4227,7 @@
   "nz-median-house-price-quartiles": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-05-28",
    "failed_since": null,
@@ -4244,7 +4244,7 @@
   "nz-monthly-property-sales-volume": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-05-28",
    "failed_since": null,
@@ -4261,7 +4261,7 @@
   "nz-mortgage-affordability-change": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "discovery": "Awaiting a validated 2026-09 quarter. Last accepted quarter is 2026-06.",
    "due_soon": true,
    "expires": "2027-01-26",
@@ -4281,7 +4281,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-03-03",
    "calendar_url": "https://www.rbnz.govt.nz/en/statistics/series/registered-banks/bank-financial-strength-dashboard",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-03",
    "failed_since": null,
@@ -4300,7 +4300,7 @@
   "nz-quarterly-gdp-growth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4316,7 +4316,7 @@
   "nz-real-residential-investment": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4332,7 +4332,7 @@
   "nz-rent-affordability-change": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "discovery": "Awaiting a validated 2026-09 quarter. Last accepted quarter is 2026-06.",
    "due_soon": true,
    "expires": "2027-01-26",
@@ -4351,7 +4351,7 @@
   "nz-rental-bonds-lodged": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-05",
    "failed_since": null,
@@ -4367,7 +4367,7 @@
   "nz-rental-price-index-flow": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-04",
    "failed_since": null,
@@ -4383,7 +4383,7 @@
   "nz-rental-price-index-stock": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-04",
    "failed_since": null,
@@ -4399,7 +4399,7 @@
   "nz-underutilisation-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -4415,7 +4415,7 @@
   "nz-unemployment-rate": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -4429,10 +4429,10 @@
    "table_release": null
   },
   "owner-equity-buffer": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-borrower-type",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -4446,10 +4446,10 @@
    "table_release": "2026-12-23"
   },
   "property-purchase-share-of-lending": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-purpose",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -4465,7 +4465,7 @@
   "property-rates-and-services-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4481,7 +4481,7 @@
   "real-gross-household-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -4499,7 +4499,7 @@
   "real-house-price-growth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4515,7 +4515,7 @@
   "real-house-price-index": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4531,7 +4531,7 @@
   "real-household-net-worth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "all-groups-cpi-inflation",
    "due_soon": false,
    "expires": "2027-04-28",
@@ -4548,7 +4548,7 @@
   "real-median-house-price": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4564,7 +4564,7 @@
   "real-wage-rate-growth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -4578,10 +4578,10 @@
    "table_release": null
   },
   "refinance": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-purpose",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -4597,7 +4597,7 @@
   "refixing-rate-sensitivity": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "settled-rates",
    "due_soon": false,
    "expires": "2027-02-18",
@@ -4614,7 +4614,7 @@
   "regional-building-consents": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4630,8 +4630,8 @@
   "regional-deposit-benchmarks": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
-   "due_soon": false,
+   "checked": "2027-01-03",
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-09-30",
@@ -4647,9 +4647,9 @@
   "regional-deposit-weeks-of-household-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "constrained_by": "regional-deposit-benchmarks",
-   "due_soon": false,
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-06-30",
@@ -4664,7 +4664,7 @@
   "regional-household-net-worth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2028-10-01",
    "failed_since": null,
@@ -4680,7 +4680,7 @@
   "regional-median-house-prices": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-05-28",
    "failed_since": null,
@@ -4697,7 +4697,7 @@
   "rent-long-term-growth": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4713,7 +4713,7 @@
   "rent-quartile-spread": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4729,7 +4729,7 @@
   "rent-vs-mortgage-interest-outgoings": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -4747,7 +4747,7 @@
   "rent-yield-pulse": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4763,7 +4763,7 @@
   "rental-bonds-supply": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4779,7 +4779,7 @@
   "rental-turnover-net-stock": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4795,8 +4795,8 @@
   "repayment-vs-new-rent": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
-   "due_soon": false,
+   "checked": "2027-01-03",
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-09-30",
@@ -4813,7 +4813,7 @@
    "calendar_checked": "2027-01-02",
    "calendar_due": "2027-01-18",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/exchange-and-interest-rates/new-residential-mortgage-weighted-average-interest-rates",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-02-18",
    "failed_since": null,
@@ -4829,7 +4829,7 @@
   "standalone-vs-retirement-apartments": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4845,7 +4845,7 @@
   "student-loan-servicing": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -4861,7 +4861,7 @@
   "taxable-income-by-age": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -4880,7 +4880,7 @@
   "taxable-income-mean": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -4899,7 +4899,7 @@
   "taxable-income-over-100k": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -4918,7 +4918,7 @@
   "taxable-income-p90-band": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -4937,7 +4937,7 @@
   "tla-council-house-price-benchmarks": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-05-28",
    "failed_since": null,
@@ -4954,7 +4954,7 @@
   "tla-council-rent-benchmarks": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -4968,10 +4968,10 @@
    "table_release": null
   },
   "top-ups": {
-   "calendar_checked": "2026-12-31",
+   "calendar_checked": "2027-01-03",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/new-residential-mortgage-lending-by-purpose",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -4988,7 +4988,7 @@
    "calendar_checked": "2027-01-01",
    "calendar_due": "2027-01-29",
    "calendar_url": "https://www.rbnz.govt.nz/statistics/series/lending-and-monetary/registered-banks-and-non-bank-lending-institutions-sector-lending",
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-01",
    "failed_since": null,
@@ -5004,7 +5004,7 @@
   "townhouse-share": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-24",
    "failed_since": null,
@@ -5020,7 +5020,7 @@
   "trust-residential-rental-income": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -5039,8 +5039,8 @@
   "upper-lower-quartile-price-ratio": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
-   "due_soon": false,
+   "checked": "2027-01-03",
+   "due_soon": true,
    "expires": "2027-02-02",
    "failed_since": null,
    "observation": "2026-09-30",
@@ -5056,7 +5056,7 @@
   "vehicle-insurance-inflation": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-06-07",
    "failed_since": null,
@@ -5072,7 +5072,7 @@
   "wage-adjusted-house-price-index": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-28",
    "failed_since": null,
@@ -5088,7 +5088,7 @@
   "wage-income-mean": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -5106,7 +5106,7 @@
   "wage-income-median-band": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -5124,7 +5124,7 @@
   "wage-income-over-100k": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -5142,7 +5142,7 @@
   "wage-income-p90-band": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -5160,7 +5160,7 @@
   "wage-income-percentile-bands": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
@@ -5178,7 +5178,7 @@
   "weekly-household-spending-by-category": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-30",
    "failed_since": null,
@@ -5194,7 +5194,7 @@
   "weekly-household-spending-by-composition": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-04-30",
    "failed_since": null,
@@ -5210,7 +5210,7 @@
   "wellington-deposit-affordability-change": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "discovery": "Awaiting a validated 2026-09 quarter. Last accepted quarter is 2026-06.",
    "due_soon": true,
    "expires": "2027-01-26",
@@ -5229,7 +5229,7 @@
   "wellington-mortgage-affordability-change": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "discovery": "Awaiting a validated 2026-09 quarter. Last accepted quarter is 2026-06.",
    "due_soon": true,
    "expires": "2027-01-26",
@@ -5248,7 +5248,7 @@
   "wellington-rent-affordability-change": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "discovery": "Awaiting a validated 2026-09 quarter. Last accepted quarter is 2026-06.",
    "due_soon": true,
    "expires": "2027-01-26",
@@ -5267,7 +5267,7 @@
   "wellington-rental-bonds-lodged": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-03-05",
    "failed_since": null,
@@ -5283,7 +5283,7 @@
   "working-for-families-income-support": {
    "calendar_due": null,
    "calendar_url": null,
-   "checked": "2027-01-02",
+   "checked": "2027-01-03",
    "due_soon": false,
    "expires": "2027-11-08",
    "failed_since": null,
